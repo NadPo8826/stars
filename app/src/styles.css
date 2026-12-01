@@ -291,3 +291,5 @@ ol.steps { margin-block: 0; padding: 0; list-style: none; }
 .seg button { min-height: 40px; padding: 0 14px; border-radius: 20px; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: var(--muted); }
 .seg button.on { background: var(--gold); color: var(--gold-ink); font-weight: 600; }
 .hero .back.end { inset-inline-start: auto; inset-inline-end: max(14px, var(--sr)); }
+
+.hero img.engraving { object-fit: contain; padding: 8px 8px 70px; }

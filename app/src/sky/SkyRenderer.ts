@@ -25,7 +25,7 @@ export interface Hud {
   guide: { sep: number; dAz: number; dAlt: number; onScreen: boolean; x: number; y: number; angle: number; alt: number } | null;
 }
 interface Label { id: ObjId; v: THREE.Vector3; mag: number; text: string; }
-interface Art { id: string; mesh: THREE.Mesh; mat: THREE.ShaderMaterial; center: THREE.Vector3; file: string; state: 'none' | 'loading' | 'ready'; used: number; reveal: number; }
+interface Art { id: string; mesh: THREE.Mesh; mat: THREE.ShaderMaterial; center: THREE.Vector3; file: string; style: number; state: 'none' | 'loading' | 'ready'; used: number; reveal: number; }
 interface Highlight { line: LineSegments2; glow: LineSegments2; total: number; t: number; }
 
 const v3 = (a: Vec3, s = 1) => new THREE.Vector3(a[0] * s, a[1] * s, a[2] * s);
@@ -246,9 +246,9 @@ export class SkyRenderer {
       for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + 1, cc = a + N + 1, d = cc + 1; idx.push(a, cc, b, b, cc, d); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
       const mat = new THREE.ShaderMaterial({ vertexShader: ART_VERT, fragmentShader: ART_FRAG, transparent: true, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthTest: false, depthWrite: false,
-        uniforms: { map: { value: null }, uReveal: { value: 0 }, uOpacity: { value: 1 }, uTime: this.uTime, uTexel: { value: new THREE.Vector2(1 / c.art.w, 1 / c.art.h) } } });
+        uniforms: { map: { value: null }, uStyle: { value: c.art.style ?? 0 }, uReveal: { value: 0 }, uOpacity: { value: 1 }, uTime: this.uTime, uTexel: { value: new THREE.Vector2(1 / c.art.w, 1 / c.art.h) } } });
       const mesh = new THREE.Mesh(g, mat); mesh.renderOrder = 2; mesh.frustumCulled = false; mesh.visible = false; this.sky.add(mesh);
-      this.arts.set(c.id, { id: c.id, mesh, mat, center, file: c.art.f, state: 'none', used: 0, reveal: 0 });
+      this.arts.set(c.id, { id: c.id, mesh, mat, center, file: c.art.f, style: c.art.style ?? 0, state: 'none', used: 0, reveal: 0 });
     }
   }
 
@@ -408,7 +408,7 @@ export class SkyRenderer {
 
   private loadArt(a: Art) {
     a.state = 'loading';
-    new THREE.TextureLoader().load(assetUrl('art/' + a.file), tex => { tex.colorSpace = THREE.SRGBColorSpace; a.mat.uniforms.map.value = tex; a.state = 'ready'; this.trimArt(); }, undefined, () => { a.state = 'none'; });
+    new THREE.TextureLoader().load(assetUrl(a.file), tex => { tex.colorSpace = a.style ? THREE.NoColorSpace : THREE.SRGBColorSpace; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; a.mat.uniforms.map.value = tex; a.state = 'ready'; this.trimArt(); }, undefined, () => { a.state = 'none'; });
   }
   /** Keeps GPU memory bounded: drops the textures that have been off-screen the longest. */
   private trimArt() {

@@ -32,7 +32,9 @@ export interface Constellation {
   c: [number, number];
   /** Each line is a flat [ra, dec, ra, dec, …] polyline in degrees. */
   lines: number[][];
-  art: { f: string; w: number; h: number; a: [number, number, number, number][] } | null;
+  /** Figure drawing: file path under public/, size, three [px, py, ra, dec] anchors. style 1 = engraving texture
+   *  (R ink, G body, B soft body) with `p` as its ready-made preview picture; otherwise a white-on-black painting. */
+  art: { f: string; w: number; h: number; a: [number, number, number, number][]; style?: number; p?: string } | null;
 }
 
 export interface GeoLocation { lat: number; lon: number; name: string; source: 'gps' | 'manual' | 'default'; }

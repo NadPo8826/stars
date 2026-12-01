@@ -21,6 +21,7 @@ export interface Catalog {
   wikiTitles: Record<string, Record<string, string>>;
 }
 
+const USE_ENGRAVINGS = true;
 const BASE = import.meta.env.BASE_URL;
 export const assetUrl = (p: string) => BASE + p;
 async function getJson<T>(p: string, fallback?: T): Promise<T> {
@@ -29,7 +30,7 @@ async function getJson<T>(p: string, fallback?: T): Promise<T> {
 }
 
 export async function loadCatalog(): Promise<Catalog> {
-  const [stars, starNames, constellations, dsos, bodies, cities, wikiTitles] = await Promise.all([
+  const [stars, starNames, constellations, dsos, bodies, cities, wikiTitles, figures] = await Promise.all([
     getJson<{ count: number; data: number[] }>('data/stars.json'),
     getJson<Record<string, StarName>>('data/starnames.json'),
     getJson<Constellation[]>('data/constellations.json'),
@@ -37,7 +38,11 @@ export async function loadCatalog(): Promise<Catalog> {
     getJson<Catalog['bodies']>('data/bodies.json'),
     getJson<City[]>('data/cities.json', []),
     getJson<Catalog['wikiTitles']>('content/wiki-titles.json', {}),
+    getJson<Record<string, NonNullable<Constellation['art']>>>('data/figures.json', {}),
   ]);
+  // Figure set: the engraved drawings (figures.json) where available, the original paintings otherwise.
+  // Delete figures.json (or set USE_ENGRAVINGS to false) to go back to the paintings everywhere.
+  for (const c of constellations) { if (c.art) c.art.f = 'art/' + c.art.f; if (USE_ENGRAVINGS && figures[c.id]) c.art = figures[c.id]; }
   const n = stars.count, d = stars.data;
   const cat: Catalog = {
     count: n, ra: new Float32Array(n), dec: new Float32Array(n), mag: new Float32Array(n), bv: new Float32Array(n), hip: new Int32Array(n),

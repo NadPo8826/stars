@@ -17,6 +17,9 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 
 // Development handle for poking at state from the browser console.
-if (import.meta.env.DEV) import('./core/store').then(m => { (window as unknown as Record<string, unknown>).app = m.useApp; });
+if (import.meta.env.DEV) {
+  void import('./core/store').then(m => { (window as unknown as Record<string, unknown>).app = m.useApp; });
+  void import('./ui/common').then(m => { (window as unknown as Record<string, unknown>).sky = m.skyRef; });
+}
 
 createRoot(document.getElementById('root')!).render(<App />);
