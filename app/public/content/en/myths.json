@@ -1,0 +1,290 @@
+[
+  {
+    "id": "orion",
+    "obj": "con:Ori",
+    "also": ["con:Sco"],
+    "title": "Orion, the hunter",
+    "origin": "Greek myth",
+    "teaser": "A boast, a scorpion, and two constellations that never share the sky.",
+    "text": "Orion was a giant and the finest hunter in Greece, so tall, it was said, that he could wade through the sea with his head above the waves. He hunted alongside the goddess Artemis, and success made him proud. One day he boasted that he would kill every wild animal on Earth.\n\nGaia, the Earth herself, heard him and was furious. She sent a scorpion against him, tiny beside the giant, but armed with a sting that no club or sword could stop. The scorpion struck, and the great hunter fell.\n\nArtemis asked Zeus to set Orion among the stars, and the scorpion was placed there too, on the opposite side of the sky. That is why you never see them together: as Scorpius rises in the east, Orion slips below the western horizon, still keeping his distance."
+  },
+  {
+    "id": "pleiades",
+    "obj": "dso:M45",
+    "also": ["con:Tau"],
+    "title": "The Pleiades, seven sisters",
+    "origin": "Greek myth",
+    "teaser": "Seven sisters fled from a hunter, and he is still chasing them every night.",
+    "text": "The Pleiades were seven sisters, daughters of the Titan Atlas and the sea-nymph Pleione: Maia, Electra, Taygete, Alcyone, Celaeno, Sterope and Merope. One day the hunter Orion caught sight of them and set off in pursuit. The sisters ran, and Orion followed them for years without giving up.\n\nAt last Zeus took pity on them. He changed them into doves, and then into stars, so that they could fly out of the hunter's reach. Yet Orion was raised to the sky as well, and each night he still follows them from east to west, never catching up.\n\nMost people see only six stars with the naked eye. The Greeks said the seventh, Merope, hides her face because she alone married a mortal. Many cultures treasure this little cluster: in Japan it is Subaru, and in the Hebrew Bible it is Kimah, named in the book of Job."
+  },
+  {
+    "id": "callisto",
+    "obj": "con:UMa",
+    "also": ["con:UMi", "con:Boo"],
+    "title": "Callisto and the two bears",
+    "origin": "Greek myth",
+    "teaser": "A mother turned into a bear, and a son who almost hunted her.",
+    "text": "Callisto was a huntress who roamed the mountains of Arcadia with the goddess Artemis. Zeus fell in love with her, and she bore him a son, Arcas. When Hera, the wife of Zeus, found out, she turned Callisto into a bear in her jealousy. The huntress became the hunted, hiding in the forests she had once walked without fear.\n\nYears passed, and Arcas grew up to be a hunter himself. One day he came face to face with a great bear and raised his spear, not knowing it was his own mother. Zeus stopped him just in time and swept both into the sky: Callisto as the Great Bear and Arcas as the Little Bear. In another version Arcas became Boötes, the bear-keeper who follows close behind her.\n\nHera, still angry, asked the sea gods never to let the bears bathe in the ocean. And so, seen from northern lands, they circle the pole and never dip below the horizon."
+  },
+  {
+    "id": "cassiopeia",
+    "obj": "con:Cas",
+    "also": ["con:Cep"],
+    "title": "Cassiopeia, the vain queen",
+    "origin": "Greek myth",
+    "teaser": "A queen's boast angered the sea, and she still pays for it upside down.",
+    "text": "Cassiopeia was queen of Aethiopia, wife of King Cepheus, and very proud of her looks. One day she boasted that she was more beautiful than the Nereids, the sea-nymphs. The offended nymphs complained to Poseidon, god of the sea, who sent a flood and a sea monster to ravage the coast of the kingdom.\n\nCepheus, in despair, consulted an oracle and was told that only the sacrifice of his daughter Andromeda could save his people. The princess was rescued in the end by the hero Perseus, but the queen did not escape a punishment of her own.\n\nPoseidon placed Cassiopeia in the sky seated on her throne, close to the pole, where she wheels around the North Star night after night. For half of each circle she hangs upside down, clinging to her seat. Look for her five stars in the shape of a W, or an M when she is turned over, with the fainter Cepheus beside her."
+  },
+  {
+    "id": "andromeda",
+    "obj": "con:And",
+    "also": ["con:Cet"],
+    "title": "Andromeda, the chained princess",
+    "origin": "Greek myth",
+    "teaser": "A princess chained to a rock, a sea monster rising, and a hero flying past.",
+    "text": "Andromeda was the daughter of King Cepheus and Queen Cassiopeia. When her mother's boasting angered the sea-god Poseidon, a monster called Cetus began to destroy the coast of the kingdom. An oracle gave the king a terrible answer: the land would be saved only if he gave his daughter to the monster. So Andromeda was chained to a rock at the edge of the sea.\n\nAt that moment the hero Perseus was flying home on winged sandals, carrying the head of Medusa. He saw the princess, fell in love with her and promised her parents to save her if he could marry her. As the monster rose from the waves, Perseus dived at it and defeated it with his sword; in another version he turned it to stone with Medusa's head.\n\nThe whole story is spread across the autumn sky: Andromeda with her parents and Perseus above, and Cetus lurking low near the horizon."
+  },
+  {
+    "id": "perseus",
+    "obj": "con:Per",
+    "also": ["star:14576"],
+    "title": "Perseus and Medusa's head",
+    "origin": "Greek myth",
+    "teaser": "He beat a monster no one could look at, and her eye still winks in the sky.",
+    "text": "Perseus was the son of Zeus and the princess Danaë. A king named Polydectes, who wanted him out of the way, sent him on a task that seemed impossible: to bring back the head of Medusa. She was a Gorgon with snakes for hair, and anyone who looked her in the face turned to stone.\n\nThe gods came to his aid. Athena lent him a polished shield, Hermes a curved sword, and he was given winged sandals and a cap that made its wearer invisible. Perseus crept up while Medusa slept, looking only at her reflection in the shield, and cut off her head with a single stroke.\n\nIn the sky Perseus still holds the head in his hand. It is marked by the star Algol, whose name comes from the Arabic for \"the demon's head\". Roughly every three days Algol fades for a few hours and then brightens again, like the slow wink of Medusa's eye."
+  },
+  {
+    "id": "pegasus",
+    "obj": "con:Peg",
+    "also": [],
+    "title": "Pegasus, the winged horse",
+    "origin": "Greek myth",
+    "teaser": "A winged horse, a hero who flew too high, and a very long fall.",
+    "text": "When Perseus cut off Medusa's head, a marvel sprang from her neck: Pegasus, a white horse with wings, whose father was the sea-god Poseidon. He flew to Mount Helicon, home of the Muses, and where his hoof struck the rock a spring burst out. Poets later said its water gave inspiration.\n\nNo one could ride him until the hero Bellerophon received a golden bridle from Athena. On the back of Pegasus he attacked the Chimera, a fire-breathing monster, from the air and defeated it. Then success went to his head, and he tried to fly up to Olympus, the home of the gods. Zeus sent a gadfly to sting the horse; Pegasus reared, and Bellerophon tumbled back to Earth.\n\nPegasus flew on alone and was given a place among the stars. Find him by the Great Square, four stars that form his body. He flies upside down, and only his front half is shown."
+  },
+  {
+    "id": "scorpius",
+    "obj": "con:Sco",
+    "also": [],
+    "title": "The scorpion and Maui's fish-hook",
+    "origin": "Greek and Polynesian myth",
+    "teaser": "To the Greeks a deadly scorpion; to Polynesians a hook that fished up islands.",
+    "text": "For the Greeks this was the scorpion that brought down Orion. The hunter had boasted that no animal could escape him, so Gaia, the Earth, sent a scorpion to sting him; in another version it was sent by Artemis. Both were placed in the sky, but on opposite sides, so that Orion flees below the horizon whenever the scorpion rises.\n\nAt its heart shines Antares, a red supergiant star. Its name means \"rival of Ares\", the Greek Mars, because its colour resembles that of the red planet.\n\nAcross the Pacific the same stars tell a different story. For Polynesian peoples the long curved tail is the magic fish-hook of the hero Maui. With it he hauled up land from the bottom of the ocean: the islands of Hawaii in one tradition, the North Island of New Zealand in another. From the southern hemisphere the hook hangs high overhead, bright against the Milky Way."
+  },
+  {
+    "id": "taurus",
+    "obj": "con:Tau",
+    "also": [],
+    "title": "Taurus, the bull who carried Europa",
+    "origin": "Greek myth",
+    "teaser": "A gentle white bull on the beach was not what he seemed.",
+    "text": "Europa was a princess of Tyre, on the coast of Phoenicia. One morning, while she gathered flowers by the sea with her friends, Zeus saw her and fell in love. To come close without frightening her, he changed himself into a magnificent white bull and mingled with her father's herd.\n\nThe bull was so gentle that Europa stroked him, hung garlands on his horns, and at last climbed onto his back. At once he walked into the waves and swam out to sea, with the princess holding on tightly. He carried her all the way to the island of Crete, where Zeus revealed who he was. Their son Minos became king of Crete, and a whole continent took Europa's name.\n\nIn the sky only the front half of the bull is drawn, as if the rest were hidden under the water. The V of his face is the Hyades cluster, and his red eye is the star Aldebaran."
+  },
+  {
+    "id": "gemini",
+    "obj": "con:Gem",
+    "also": ["star:37826", "star:36850"],
+    "title": "Castor and Pollux, the twins",
+    "origin": "Greek myth",
+    "teaser": "One twin was mortal, one was not, and neither would live without the other.",
+    "text": "Castor and Pollux were twin brothers, sons of Queen Leda of Sparta and brothers of Helen of Troy. They were alike in everything except one: Castor's father was the mortal king Tyndareus, while Pollux was a son of Zeus and could not die. Castor was a famous horseman and Pollux an unbeatable boxer, and together they sailed with Jason on the ship Argo.\n\nThey were never apart until a quarrel with their cousins ended in a fight, and Castor was killed. Pollux was heartbroken. He begged Zeus to let him share his own immortality with his brother rather than live forever without him. Zeus agreed, and set the two side by side among the stars.\n\nSailors took the twins as their protectors at sea. You can find them as two bright stars close together, Castor and Pollux, the heads of the brothers; Pollux is slightly brighter and more golden."
+  },
+  {
+    "id": "leo",
+    "obj": "con:Leo",
+    "also": [],
+    "title": "The Nemean lion",
+    "origin": "Greek myth",
+    "teaser": "No weapon could pierce this lion's hide, so Heracles used his bare hands.",
+    "text": "Near the town of Nemea lived a lion that no weapon could harm. Its hide turned aside iron, bronze and stone, and it terrorised the whole valley. Killing it was the first of the twelve labours that King Eurystheus set for Heracles.\n\nThe hero's arrows bounced off the beast without leaving a scratch. So he drove it into its cave, which had two mouths, blocked one of them, and went in through the other. There, in the dark, he wrestled the lion with his bare hands and overcame it. From then on he wore its skin as a cloak, with the head as a helmet, and no blade could pierce it.\n\nThe lion was placed among the stars. It is one of the few constellations that really looks like its name: a curve of stars like a backwards question mark forms the head and mane, and the bright star Regulus marks the heart."
+  },
+  {
+    "id": "cancer",
+    "obj": "con:Cnc",
+    "also": [],
+    "title": "The crab that bit a hero",
+    "origin": "Greek myth",
+    "teaser": "The bravest crab in mythology lasted only a moment, yet earned its stars.",
+    "text": "The second labour of Heracles was to destroy the Hydra, a water-serpent with many heads that lived in the swamp of Lerna. It was a desperate fight: whenever the hero struck off one head, two more grew in its place.\n\nThe goddess Hera, who hated Heracles, saw a chance to tip the balance. She sent a crab scuttling out of the swamp to nip at his foot and distract him. It was brave, but it was only a crab. Heracles crushed it under his heel and went on to defeat the Hydra.\n\nHera did not forget her small ally and set it among the stars. Fittingly, Cancer is the faintest constellation of the zodiac, easy to miss between the Twins and the Lion. But at its centre, on a dark night, you can spot a misty patch: the Beehive, a cluster of hundreds of stars. The head of Hydra lies just below."
+  },
+  {
+    "id": "virgo",
+    "obj": "con:Vir",
+    "also": [],
+    "title": "Virgo, Demeter and Persephone",
+    "origin": "Greek myth",
+    "teaser": "Why does winter come? The Greeks answered with a mother and her lost daughter.",
+    "text": "Demeter was the goddess of grain and harvest, and her daughter Persephone was her greatest joy. One day, while Persephone was picking flowers in a meadow, the ground opened and Hades, lord of the underworld, carried her off to be his queen.\n\nDemeter searched the whole Earth for her. In her grief she let nothing grow; the fields lay bare and people went hungry. At last Zeus ordered Hades to give the girl back. But Persephone had eaten a few pomegranate seeds in the underworld, and so she must return there for part of every year. While she is below, her mother mourns and winter comes; when she comes back, the world turns green.\n\nThe Greeks saw Demeter, or her daughter, in Virgo, who holds an ear of wheat: the bright star Spica. Others called her Astraea, goddess of justice, the last immortal to leave the Earth. In the northern hemisphere Spica returns to the evening sky each spring."
+  },
+  {
+    "id": "sagittarius",
+    "obj": "con:Sgr",
+    "also": [],
+    "title": "Sagittarius, the archer",
+    "origin": "Greek myth",
+    "teaser": "An archer with a horse's body keeps his arrow aimed at the Scorpion's heart.",
+    "text": "Sagittarius is an archer with the body of a horse, his bow drawn tight. The figure is very old; the Babylonians already saw an archer in these stars. The Greeks themselves were not sure who he was. Some called him a centaur; others said he was Crotus, a son of Pan who lived on Mount Helicon with the Muses and invented archery. The Muses loved him and asked Zeus to give him a place in the sky. He is often confused with the wise centaur Chiron, who has a constellation of his own, Centaurus.\n\nWhoever he is, his aim is clear. His arrow points west, straight at Antares, the red heart of the neighbouring Scorpion, as if to keep the creature that stung Orion in check.\n\nHis brightest stars form a shape that looks like a teapot. When you look towards it, you are facing the very centre of our galaxy, the Milky Way."
+  },
+  {
+    "id": "capricornus",
+    "obj": "con:Cap",
+    "also": [],
+    "title": "Capricornus, the sea-goat",
+    "origin": "Greek myth",
+    "teaser": "A panicked god dived into the Nile and came out half goat, half fish.",
+    "text": "Typhon was the most terrible monster the Greek gods ever faced, a giant whose head brushed the stars and whose mouth breathed fire. When he attacked Olympus, the gods fled in fear to Egypt and disguised themselves as animals.\n\nPan, the goat-legged god of shepherds, was resting by the Nile when Typhon appeared. He leapt into the river and tried to turn into a fish, but in his haste the change went only halfway. The part of him under water became a fish's tail, while the part above stayed a goat. Zeus eventually defeated Typhon, and he set the odd creature in the sky in memory of that escape.\n\nThe sea-goat is even older than this story; the Babylonians knew it more than three thousand years ago. Capricornus is faint, a wide triangle of stars rather like a smile, seen low in the south on autumn evenings from the northern hemisphere."
+  },
+  {
+    "id": "aquarius",
+    "obj": "con:Aqr",
+    "also": [],
+    "title": "Ganymede, cup-bearer of the gods",
+    "origin": "Greek myth",
+    "teaser": "A shepherd prince was carried off by an eagle to pour nectar for the gods.",
+    "text": "Ganymede was a young prince of Troy, and people said he was the most beautiful of all mortals. One day he was looking after his father's flocks on the slopes of Mount Ida when a huge eagle dropped from the sky. It had been sent by Zeus; in another version it was Zeus himself in disguise. The eagle lifted the boy gently and carried him up to Olympus.\n\nThere Ganymede was given a great honour. He became cup-bearer of the gods, pouring their nectar at every feast, and was granted eternal youth. To comfort his father, King Tros, Zeus sent him a gift of the finest horses in the world.\n\nIn the sky Aquarius is the water-bearer, tipping a jar from which a stream of faint stars flows down to the mouth of the Southern Fish and its bright star Fomalhaut. The eagle, Aquila, still flies close by."
+  },
+  {
+    "id": "pisces",
+    "obj": "con:Psc",
+    "also": [],
+    "title": "Pisces, the two tied fish",
+    "origin": "Greek myth",
+    "teaser": "Two gods escaped a monster as fish, tied together so they would not be parted.",
+    "text": "When the monster Typhon stormed up from the Earth, even the gods ran for their lives. Aphrodite, goddess of love, was walking with her son Eros on the banks of the river Euphrates when the giant appeared. There was nowhere to hide but the water.\n\nMother and son leapt into the river and changed into fish; in another version, two fish carried them away on their backs. So that they would not lose each other in the dark current, they tied themselves together with a cord. The fish were later placed in the sky in memory of the escape.\n\nThat is how the constellation is drawn: two fish swimming in different directions, joined by a long ribbon of stars. The knot is marked by a star called Alrescha, Arabic for \"the cord\". Pisces is faint, so look for it on a dark autumn night, wrapped around a corner of the Great Square of Pegasus."
+  },
+  {
+    "id": "aries",
+    "obj": "con:Ari",
+    "also": [],
+    "title": "Aries and the Golden Fleece",
+    "origin": "Greek myth",
+    "teaser": "A flying golden ram saved a boy, and its fleece launched a famous quest.",
+    "text": "King Athamas had two children, Phrixus and Helle, by the cloud-nymph Nephele. His second wife, Ino, hated them. She secretly spoiled the seed grain so that the harvest failed, then bribed the messengers to say that the oracle demanded Phrixus be sacrificed to save the land.\n\nAs the boy stood at the altar, Nephele sent a rescuer: a winged ram with a fleece of pure gold. The children climbed on its back and it flew east over the sea. Helle lost her grip and fell into the strait that was named the Hellespont after her. Phrixus reached Colchis, on the far shore of the Black Sea. There the ram was offered to Zeus, and its golden fleece was hung in a sacred grove, guarded by a dragon, until Jason came for it.\n\nThe ram was set in the sky, but its stars are faint. Ancient writers explained that it had left its shining fleece behind."
+  },
+  {
+    "id": "lyra",
+    "obj": "con:Lyr",
+    "also": [],
+    "title": "The lyre of Orpheus",
+    "origin": "Greek myth",
+    "teaser": "His music opened the gates of the underworld, but one glance undid it all.",
+    "text": "The first lyre was made by the young god Hermes from a tortoise shell. It passed to Apollo, and from him to Orpheus, the greatest musician who ever lived. When Orpheus played, wild animals lay down to listen and even trees and rocks leaned closer.\n\nOrpheus loved his wife, Eurydice, and when she died of a snake bite he could not accept it. He went down alive into the underworld and played before Hades and Persephone. His song moved them so deeply that they let Eurydice go, on one condition: he must walk ahead and not look back until both had reached the daylight. At the very last step, Orpheus turned to see if she was there. She faded away, this time for good.\n\nAfter his death the lyre was placed among the stars. It is a small constellation, but it carries Vega, one of the brightest stars in the sky, almost overhead on northern summer nights."
+  },
+  {
+    "id": "cygnus",
+    "obj": "con:Cyg",
+    "also": [],
+    "title": "Cygnus, the mourning swan",
+    "origin": "Greek myth",
+    "teaser": "A boy fell from the Sun's chariot, and his grieving friend became a swan.",
+    "text": "Phaethon was the son of Helios, the Sun, and he begged to drive his father's chariot for a single day. He could not control the horses. The chariot swung too close to the Earth and began to scorch it, until Zeus stopped it with a thunderbolt and Phaethon fell into the river Eridanus.\n\nHis dear friend Cycnus came to the river and would not leave. He walked up and down the bank, grieving, until the gods took pity and changed him into a swan. That is why, the poets said, swans keep to cool water and never fly high towards the Sun. Later the swan was lifted into the sky.\n\nAnother story says the swan is Zeus himself, who took that shape to visit Queen Leda. Either way, Cygnus is easy to find: its stars form a large cross, a swan with a long neck and open wings gliding along the Milky Way."
+  },
+  {
+    "id": "aquila",
+    "obj": "con:Aql",
+    "also": [],
+    "title": "Aquila, the eagle of Zeus",
+    "origin": "Greek myth",
+    "teaser": "The only bird that could fly at the Sun carried the thunderbolts of Zeus.",
+    "text": "The eagle was the bird of Zeus, king of the gods. The Greeks said that it alone could fly straight towards the Sun without being dazzled. Before Zeus went to war against the Titans, an eagle appeared to him as a sign of victory, and from then on it was his companion.\n\nIt had an important job: it carried the thunderbolts of Zeus. It ran errands for him too. When Zeus wanted the beautiful prince Ganymede as cup-bearer of the gods, it was the eagle that swooped down on Mount Ida and carried the boy to Olympus. As a reward for its service Zeus set it among the stars.\n\nAquila flies along the Milky Way with outstretched wings. Its bright star Altair, whose name comes from the Arabic for \"the flying eagle\", is one corner of the Summer Triangle, together with Vega and Deneb."
+  },
+  {
+    "id": "weaver-cowherd",
+    "obj": "star:91262",
+    "also": ["star:97649", "con:Lyr", "con:Aql"],
+    "title": "The Weaver Girl and the Cowherd",
+    "origin": "Chinese legend",
+    "teaser": "Two lovers parted by a river of stars may meet on just one night a year.",
+    "text": "Zhinü, the Weaver Girl, was a daughter of the Emperor of Heaven, and she wove the coloured clouds of the sky. Niulang was a poor cowherd on Earth who owned nothing but an old ox. The two met, fell in love and married, and they lived happily with their two children.\n\nBut a goddess was not allowed to marry a mortal. When heaven found out, Zhinü was taken back to the sky. Niulang followed, carrying the children in two baskets, and had almost reached her when the Queen Mother of the West drew her hairpin across the heavens. A wide river of stars opened between them: the Milky Way.\n\nTheir sorrow moved heaven, and they were allowed one meeting a year. On the seventh night of the seventh month, magpies flock together to form a bridge across the river. China celebrates this night as Qixi, and Japan as Tanabata. In the sky, Vega is the Weaver and Altair the Cowherd, on opposite banks of the Milky Way."
+  },
+  {
+    "id": "hercules",
+    "obj": "con:Her",
+    "also": [],
+    "title": "Hercules, the kneeling hero",
+    "origin": "Greek myth",
+    "teaser": "Twelve impossible tasks made him a legend; in the sky he rests on one knee.",
+    "text": "Heracles, whom the Romans called Hercules, was the strongest of the Greek heroes, a son of Zeus and the mortal woman Alcmene. Hera never forgave his birth and troubled him all his life. To make up for a terrible deed done in a fit of madness that she sent, he had to serve King Eurystheus and carry out twelve labours, each meant to be impossible.\n\nHe overcame the Nemean lion and the many-headed Hydra, cleaned the vast stables of Augeas in a single day, fetched the golden apples of the Hesperides, and even brought the three-headed dog Cerberus up from the underworld. At the end of his life Zeus raised him to Olympus as a god.\n\nIn the sky the hero is shown resting on one knee, with a foot on the head of the Dragon; the oldest Greek name for these stars was simply \"the Kneeler\". Look for the Keystone, four stars that form his body, between Vega and Arcturus."
+  },
+  {
+    "id": "draco",
+    "obj": "con:Dra",
+    "also": [],
+    "title": "Draco, guardian of the golden apples",
+    "origin": "Greek myth",
+    "teaser": "A dragon that never slept once guarded a tree of golden apples.",
+    "text": "At the western edge of the world lay the garden of the Hesperides, the nymphs of the evening. In it grew a tree with apples of gold, a wedding gift from Gaia to the goddess Hera. To guard it Hera set a dragon called Ladon, which coiled around the trunk and never slept; some said it had a hundred heads.\n\nFetching these apples was one of the last labours of Heracles. In one version he overcame the dragon with his arrows. In another he never faced it at all: he held up the sky in place of the Titan Atlas, who went to pick the apples for him. Hera, grieving for her faithful guard, placed it among the stars.\n\nDraco winds in a long line between the Great Bear and the Little Bear, and never sets for northern observers. One of its faint stars, Thuban, was the pole star when the pyramids of Egypt were built."
+  },
+  {
+    "id": "bootes",
+    "obj": "con:Boo",
+    "also": ["star:69673"],
+    "title": "Boötes, the herdsman",
+    "origin": "Greek myth",
+    "teaser": "An ancient herdsman follows the Great Bear around the pole, night after night.",
+    "text": "Boötes is one of the oldest figures in the sky; Homer already mentions him in the Odyssey. His Greek name means \"ox-driver\", and that is what he does: night after night he follows the seven bright stars of the Great Bear around the pole. Some peoples saw those stars as a plough or a wagon pulled by oxen, with Boötes walking behind.\n\nThe Greeks told several stories about him. In one he is Arcas, son of Callisto, who nearly hunted his own mother after she was turned into a bear. In another he is the man who first yoked oxen to a wagon and plough, and whom the goddess Demeter rewarded with a place among the stars.\n\nHis brightest star is Arcturus, and its name says it all: in Greek it means \"guardian of the bear\". To find it, follow the curve of the Great Bear's tail away from the body until you reach a bright orange star."
+  },
+  {
+    "id": "corona-borealis",
+    "obj": "con:CrB",
+    "also": [],
+    "title": "Ariadne's crown",
+    "origin": "Greek myth",
+    "teaser": "Left alone on an island, a princess ended up with a crown made of stars.",
+    "text": "Ariadne was the daughter of King Minos of Crete. When the Athenian prince Theseus came to face the Minotaur in the Labyrinth, she fell in love with him and gave him a ball of thread. He unwound it as he went in, and after defeating the monster he followed it back out of the maze.\n\nThe two sailed away together, but on the island of Naxos Theseus left her behind; the storytellers disagree about why. Ariadne woke alone on the shore. There the god Dionysus found her, fell in love with her and made her his wife.\n\nAt her wedding she wore a crown of gold and jewels, made by the smith-god Hephaestus. Dionysus tossed it into the sky, where its gems turned into stars. You can see it as a neat half-circle of stars between Boötes and Hercules, with one brighter jewel, the star Alphecca, set in the middle."
+  },
+  {
+    "id": "sirius",
+    "obj": "con:CMa",
+    "also": ["star:32349"],
+    "title": "Sirius, the Dog Star",
+    "origin": "Greek myth and ancient Egypt",
+    "teaser": "The brightest star of the night once told Egypt when the Nile would rise.",
+    "text": "Canis Major, the Great Dog, is the hunting dog of Orion. It follows at its master's heel across the winter sky, forever chasing the Hare that crouches under Orion's feet. On its chest burns Sirius, the brightest star in the whole night sky. Its Greek name, Seirios, means \"the scorcher\".\n\nIn ancient Egypt this star was the goddess Sopdet, and it ruled the calendar. Each year Sirius disappears in the Sun's glare for about seventy days. Its return, low in the east just before sunrise, came shortly before the Nile began its yearly flood, the event that gave Egypt its harvests. The Egyptians counted their new year from that dawn.\n\nGreeks and Romans noticed that the Dog Star rose with the Sun in the hottest weeks of summer, and thought it added its heat to the Sun's. They named that time the \"dog days\", and we still do. To find Sirius, follow the line of Orion's belt; it points straight to it."
+  },
+  {
+    "id": "ophiuchus",
+    "obj": "con:Oph",
+    "also": [],
+    "title": "Ophiuchus, the healer",
+    "origin": "Greek myth",
+    "teaser": "A healer grew so skilled that he could raise the dead, and that worried the gods.",
+    "text": "Asclepius was a son of Apollo, raised by the wise centaur Chiron, who taught him the art of healing. He soon surpassed his teacher. One story tells how he saw a snake carry a herb to another snake that lay dead, and bring it back to life; from this he learned a secret no doctor had known before.\n\nAsclepius became so skilled that he could even raise the dead. This alarmed Hades, lord of the underworld, who complained that his kingdom would soon be empty. To keep the order of the world, Zeus struck the healer down with a thunderbolt. Then, at Apollo's request, he placed him among the stars.\n\nOphiuchus, \"the serpent-bearer\", is a large figure holding a snake, the constellation Serpens, which he splits into two halves. A snake coiled around a staff is a symbol of medicine to this day. The Sun passes through Ophiuchus every December, although it is not counted among the twelve signs of the zodiac."
+  },
+  {
+    "id": "argo",
+    "obj": "con:Car",
+    "also": ["con:Pup", "con:Vel"],
+    "title": "Argo, the ship of heroes",
+    "origin": "Greek myth",
+    "teaser": "The most famous ship of legend was so big that astronomers cut it in three.",
+    "text": "Jason was the rightful heir to a throne in Thessaly, but his uncle Pelias would give it up only for a prize from the end of the world: the Golden Fleece, kept in distant Colchis. For the voyage a ship was built, the greatest yet seen. It was called Argo, and the goddess Athena fitted into its prow a beam of sacred oak that could speak.\n\nFifty heroes took the oars, among them Heracles, Orpheus and the twins Castor and Pollux. The Argonauts slipped between the Clashing Rocks, reached Colchis, and with the help of the princess Medea carried off the fleece. The ship was later set among the stars.\n\nArgo Navis was once the largest constellation in the sky. In the eighteenth century the French astronomer Lacaille divided it into three: Carina, the keel; Puppis, the stern; and Vela, the sails. They lie in the southern sky, and Carina holds Canopus, the second-brightest star of the night."
+  },
+  {
+    "id": "centaurus",
+    "obj": "con:Cen",
+    "also": [],
+    "title": "Chiron, the wise centaur",
+    "origin": "Greek myth",
+    "teaser": "Not all centaurs were wild: this one taught the greatest heroes of Greece.",
+    "text": "Most centaurs, half man and half horse, were wild and quarrelsome. Chiron was different. He was a son of the Titan Cronus, immortal, gentle and wise, and he lived in a cave on Mount Pelion. Kings sent their sons to him, and he taught them medicine, music, hunting and how to live honourably. Achilles, Jason and the healer Asclepius were all his pupils.\n\nHis end came by accident. An arrow of his friend Heracles, tipped with the Hydra's poison, struck him by mistake. The wound could not heal, yet being immortal, Chiron could not die. At last he asked to give up his immortality; in one version he gave it up to free Prometheus. Zeus honoured the teacher of heroes with a place in the sky.\n\nCentaurus is a grand constellation of the southern sky. Its brightest star, Alpha Centauri, is the nearest star system to our Sun, just over four light-years away."
+  },
+  {
+    "id": "coma-berenices",
+    "obj": "con:Com",
+    "also": [],
+    "title": "Berenice's hair",
+    "origin": "History and legend",
+    "teaser": "A real queen cut off her hair for love, and an astronomer found it in the sky.",
+    "text": "This is one of the few star stories about a real person. Berenice II was queen of Egypt in the third century BCE, wife of King Ptolemy III. Soon after their wedding, around 246 BCE, the king left for a dangerous war in Syria. Berenice vowed to the gods that if he came home safe she would cut off her long hair, which was famous for its beauty.\n\nPtolemy returned victorious, and the queen kept her word. She laid her hair in a temple, but the next day it was gone, and the king was furious. Then the court astronomer, Conon of Samos, pointed to a faint shimmer of stars near the tail of Leo. The gods, he announced, had been so pleased with the gift that they had placed it in the sky.\n\nThe poet Callimachus celebrated the tale in verse. On a dark spring night you can still see Berenice's Hair as a delicate scatter of faint stars between Leo and Boötes."
+  },
+  {
+    "id": "delphinus",
+    "obj": "con:Del",
+    "also": [],
+    "title": "Arion and the dolphin",
+    "origin": "Greek legend",
+    "teaser": "Robbed at sea and forced overboard, a singer was saved by a music-loving dolphin.",
+    "text": "Arion was a poet and musician from the island of Lesbos, the most famous lyre-player of his day. After a tour of Italy and Sicily, where his songs earned him a fortune, he took a ship home to Corinth. Out at sea the sailors decided to rob him and throw him overboard.\n\nArion asked for one favour: to sing a last song. He put on his finest robes, stood at the stern and sang, and then leapt into the waves. But a dolphin, drawn by the music, had been following the ship. It took him on its back and carried him safely to the coast of Greece. When the sailors reached Corinth and claimed that Arion had stayed in Italy, he stepped out to face them.\n\nThe dolphin was given a place among the stars. Delphinus is tiny but charming: a little diamond of stars with a tail, leaping through the summer sky not far from Altair."
+  }
+]
