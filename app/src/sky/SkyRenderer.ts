@@ -7,7 +7,9 @@ import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { assetUrl, getObj, nameOf, type Catalog } from '../core/catalog';
-import { bodyStates, bvToRgb, DEG, equToVec, skyMatrix, type BodyState, type Vec3 } from '../core/astro';
+import { bodyStates, bvToRgb, DEG, equToVec, mul, skyMatrix, worldFromAltAz, type BodyState, type Vec3 } from '../core/astro';
+import { satInfo } from '../core/satellites';
+import { fmtTime } from '../core/i18n';
 import type { Layers, ObjId } from '../core/types';
 import { ART_FRAG, ART_VERT, BG_FRAG, DIR_VERT, DSO_FRAG, DSO_VERT, GROUND_FRAG, STAR_FRAG, STAR_VERT } from './shaders';
 
@@ -54,6 +56,8 @@ export class SkyRenderer {
   private lineMats: LineMaterial[] = [];
   private arts = new Map<string, Art>();
   private dsoPics = new Map<ObjId, DsoPic>();
+  /** Where the selected object was and will be in the sky (horizon frame), with the time of each point. */
+  private track: { key: string; step: number; pts: { v: THREE.Vector3; t: number }[] } | null = null;
   private satGeo = new THREE.BufferGeometry(); private satPts!: THREE.Points;
 
   // view
@@ -406,11 +410,33 @@ export class SkyRenderer {
       a.mat.uniforms.uReveal.value = a.reveal; a.mat.uniforms.uOpacity.value = this.ar ? 0.7 + 0.5 * this.arMix : 1;
       a.mesh.visible = a.state === 'ready' && a.reveal > 0.002;
     }
-    this.updateDsoPics(fwdSky, dt);
+    this.updateDsoPics(fwdSky, dt); this.buildTrack();
     this.gl.render(this.scene, this.cam);
     this.drawOverlay(fwd, zoom);
     this.hudTimer -= dt;
     if (this.hudTimer <= 0 && this.onHud) { this.hudTimer = 110; this.onHud({ az: this.az, alt: this.alt, fov: this.fov, focus: this.focus, guide: this.guideInfo(fwd) }); }
+  }
+
+  /** Path of the selected object across the sky: twelve hours back and ahead for stars, planets, the Sun and Moon
+   *  (their daily arc from rising to setting), fifteen minutes each way for a satellite (its pass). */
+  private buildTrack() {
+    const id = this.selected; if (!id || id.startsWith('con:')) { this.track = null; return; }
+    const sat = id.startsWith('sat:'), step = sat ? 20e3 : 600e3, n = sat ? 45 : 72, t0 = Math.round(this.time / step) * step;
+    const key = `${id}|${t0}|${this.lat.toFixed(2)}|${this.lon.toFixed(2)}`; if (this.track?.key === key) return;
+    const pts: { v: THREE.Vector3; t: number }[] = [];
+    if (sat) { for (let k = -n; k <= n; k++) { const t = t0 + k * step, l = satInfo(id, new Date(t), this.lat, this.lon); if (l) pts.push({ v: v3(worldFromAltAz(l.alt, l.az)), t }); } }
+    else {
+      const o = id.startsWith('star:') || id.startsWith('dso:') ? getObj(this.cat, id) : null; let at: (t: number) => Vec3;
+      if (o) { const j = equToVec(o.ra, o.dec); at = () => j; }
+      else {
+        // The Sun, Moon and planets move against the stars: take their place 12 h before, now and 12 h after, and blend.
+        const pos = [-1, 0, 1].map(q => { const b = bodyStates(new Date(t0 + q * 12 * 3600e3), this.lat, this.lon).find(x => x.id === id); return b ? equToVec(b.ra, b.dec) : null; });
+        if (pos.some(q => !q)) { this.track = null; return; }
+        at = t => { const f = (t - t0) / (12 * 3600e3), a = f < 0 ? pos[0]! : pos[1]!, b = f < 0 ? pos[1]! : pos[2]!, u = f < 0 ? f + 1 : f; return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u]; };
+      }
+      for (let k = -n; k <= n; k++) { const t = t0 + k * step; pts.push({ v: v3(mul(skyMatrix(new Date(t), this.lat, this.lon), at(t))).normalize(), t }); }
+    }
+    this.track = { key, step, pts };
   }
 
   /** Photos of the showpiece clusters, nebulae and galaxies, placed on the sky where the objects are. */
@@ -549,6 +575,25 @@ export class SkyRenderer {
       }
     }
     // selection ring and guide target
+    // Track of the selected object: a dashed line, dim where it has been and gold where it is going, with times along it.
+    if (this.track && this.track.pts.length > 1) {
+      const tr = this.track, sat = tr.step < 60e3, every = sat ? 60e3 : 3600e3, q = { x: 0, y: 0, front: true }, pts = tr.pts;
+      const on = (v: THREE.Vector3, o: typeof q) => { if (this.layers.ground && !this.ar && v.y < 0) return false; if (v.dot(fwd) < cosLim * 0.6) return false; this.toScreen(v, o); return o.front && o.x > -200 && o.x < W + 200 && o.y > -200 && o.y < H + 200; };
+      g.save(); g.lineWidth = 1.5; g.lineCap = 'round'; g.setLineDash([5, 6]);
+      for (const future of [false, true]) {
+        g.strokeStyle = future ? 'rgba(246,214,150,0.8)' : 'rgba(156,203,255,0.42)'; g.beginPath(); let open = false;
+        for (let i = 0; i < pts.length; i++) { const pt = pts[i]; if (future ? pt.t < this.time - tr.step : pt.t > this.time + tr.step) { open = false; continue; }
+          if (!on(pt.v, q)) { open = false; continue; } if (open) g.lineTo(q.x, q.y); else g.moveTo(q.x, q.y); open = true; }
+        g.stroke();
+      }
+      g.restore();
+      let lx = -1e9, ly = -1e9; const here = this.selected ? this.dirOf(this.selected) : null, hp = { x: -1e9, y: -1e9, front: true }; if (here) this.toScreen(here, hp);
+      for (const pt of pts) { if (pt.t % every !== 0 || Math.abs(pt.t - this.time) < every * 0.4 || !on(pt.v, q) || q.x < 8 || q.x > W - 8) continue;
+        if (Math.hypot(q.x - lx, q.y - ly) < 58 || Math.hypot(q.x - hp.x, q.y - hp.y) < 34) continue;
+        const future = pt.t > this.time, col = future ? 'rgba(246,214,150,0.95)' : 'rgba(156,203,255,0.7)', label = fmtTime(new Date(pt.t));
+        g.font = `500 10.5px ${this.fontBody}`; const tw = g.measureText(label).width; if (!free(q.x - tw / 2 - 3, q.y - 21, tw + 6, 14)) continue;
+        g.fillStyle = col; g.beginPath(); g.arc(q.x, q.y, 2.4, 0, 7); g.fill(); text(label, q.x, q.y - 14, `500 10.5px ${this.fontBody}`, col, 'center'); lx = q.x; ly = q.y; }
+    }
     for (const [id, color] of [[this.selected, GOLD], [this.guide, ICE]] as const) {
       if (!id) continue; const d = this.dirOf(id); if (!d) continue; this.toScreen(d, p); if (!p.front) continue;
       const r = id === 'sun' || id === 'moon' ? 26 : 17;
