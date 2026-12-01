@@ -24,11 +24,12 @@ const P: Record<string, string[]> = {
   sat: ['M8 12h8M13 7l4 4-4 4-4-4z', 'M4 9l3 3-3 3M20 9l-3 3 3 3'],
   check: ['M5 12l5 5l9-10'],
   arrow: ['M5 12h14M13 6l6 6l-6 6'],
+  heart: ['M12 20s-7-4.500-7-10a4 4 0 0 1 7-2.500A4 4 0 0 1 19 10c0 5.500-7 10-7 10z'],
 };
 const FILLED = new Set(['play', 'ff', 'rw']);
 
-export function Icon({ name, size = 20, flip = false }: { name: keyof typeof P | string; size?: number; flip?: boolean }) {
-  const filled = FILLED.has(name);
+export function Icon({ name, size = 20, flip = false, solid = false }: { name: keyof typeof P | string; size?: number; flip?: boolean; solid?: boolean }) {
+  const filled = solid || FILLED.has(name);
   return (
     <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill={filled ? 'currentColor' : 'none'} stroke={filled ? 'none' : 'currentColor'}
       strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" style={flip ? { transform: 'scaleX(-1)' } : undefined}>

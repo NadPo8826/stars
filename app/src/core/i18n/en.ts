@@ -144,6 +144,8 @@ export const en = {
   'pay.restoreNone': 'No earlier purchase was found for this account.',
   'start.tagline': 'Hold your phone up to the night sky', 'start.point': 'Point at the sky', 'start.drag': 'Explore by dragging instead',
   'obj.visibleFrom': 'Visible from {time}',
+  'nav.saved': 'Saved', 'saved.title': 'Saved', 'saved.recent': 'Recently viewed', 'sky.point': 'Point phone', 'sky.drag': 'Drag',
+  'saved.empty': 'Nothing saved yet. Tap the heart on any star, planet or constellation to keep it here.',
 } as const;
 
 export type StringKey = keyof typeof en;

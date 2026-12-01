@@ -1,0 +1,41 @@
+// "Saved" tab: objects the user marked with a heart, and the pages opened most recently.
+import { push, useApp } from '../core/store';
+import { compassShort, t, useT } from '../core/i18n';
+import type { ObjId } from '../core/types';
+import { Chevron, hiddenHint, objInfo, orbStyle, useTick, type ObjInfo } from './common';
+import { Icon } from './icons';
+
+function Rows({ ids }: { ids: ObjId[] }) {
+  const infos = ids.map(id => objInfo(id)).filter((x): x is ObjInfo => !!x);
+  return (
+    <div className="card list">
+      {infos.map(info => (
+        <button className={'item' + (info.up ? '' : ' below')} key={info.obj.id} onClick={() => push({ name: 'object', id: info.obj.id })}>
+          <span className="orb" style={{ ...orbStyle(info.obj.kind === 'star' ? info.obj.bv ?? 0.6 : 0.5), width: 36, height: 36, borderRadius: 18, flex: 'none' }} />
+          <span className="grow"><span className="t">{info.name}</span><span className="s">{info.kindLine}</span></span>
+          <span className="end num">{info.up ? <>{compassShort(info.az)}<br />{t('sky.up', { alt: Math.round(info.alt) })}</> : hiddenHint(info)}</span>
+          <Chevron />
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function SavedScreen() {
+  const tt = useT(), favs = useApp(s => s.favs), recent = useApp(s => s.recent).filter(id => !favs.includes(id)).slice(0, 8);
+  useTick(5000);
+  return (
+    <div className="screen">
+      <div className="screen-in">
+        <h1 style={{ marginInline: 6 }}>{tt('saved.title')}</h1>
+        {favs.length ? <Rows ids={favs} /> : (
+          <div className="card padded" style={{ alignItems: 'center', textAlign: 'center', padding: 28 }}>
+            <span className="gold"><Icon name="heart" size={30} /></span>
+            <p className="soft">{tt('saved.empty')}</p>
+          </div>
+        )}
+        {recent.length > 0 && <><div className="label">{tt('saved.recent')}</div><Rows ids={recent} /></>}
+      </div>
+    </div>
+  );
+}

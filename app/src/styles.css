@@ -282,3 +282,12 @@ ol.steps { margin-block: 0; padding: 0; list-style: none; }
 .splash .start { margin-top: 26px; min-height: 104px; display: flex; flex-direction: column; gap: 6px; width: min(100%, 320px); }
 .splash .start > * { animation: rise 0.3s ease-out; }
 .splash .link { min-height: 44px; color: var(--muted); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Bottom bar: Sky sits in the middle; the look-around mode switch floats on the sky itself. */
+.dock button.main { color: var(--gold-ink); }
+.dock button.main:not(.here) { background: rgba(242, 200, 121, 0.16); color: var(--gold); box-shadow: none; border: 1px solid rgba(242, 200, 121, 0.5); }
+.modebar { position: absolute; inset-inline: max(14px, var(--sl)) max(14px, var(--sr)); bottom: calc(96px + var(--sb)); display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap; z-index: 20; }
+.seg { display: inline-flex; padding: 4px; border-radius: 24px; gap: 2px; }
+.seg button { min-height: 40px; padding: 0 14px; border-radius: 20px; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: var(--muted); }
+.seg button.on { background: var(--gold); color: var(--gold-ink); font-weight: 600; }
+.hero .back.end { inset-inline-start: auto; inset-inline-end: max(14px, var(--sr)); }

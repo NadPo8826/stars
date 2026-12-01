@@ -10,6 +10,7 @@ import { GalleryScreen, LearnScreen, LessonPage } from './ui/LearnScreens';
 import { LocationScreen, SettingsScreen } from './ui/SettingsScreens';
 import { ARLayer, GuideOverlay, Paywall, TimePanel, Toast } from './ui/Overlays';
 import { Splash } from './ui/Splash';
+import { SavedScreen } from './ui/SavedScreen';
 
 function screenFor(s: Screen) {
   switch (s.name) {
@@ -21,6 +22,7 @@ function screenFor(s: Screen) {
     case 'object': return <ObjectPage id={s.id} key={s.id} />;
     case 'settings': return <SettingsScreen />;
     case 'location': return <LocationScreen />;
+    case 'saved': return <SavedScreen />;
   }
 }
 

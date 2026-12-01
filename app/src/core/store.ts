@@ -6,7 +6,7 @@ import type { GeoLocation, Layers, ObjId } from './types';
 
 export type Screen =
   | { name: 'find' } | { name: 'tonight' } | { name: 'learn' } | { name: 'lesson'; id: string }
-  | { name: 'object'; id: ObjId } | { name: 'settings' } | { name: 'location' } | { name: 'gallery' };
+  | { name: 'object'; id: ObjId } | { name: 'settings' } | { name: 'location' } | { name: 'gallery' } | { name: 'saved' };
 
 interface Clock { real: number; sim: number; rate: number; }
 
@@ -27,6 +27,9 @@ export interface AppState {
   stack: Screen[];
   bodies: BodyState[];
   toast: string | null;
+  /** Objects the user marked with a heart, newest first, and the last few object pages opened. */
+  favs: ObjId[];
+  recent: ObjId[];
   /** Bumped when satellite data arrives so views re-read it. */
   satVersion: number;
 }
@@ -35,9 +38,9 @@ const DEFAULT_LOCATION: GeoLocation = { lat: 31.78, lon: 35.22, name: '', source
 const DEFAULT_LAYERS: Layers = { lines: true, art: true, labels: true, ground: true, milkyway: true, planets: true, dsos: true, satellites: true };
 
 const PKEY = 'starloom.prefs';
-type Prefs = Pick<AppState, 'lang' | 'location' | 'night' | 'layers'>;
+type Prefs = Pick<AppState, 'lang' | 'location' | 'night' | 'layers' | 'favs' | 'recent'>;
 function loadPrefs(): Partial<Prefs> { try { return JSON.parse(localStorage.getItem(PKEY) || '{}'); } catch { return {}; } }
-function savePrefs(s: AppState) { try { localStorage.setItem(PKEY, JSON.stringify({ lang: s.lang, location: s.location, night: s.night, layers: s.layers } satisfies Prefs)); } catch { /* storage may be blocked */ } }
+function savePrefs(s: AppState) { try { localStorage.setItem(PKEY, JSON.stringify({ lang: s.lang, location: s.location, night: s.night, layers: s.layers, favs: s.favs, recent: s.recent } satisfies Prefs)); } catch { /* storage may be blocked */ } }
 
 const prefs = loadPrefs();
 const browserLang = () => (typeof navigator !== 'undefined' ? navigator.language : 'en').slice(0, 2).toLowerCase().replace('iw', 'he');
@@ -51,6 +54,7 @@ export const useApp = create<AppState>(() => ({
   night: !!prefs.night,
   layers: { ...DEFAULT_LAYERS, ...(prefs.layers || {}) },
   selected: null, guide: null, timePanel: false, stack: [], bodies: [], toast: null, satVersion: 0,
+  favs: prefs.favs || [], recent: prefs.recent || [],
 }));
 useApp.subscribe(savePrefs);
 
@@ -69,7 +73,9 @@ export const push = (sc: Screen) => set(s => ({ stack: [...s.stack, sc] }));
 export const pop = () => set(s => ({ stack: s.stack.slice(0, -1) }));
 export const replaceTop = (sc: Screen) => set(s => ({ stack: [...s.stack.slice(0, -1), sc] }));
 export const goSky = () => set({ stack: [] });
-export const openTab = (name: 'find' | 'tonight' | 'learn') => set({ stack: [{ name }] });
+export const openTab = (name: 'find' | 'tonight' | 'learn' | 'saved') => set({ stack: [{ name }] });
+export const toggleFav = (id: ObjId) => set(s => ({ favs: s.favs.includes(id) ? s.favs.filter(x => x !== id) : [id, ...s.favs] }));
+export const addRecent = (id: ObjId) => set(s => s.recent[0] === id ? s : { recent: [id, ...s.recent.filter(x => x !== id)].slice(0, 12) });
 
 // ---- misc actions ---------------------------------------------------------
 export const select = (id: ObjId | null) => set({ selected: id });

@@ -145,4 +145,6 @@ export const he: Strings = {
   'pay.restoreNone': 'לא נמצאה רכישה קודמת בחשבון הזה.',
   'start.tagline': 'הרימו את הטלפון אל שמי הלילה', 'start.point': 'כוונו אל השמיים', 'start.drag': 'או גררו את המפה באצבע',
   'obj.visibleFrom': 'ייראה מהשעה {time}',
+  'nav.saved': 'שמורים', 'saved.title': 'השמורים שלי', 'saved.recent': 'נצפו לאחרונה', 'sky.point': 'כיוון הטלפון', 'sky.drag': 'גרירה',
+  'saved.empty': 'עדיין לא שמרתם דבר. הקישו על הלב ליד כוכב, כוכב לכת או קבוצת כוכבים כדי לשמור אותם כאן.',
 };

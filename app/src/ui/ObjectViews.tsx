@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { getArticle, imageUrl, starFacts, type ArticleResult, type StarFacts } from '../core/content';
 import { assetUrl, getObj, nameOf } from '../core/catalog';
 import { bvToClass, moonPhaseAngle } from '../core/astro';
-import { pop, push, select, simNow, useApp } from '../core/store';
+import { addRecent, pop, push, select, simNow, toggleFav, useApp } from '../core/store';
 import { fmtNum, fmtSmart, fmtTime, t, useT } from '../core/i18n';
 import type { StringKey } from '../core/i18n/en';
 import { PLANETS, SUN } from '../data/planets';
@@ -34,6 +34,13 @@ function distanceTile(obj: SkyObj, facts: StarFacts | null): { v: string; k: str
   return null;
 }
 
+/** Heart toggle that keeps an object in the Saved tab. */
+export function FavButton({ id, glass = false }: { id: ObjId; glass?: boolean }) {
+  const tt = useT(), on = useApp(s => s.favs.includes(id));
+  return <button className={'round' + (glass ? ' glass' : '')} aria-pressed={on} aria-label={on ? tt('obj.unfav') : tt('obj.fav')} onClick={() => toggleFav(id)}
+    style={{ background: glass ? undefined : 'var(--tile)', color: on ? 'var(--gold)' : undefined }}><Icon name="heart" size={18} solid={on} /></button>;
+}
+
 /** Compact card for the selected object, sitting above the dock. */
 export function ObjectSheet() {
   const tt = useT(), id = useApp(s => s.selected), info = useObjInfo(id), rs = useRiseSet(info?.obj ?? null), facts = useStarFacts(id);
@@ -48,7 +55,8 @@ export function ObjectSheet() {
           <div className="eyebrow plain">{info.kindLine}</div>
           <h2>{info.name}</h2>
         </div>
-        <button className="round" aria-label={tt('common.close')} onClick={() => select(null)} style={{ background: 'var(--tile)' }}><Icon name="close" size={16} /></button>
+        <div className="row-gap">{!isSat && <FavButton id={id} />}
+          <button className="round" aria-label={tt('common.close')} onClick={() => select(null)} style={{ background: 'var(--tile)' }}><Icon name="close" size={16} /></button></div>
       </div>
       <div className={'tiles' + (dist || sat ? '' : isCon ? ' three' : ' three')}>
         {!isCon && !isSat && <div className="tile"><b className="num">{fmtMag(obj.mag)}</b><span>{tt('obj.magnitude')}</span></div>}
@@ -128,6 +136,7 @@ const Paras = ({ text }: { text: string }) => <>{text.split(/\n{2,}/).map((p, i)
 export function ObjectPage({ id }: { id: ObjId }) {
   const tt = useT(), lang = useApp(s => s.lang), cat = useApp(s => s.catalog)!, info = useObjInfo(id), rs = useRiseSet(info?.obj ?? null), facts = useStarFacts(id);
   const [res, setRes] = useState<ArticleResult | null>(null), [open, setOpen] = useState(false), [tab, setTab] = useState(0);
+  useEffect(() => { addRecent(id); }, [id]);
   useEffect(() => { let live = true; setRes(null); setOpen(false); setTab(0); void getArticle(id, lang).then(r => live && setRes(r)); return () => { live = false; }; }, [id, lang]);
   const tabs = useMemo(() => planetTabs(id), [id, lang]);
   const conStars = useMemo(() => {
@@ -145,6 +154,7 @@ export function ObjectPage({ id }: { id: ObjId }) {
         <div className="hero">
           {art?.image ? <img src={imageUrl(art.image)} alt="" /> : conArt ? <img src={assetUrl('art/' + conArt)} alt="" className="figure" /> : <div className="orb" style={orbStyle(obj.kind === 'star' ? obj.bv ?? 0.6 : FALLBACK_BV[obj.id] ?? (obj.kind === 'dso' ? 0.1 : 0.5))} />}
           <div className="back"><BackButton onClick={pop} /></div>
+          <div className="back end"><FavButton id={id} glass /></div>
           <div className="title"><div className="eyebrow plain">{info.kindLine}</div><h1 className="display">{info.name}</h1></div>
         </div>
         <div className="pad" style={{ flex: 1, paddingBottom: 'calc(16px + var(--sb))' }}>

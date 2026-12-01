@@ -91,7 +91,7 @@ export async function toggleSensors() {
 /** Top bar, heading read-out and dock shown over the sky. */
 export function Chrome() {
   const tt = useT(); useTick(1000);
-  const s = useApp(), hud = useHud(), top = s.stack[s.stack.length - 1], tab = top && (top.name === 'find' || top.name === 'tonight' || top.name === 'learn') ? top.name : null;
+  const s = useApp(), hud = useHud(), top = s.stack[s.stack.length - 1], tab = top && (top.name === 'find' || top.name === 'tonight' || top.name === 'learn' || top.name === 'saved') ? top.name : null;
   const onSky = s.stack.length === 0, live = isLive(), now = new Date(simNow());
   const locName = s.location.source === 'default' ? tt('loc.choose') : s.location.source === 'gps' ? tt('loc.current') : s.location.name;
   const showDock = (onSky || !!tab) && !s.timePanel && !(s.guide && s.mode === 'sensor');
@@ -121,17 +121,20 @@ export function Chrome() {
       </>}
       {showDock && (
         <nav className="dock glass">
-          <button className={onSky ? 'on' : ''} onClick={goSky}><Icon name="sky" size={22} />{tt('nav.sky')}</button>
           <button className={tab === 'find' ? 'on' : ''} onClick={() => openTab('find')}><Icon name="find" size={22} />{tt('nav.find')}</button>
-          <button className={'main' + (s.mode === 'sensor' ? ' active' : '')} aria-label={s.mode === 'sensor' ? tt('sky.dragMode') : tt('sky.pointPhone')} aria-pressed={s.mode === 'sensor'}
-            onClick={() => { goSky(); void toggleSensors(); }}><Icon name={s.mode === 'sensor' ? 'hand' : 'compass'} size={26} /></button>
           <button className={tab === 'tonight' ? 'on' : ''} onClick={() => openTab('tonight')}><Icon name="moon" size={22} />{tt('nav.tonight')}</button>
+          <button className={'main' + (onSky ? ' here' : '')} aria-label={tt('nav.sky')} aria-current={onSky ? 'page' : undefined} onClick={goSky}><Icon name="sky" size={28} /></button>
           <button className={tab === 'learn' ? 'on' : ''} onClick={() => withFeature('lessons', () => openTab('learn'))}><Icon name="book" size={22} />{tt('nav.learn')}</button>
+          <button className={tab === 'saved' ? 'on' : ''} onClick={() => openTab('saved')}><Icon name="heart" size={22} />{tt('nav.saved')}</button>
         </nav>
       )}
-      {onSky && s.mode === 'sensor' && !s.guide && !s.selected && !s.timePanel && (
-        <div className="hint" style={{ pointerEvents: 'auto' }}>
-          <button className={'chip glass' + (s.ar ? ' on' : '')} aria-pressed={s.ar} onClick={() => withFeature('ar', () => useApp.setState({ ar: !s.ar }))}><Icon name="camera" size={16} />{tt('nav.ar')}</button>
+      {onSky && !s.guide && !s.selected && !s.timePanel && (
+        <div className="modebar">
+          {s.mode === 'sensor' && <button className={'chip glass' + (s.ar ? ' on' : '')} aria-pressed={s.ar} onClick={() => withFeature('ar', () => useApp.setState({ ar: !s.ar }))}><Icon name="camera" size={16} />{tt('nav.ar')}</button>}
+          <div className="seg glass" role="group" aria-label={tt('sky.pointPhone')}>
+            <button className={s.mode === 'sensor' ? 'on' : ''} aria-pressed={s.mode === 'sensor'} onClick={() => { if (s.mode !== 'sensor') void toggleSensors(); }}><Icon name="compass" size={16} />{tt('sky.point')}</button>
+            <button className={s.mode === 'touch' ? 'on' : ''} aria-pressed={s.mode === 'touch'} onClick={() => { if (s.mode === 'sensor') void toggleSensors(); }}><Icon name="hand" size={16} />{tt('sky.drag')}</button>
+          </div>
         </div>
       )}
     </>
