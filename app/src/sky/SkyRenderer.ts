@@ -9,7 +9,7 @@ import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { assetUrl, getObj, nameOf, type Catalog } from '../core/catalog';
 import { bodyStates, bvToRgb, DEG, equToVec, skyMatrix, type BodyState, type Vec3 } from '../core/astro';
 import type { Layers, ObjId } from '../core/types';
-import { ART_FRAG, ART_VERT, BG_FRAG, DIR_VERT, GROUND_FRAG, STAR_FRAG, STAR_VERT } from './shaders';
+import { ART_FRAG, ART_VERT, BG_FRAG, DIR_VERT, DSO_FRAG, DSO_VERT, GROUND_FRAG, STAR_FRAG, STAR_VERT } from './shaders';
 
 const MW_OPACITY = 0.42;             // Milky Way strength (0 hidden … 1 full photo)
 const R = 800;                       // radius of the celestial sphere in scene units
@@ -26,7 +26,7 @@ export interface Hud {
 }
 interface Label { id: ObjId; v: THREE.Vector3; mag: number; text: string; kind?: string; }
 /** A deep-sky object's photo placed on the sky. `deg` is the angle the picture's long side covers; `px` is the radius it is drawn at now (0 = hidden). */
-interface DsoPic { id: ObjId; file: string; dir: THREE.Vector3; deg: number; mag: number; mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial; aspect: number; state: 'none' | 'loading' | 'ready'; op: number; px: number; }
+interface DsoPic { id: ObjId; file: string; dir: THREE.Vector3; deg: number; mag: number; mesh: THREE.Mesh; mat: THREE.ShaderMaterial; aspect: number; state: 'none' | 'loading' | 'ready'; op: number; px: number; }
 interface Art { id: string; mesh: THREE.Mesh; mat: THREE.ShaderMaterial; center: THREE.Vector3; file: string; style: number; state: 'none' | 'loading' | 'ready'; used: number; reveal: number; }
 interface Highlight { line: LineSegments2; glow: LineSegments2; total: number; t: number; }
 
@@ -415,13 +415,11 @@ export class SkyRenderer {
 
   /** Photos of the showpiece clusters, nebulae and galaxies, placed on the sky where the objects are. */
   private buildDsoPics() {
-    const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d')!, gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-    gr.addColorStop(0, '#fff'); gr.addColorStop(0.55, '#fff'); gr.addColorStop(0.8, '#666'); gr.addColorStop(1, '#000'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
-    const mask = new THREE.CanvasTexture(cv), geo = new THREE.PlaneGeometry(1, 1);
+    const geo = new THREE.PlaneGeometry(1, 1);
     void fetch(assetUrl('content/credits.json')).then(r => r.ok ? r.json() : []).then((rows: { id: string; file: string }[]) => {
       for (const row of rows) { const o = row.id.startsWith('dso:') ? this.cat.dsoById.get(row.id.slice(4)) : null; if (!o) continue;
         const major = Math.max(...String(o.dim).split('x').map(Number).filter(n => n > 0), 4);
-        const mat = new THREE.MeshBasicMaterial({ alphaMap: mask, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, side: THREE.DoubleSide });
+        const mat = new THREE.ShaderMaterial({ vertexShader: DSO_VERT, fragmentShader: DSO_FRAG, uniforms: { map: { value: null }, uOpacity: { value: 0 } }, transparent: true, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, side: THREE.DoubleSide });
         const mesh = new THREE.Mesh(geo, mat); mesh.renderOrder = 3; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.visible = false; this.sky.add(mesh);
         // The photos are framed a little wider than the catalogue size of the object.
         this.dsoPics.set(row.id, { id: row.id, file: row.file, dir: v3(equToVec(o.ra, o.dec)), deg: major / 60 * 1.35, mag: o.mag, mesh, mat, aspect: 1, state: 'none', op: 0, px: 0 }); }
@@ -433,14 +431,14 @@ export class SkyRenderer {
   private updateDsoPics(fwdSky: THREE.Vector3, dt: number) {
     const pxPerDeg = this.h / this.vfov(), lim = Math.cos(Math.min(170, this.fov * 0.8 + 12) * DEG), D = R * 0.96;
     for (const d of this.dsoPics.values()) {
-      const show = d.mag < 5.2, inView = d.dir.dot(fwdSky) > lim, realPx = d.deg * pxPerDeg, px = Math.max(realPx, show ? 30 : 24);
+      const show = d.mag < 5.2, inView = d.dir.dot(fwdSky) > lim, realPx = d.deg * pxPerDeg, px = Math.max(realPx, show ? 26 : 22);
       const want = this.layers.dsos && inView && (show || this.fov < 36) ? (show ? 1 : clamp((36 - this.fov) / 8, 0, 1)) : 0;
       if (want > 0 && d.state === 'none') { d.state = 'loading';
-        new THREE.TextureLoader().load(assetUrl('content/' + d.file), tex => { tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; d.mat.map = tex; d.mat.needsUpdate = true; d.aspect = tex.image.width / tex.image.height; d.state = 'ready'; }, undefined, () => { d.state = 'none'; }); }
+        new THREE.TextureLoader().load(assetUrl('content/' + d.file), tex => { tex.anisotropy = 4; d.mat.uniforms.map.value = tex; d.aspect = tex.image.width / tex.image.height; d.state = 'ready'; }, undefined, () => { d.state = 'none'; }); }
       d.op = d.state === 'ready' ? (want > d.op ? Math.min(want, d.op + dt / 500) : Math.max(want, d.op - dt / 300)) : 0;
       d.mesh.visible = d.op > 0.01; d.px = d.mesh.visible ? px / 2 : 0; if (!d.mesh.visible) continue;
-      // exaggerated thumbnails are a touch dimmer than a photo at its true size
-      d.mat.opacity = d.op * (realPx >= px ? 1 : 0.9) * (this.ar ? 0.5 + 0.5 * this.arMix : 1);
+      // Kept gentle so a photo reads as part of the sky: a faint glow while it is a small enlarged marker, fuller at true size.
+      d.mat.uniforms.uOpacity.value = d.op * (realPx >= px ? 0.9 : 0.55) * (this.ar ? 0.5 + 0.5 * this.arMix : 1);
       const size = 2 * D * Math.tan(px / pxPerDeg * DEG / 2), w = d.aspect >= 1 ? size : size * d.aspect, h = d.aspect >= 1 ? size / d.aspect : size;
       const c = d.dir, n = this.pole.clone().addScaledVector(c, -this.pole.dot(c)).normalize(), west = c.clone().cross(n), back = c.clone().negate();
       d.mesh.matrix.makeBasis(west.multiplyScalar(w), n.multiplyScalar(h), back).setPosition(c.x * D, c.y * D, c.z * D); d.mesh.matrixWorldNeedsUpdate = true;

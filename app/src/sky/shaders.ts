@@ -155,3 +155,24 @@ void main() {
   col += vec3(1.0, 0.97, 0.9) * sp * 0.9;
   gl_FragColor = vec4(col * mask * uOpacity, 1.0);
 }`;
+
+// A deep-sky photo on the sky. It is added to the sky's own light, with the photo's dark background removed, its
+// colours calmed and cooled towards the palette of the map, and a long soft edge, so it reads as a glow in the sky
+// rather than a pasted picture.
+export const DSO_VERT = /* glsl */ `
+  varying vec2 vUv;
+  void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+`;
+export const DSO_FRAG = /* glsl */ `
+  precision highp float;
+  uniform sampler2D map; uniform float uOpacity; varying vec2 vUv;
+  void main() {
+    vec3 c = texture2D(map, vUv).rgb;
+    c = max(c - 0.07, 0.0) / 0.93;                         // drop the photo's own sky background
+    float l = dot(c, vec3(0.299, 0.587, 0.114));
+    c = mix(vec3(l), c, 0.62) * vec3(0.9, 0.95, 1.06);     // calmer colour, slightly cool
+    c = c / (1.0 + 0.55 * l);                              // tame the burnt-out cores
+    float r = length((vUv - 0.5) * 2.0), m = 1.0 - smoothstep(0.2, 1.0, r);
+    gl_FragColor = vec4(c * m * sqrt(m) * uOpacity, 1.0);
+  }
+`;
