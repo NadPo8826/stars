@@ -9,7 +9,7 @@ import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { assetUrl, getObj, nameOf, type Catalog } from '../core/catalog';
 import { bodyStates, bvToRgb, DEG, equToVec, skyMatrix, type BodyState, type Vec3 } from '../core/astro';
 import type { Layers, ObjId } from '../core/types';
-import { BG_FRAG, DIR_VERT, GROUND_FRAG, STAR_FRAG, STAR_VERT } from './shaders';
+import { ART_FRAG, ART_VERT, BG_FRAG, DIR_VERT, GROUND_FRAG, STAR_FRAG, STAR_VERT } from './shaders';
 
 const MW_OPACITY = 0.42;             // Milky Way strength (0 hidden … 1 full photo)
 const R = 800;                       // radius of the celestial sphere in scene units
@@ -25,7 +25,8 @@ export interface Hud {
   guide: { sep: number; dAz: number; dAlt: number; onScreen: boolean; x: number; y: number; angle: number; alt: number } | null;
 }
 interface Label { id: ObjId; v: THREE.Vector3; mag: number; text: string; }
-interface Art { id: string; mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial; center: THREE.Vector3; file: string; state: 'none' | 'loading' | 'ready'; used: number; }
+interface Art { id: string; mesh: THREE.Mesh; mat: THREE.ShaderMaterial; center: THREE.Vector3; file: string; state: 'none' | 'loading' | 'ready'; used: number; reveal: number; }
+interface Highlight { line: LineSegments2; glow: LineSegments2; total: number; t: number; }
 
 const v3 = (a: Vec3, s = 1) => new THREE.Vector3(a[0] * s, a[1] * s, a[2] * s);
 const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
@@ -42,7 +43,12 @@ export class SkyRenderer {
   private bodyGeo!: THREE.BufferGeometry;
   private sun!: THREE.Mesh; private moon!: THREE.Mesh; private moonTex!: THREE.CanvasTexture; private moonCanvas = document.createElement('canvas');
   private mw!: THREE.Mesh; private bg!: THREE.Mesh; private ground!: THREE.Mesh;
-  private linesAll!: LineSegments2; private linesFocus: LineSegments2 | null = null; private linesGlow: LineSegments2 | null = null;
+  private linesAll!: LineSegments2;
+  /** Gold stick figures currently drawn (the centred constellation and any pinned one), keyed by constellation id. */
+  private hl = new Map<string, Highlight>();
+  private shown = new Set<string>();
+  private uTime = { value: 0 };
+  private cand: string | null = null; private candMs = 0;
   private lineMats: LineMaterial[] = [];
   private arts = new Map<string, Art>();
   private satGeo = new THREE.BufferGeometry(); private satPts!: THREE.Points;
@@ -187,13 +193,35 @@ export class SkyRenderer {
     const all: number[] = []; for (const c of this.cat.constellations) this.segs(c.lines, all);
     this.linesAll = this.lineObj(all, '#93b2f2', 1.1, 0.3, 3);
   }
-  private setFocus(id: string | null) {
-    if (id === this.focus) return; this.focus = id;
-    for (const o of [this.linesFocus, this.linesGlow]) if (o) { this.sky.remove(o); o.geometry.dispose(); this.lineMats = this.lineMats.filter(m => m !== o.material); (o.material as LineMaterial).dispose(); }
-    this.linesFocus = this.linesGlow = null;
-    const c = id ? this.cat.conById.get(id) : null; if (!c || !c.lines.length) return;
-    const p = this.segs(c.lines);
-    this.linesGlow = this.lineObj(p, GOLD, 6, 0.14, 3); this.linesFocus = this.lineObj(p, GOLD_SOFT, 1.7, 0.92, 4);
+  /** Keeps a gold, self-drawing stick figure for every constellation in `shown`. */
+  private syncHighlights(dt: number) {
+    for (const [id, h] of this.hl) if (!this.shown.has(id)) {
+      for (const o of [h.line, h.glow]) { this.sky.remove(o); o.geometry.dispose(); this.lineMats = this.lineMats.filter(m => m !== o.material); (o.material as LineMaterial).dispose(); }
+      this.hl.delete(id);
+    }
+    for (const id of this.shown) if (!this.hl.has(id)) {
+      const c = this.cat.conById.get(id); if (!c || !c.lines.length) continue;
+      const p = this.segs(c.lines); let total = 0;
+      for (let i = 0; i < p.length; i += 6) total += Math.hypot(p[i + 3] - p[i], p[i + 4] - p[i + 1], p[i + 5] - p[i + 2]);
+      const glow = this.lineObj(p, GOLD, 6, 0, 3), line = this.lineObj(p, GOLD_SOFT, 1.7, 0.92, 4);
+      line.computeLineDistances(); const m = line.material as LineMaterial; m.dashed = true; m.dashSize = 0.001; m.gapSize = total * 3;
+      this.hl.set(id, { line, glow, total, t: 0 });
+    }
+    for (const h of this.hl.values()) {
+      if (h.t < 1) {   // the lines draw themselves from star to star
+        h.t = Math.min(1, h.t + dt / 800); const e = 1 - Math.pow(1 - h.t, 2), m = h.line.material as LineMaterial;
+        m.dashSize = Math.max(0.001, h.total * e); (h.glow.material as LineMaterial).opacity = 0.15 * e;
+        if (h.t >= 1) m.dashed = false;
+      }
+      h.line.visible = h.glow.visible = this.layers.lines;
+    }
+  }
+  /** Constellation that must stay drawn wherever the user looks: the guide target's, or one tapped by name. */
+  private pinnedCons(): string[] {
+    const out: string[] = [];
+    if (this.guide) { const o = getObj(this.cat, this.guide); const c = o?.kind === 'constellation' ? o.id.slice(4) : o?.kind === 'star' || o?.kind === 'dso' ? o.con : undefined; if (c) out.push(c); }
+    if (this.selected?.startsWith('con:')) out.push(this.selected.slice(4));
+    return out;
   }
 
   private buildArt() {
@@ -217,9 +245,10 @@ export class SkyRenderer {
       }
       for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + 1, cc = a + N + 1, d = cc + 1; idx.push(a, cc, b, b, cc, d); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
-      const mat = new THREE.MeshBasicMaterial({ color: 0xa9d4ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthTest: false, depthWrite: false });
+      const mat = new THREE.ShaderMaterial({ vertexShader: ART_VERT, fragmentShader: ART_FRAG, transparent: true, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthTest: false, depthWrite: false,
+        uniforms: { map: { value: null }, uReveal: { value: 0 }, uOpacity: { value: 1 }, uTime: this.uTime, uTexel: { value: new THREE.Vector2(1 / c.art.w, 1 / c.art.h) } } });
       const mesh = new THREE.Mesh(g, mat); mesh.renderOrder = 2; mesh.frustumCulled = false; mesh.visible = false; this.sky.add(mesh);
-      this.arts.set(c.id, { id: c.id, mesh, mat, center, file: c.art.f, state: 'none', used: 0 });
+      this.arts.set(c.id, { id: c.id, mesh, mat, center, file: c.art.f, state: 'none', used: 0, reveal: 0 });
     }
   }
 
@@ -304,6 +333,9 @@ export class SkyRenderer {
     if (zoomTo) this.fov = clamp(zoomTo, 8, 110);
   }
 
+  /** True while the view is moving by itself (fly-to or a flick still coasting). */
+  isAnimating() { return !!this.fly || Math.abs(this.vAz) + Math.abs(this.vAlt) > 0.002; }
+
   private updateCamera(dt: number) {
     if (this.mode === 'sensor' && this.hasSensorQ) {
       const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -this.yawOffset * DEG).multiply(this.sensorQ);
@@ -343,23 +375,30 @@ export class SkyRenderer {
     u.uLimMag.value = clamp(5.6 + Math.log2(zoom) * 1.3, 4.6, 6.6); u.uGround.value = L.ground && !this.ar ? 1 : 0; u.uDim.value = this.ar ? 0.35 + 0.65 * this.arMix : 1;
     this.bg.visible = !this.ar; this.ground.visible = L.ground && !this.ar;
     this.mw.visible = L.milkyway; if ((this.mw.material as THREE.MeshBasicMaterial).map) (this.mw.material as THREE.MeshBasicMaterial).opacity = this.ar ? 0.6 * MW_OPACITY * this.arMix : MW_OPACITY;
-    this.linesAll.visible = L.lines; if (this.linesFocus) this.linesFocus.visible = this.linesGlow!.visible = L.lines;
+    this.linesAll.visible = L.lines; this.uTime.value = performance.now() / 1000;
     this.sun.visible = this.moon.visible = L.planets; this.satPts.visible = L.satellites;
 
     const fwd = this.forward(), fwdSky = fwd.clone().applyMatrix4(this.skyM.clone().invert());
+    // The "centred" constellation: its label point must sit near the middle of the view for a moment (no flicker while panning).
     this.focusTimer -= dt;
     if (this.focusTimer <= 0) {
-      this.focusTimer = 180; let best: string | null = null, bd = Math.cos(Math.min(34, this.fov * 0.42) * DEG);
+      this.focusTimer = 120; let best: string | null = null, bd = Math.cos(Math.min(24, this.fov * 0.36) * DEG);
       for (const c of this.conLabels) { const d = c.v.dot(fwdSky); if (d > bd) { bd = d; best = c.id.slice(4); } }
-      this.setFocus(best);
+      if (best === this.cand) this.candMs += 120; else { this.cand = best; this.candMs = 0; }
+      if (this.cand !== this.focus && this.candMs >= (this.cand ? 240 : 600)) this.focus = this.cand;
     }
-    // Constellation figures: fade toward their target opacity, load textures only when near the view.
-    const near = Math.cos(Math.min(150, this.fov * 0.55 + 24) * DEG), k = 1 - Math.exp(-dt / 260);
+    this.shown = new Set([this.focus, ...this.pinnedCons()].filter((x): x is string => !!x));
+    this.syncHighlights(dt);
+    // Constellation figures are not part of the fixed sky: one appears (animated) when its constellation is centred
+    // or pinned, and dissolves when the user moves on. Textures near the view are preloaded so the reveal is instant.
+    const near = Math.cos(Math.min(150, this.fov * 0.55 + 24) * DEG);
     for (const a of this.arts.values()) {
-      const inView = a.center.dot(fwdSky) > near, target = !L.art || !inView ? 0 : (a.id === this.focus ? 0.6 : 0.2) * (this.ar ? 0.6 + 0.6 * this.arMix : 1);
-      if (inView && L.art && a.state === 'none') this.loadArt(a);
-      if (inView) a.used = this.frameNo;
-      a.mat.opacity += (target - a.mat.opacity) * k; a.mesh.visible = a.state === 'ready' && a.mat.opacity > 0.004;
+      const inView = a.center.dot(fwdSky) > near, want = L.art && this.shown.has(a.id);
+      if ((inView || want) && L.art && a.state === 'none') this.loadArt(a);
+      if (inView || want) a.used = this.frameNo;
+      a.reveal = want && a.state === 'ready' ? Math.min(1, a.reveal + dt / 1500) : Math.max(0, a.reveal - dt / 420);
+      a.mat.uniforms.uReveal.value = a.reveal; a.mat.uniforms.uOpacity.value = this.ar ? 0.7 + 0.5 * this.arMix : 1;
+      a.mesh.visible = a.state === 'ready' && a.reveal > 0.002;
     }
     this.gl.render(this.scene, this.cam);
     this.drawOverlay(fwd, zoom);
@@ -369,13 +408,13 @@ export class SkyRenderer {
 
   private loadArt(a: Art) {
     a.state = 'loading';
-    new THREE.TextureLoader().load(assetUrl('art/' + a.file), tex => { tex.colorSpace = THREE.SRGBColorSpace; a.mat.map = tex; a.mat.needsUpdate = true; a.state = 'ready'; this.trimArt(); }, undefined, () => { a.state = 'none'; });
+    new THREE.TextureLoader().load(assetUrl('art/' + a.file), tex => { tex.colorSpace = THREE.SRGBColorSpace; a.mat.uniforms.map.value = tex; a.state = 'ready'; this.trimArt(); }, undefined, () => { a.state = 'none'; });
   }
   /** Keeps GPU memory bounded: drops the textures that have been off-screen the longest. */
   private trimArt() {
     const ready = [...this.arts.values()].filter(a => a.state === 'ready'); if (ready.length <= 36) return;
     // Never drop a figure that is in view right now, or it would reload and be dropped again every frame.
-    ready.filter(a => a.used < this.frameNo - 60).sort((x, y) => x.used - y.used).slice(0, ready.length - 36).forEach(a => { a.mat.map?.dispose(); a.mat.map = null; a.mat.opacity = 0; a.mesh.visible = false; a.state = 'none'; });
+    ready.filter(a => a.used < this.frameNo - 60).sort((x, y) => x.used - y.used).slice(0, ready.length - 36).forEach(a => { (a.mat.uniforms.map.value as THREE.Texture | null)?.dispose(); a.mat.uniforms.map.value = null; a.reveal = 0; a.mesh.visible = false; a.state = 'none'; });
   }
 
   private guideInfo(fwd: THREE.Vector3): Hud['guide'] {
@@ -423,7 +462,7 @@ export class SkyRenderer {
       }
       // constellation names
       if (this.fov > 22) for (const c of this.conLabels) {
-        const isFocus = c.id.slice(4) === this.focus; if (!isFocus && (c.mag > 2 && zoom < 0.9)) continue; if (!vis(c.v)) continue;
+        const isFocus = this.shown.has(c.id.slice(4)); if (!isFocus && (c.mag > 2 && zoom < 0.9)) continue; if (!vis(c.v)) continue;
         const size = isFocus ? 17 : 12, font = `400 ${size}px ${this.fontDisplay}`; g.font = font; ls(this.rtl ? '0px' : isFocus ? '5px' : '3px');
         const s = this.rtl ? c.text : c.text.toUpperCase(), tw = g.measureText(s).width, y = p.y + (isFocus ? 0 : 0);
         if (free(p.x - tw / 2 - 4, y - size / 2 - 3, tw + 8, size + 6)) { text(s, p.x, y, font, isFocus ? GOLD_SOFT : 'rgba(147,164,212,0.8)', 'center'); this.conRects.push({ id: c.id, x: p.x - tw / 2 - 6, y: y - size / 2 - 8, w: tw + 12, h: size + 16 }); }

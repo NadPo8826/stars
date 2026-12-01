@@ -1,0 +1,138 @@
+// Tonight: the Moon, when it gets dark, and a short list of things worth stepping outside for.
+import { useMemo } from 'react';
+import { altAzOf, bodyStates, DEG, equToVec, moonPhaseAngle, mul, nightInfo, riseTransitSet, skyMatrix, type NightInfo } from '../core/astro';
+import { designationOf, getObj, nameOf, type Catalog } from '../core/catalog';
+import { simNow, useApp } from '../core/store';
+import { compassName, currentLang, fmtDate, fmtTime, t, useT } from '../core/i18n';
+import { ISS_ID, satCount, visiblePasses } from '../core/satellites';
+import type { ObjId } from '../core/types';
+import { Chevron, fmtMag, showInSky, useTick } from './common';
+import { moonPhaseName } from './ObjectViews';
+
+const HOUR = 3600e3, MIN = 60e3;
+const PLANETS: ObjId[] = ['planet:mercury', 'planet:venus', 'planet:mars', 'planet:jupiter', 'planet:saturn'];
+const SHOWCASE = ['Ori', 'UMa', 'Sco', 'Cyg', 'Leo', 'Cas', 'Sgr', 'Tau', 'Gem', 'Lyr', 'Peg', 'And', 'CMa', 'Boo', 'Vir'];
+
+/** The Moon as it looks now. `lit` is the sunlit fraction (0–1); the bright limb is on the right while waxing (mirrored for southern observers). */
+export function MoonDisc({ size, lit, waxing, south = false }: { size: number; lit: number; waxing: boolean; south?: boolean }) {
+  const dark = Math.max(0, Math.min(1, 1 - lit)), right = waxing === south;   // the shadow hugs the limb away from the Sun
+  // Shadow outline: half the limb, then back along the terminator, which is half an ellipse seen edge-on to some degree.
+  const d = `M36 10A26 26 0 0 ${right ? 1 : 0} 36 62A${(26 * Math.abs(1 - 2 * dark)).toFixed(2)} 26 0 0 ${(dark < 0.5) === right ? 0 : 1} 36 10z`;
+  return (
+    <svg className="glyph" aria-hidden="true" width={size} height={size} viewBox="0 0 72 72" style={{ flex: 'none' }}>
+      <circle cx="36" cy="36" r="34" fill="#D9DDE8" fillOpacity="0.1" />
+      <circle cx="36" cy="36" r="26" fill="#E3E6EF" />
+      <circle cx="27" cy="28" r="5" fill="#C3C8D8" /><circle cx="24" cy="44" r="3.5" fill="#C3C8D8" /><circle cx="45" cy="41" r="4" fill="#C3C8D8" /><circle cx="42" cy="24" r="2.5" fill="#C3C8D8" />
+      {dark > 0.005 && <path d={d} fill="#141A36" />}
+    </svg>
+  );
+}
+
+interface Ev { id: ObjId; at: Date; key: 'tonight.highest' | 'tonight.risesE' | 'tonight.setsE' | 'tonight.pass'; alt: number; az: number; mag?: number; min?: number; }
+const byTime = (a: Ev, b: Ev) => a.at.getTime() - b.at.getTime();
+
+/** Height, direction and brightness of a planet at one moment. */
+function bodyAt(id: ObjId, date: Date, lat: number, lon: number) {
+  const b = bodyStates(date, lat, lon).find(x => x.id === id)!;
+  return { ...altAzOf(mul(skyMatrix(date, lat, lon), equToVec(b.ra, b.dec))), mag: b.mag };
+}
+
+/** Sun times for tonight and what happens between them. Runs a few dozen astronomy searches, so callers memoize it. */
+function planNight(cat: Catalog, now: Date, lat: number, lon: number): { night: NightInfo; events: Ev[] } {
+  let night = nightInfo(now, lat, lon);
+  // nightInfo looks back 12 hours, which on a summer morning still finds the night that just ended: move on to the coming one.
+  if (night.sunrise && night.sunrise.getTime() < now.getTime()) night = nightInfo(new Date(night.sunrise.getTime() + 12 * HOUR), lat, lon);
+  const whole = !!night.sunset && !!night.sunrise && night.sunrise.getTime() > night.sunset.getTime();
+  const from = whole ? night.sunset!.getTime() : now.getTime(), to = whole ? night.sunrise!.getTime() : from + 12 * HOUR, edge = whole ? 45 * MIN : 0;
+  const dark = !!night.dusk && !!night.dawn && night.dawn.getTime() > night.dusk.getTime();
+  const d0 = dark ? night.dusk!.getTime() : from, d1 = dark ? night.dawn!.getTime() : to;
+  const within = (d: Date | null, a: number, b: number): d is Date => !!d && d.getTime() >= a && d.getTime() <= b;
+  const events: Ev[] = [];
+
+  // Planets: one line each. Highest point if it happens at night, otherwise a rise or set that is clear of the twilight glow.
+  for (const id of PLANETS) {
+    try {
+      const rs = riseTransitSet(id, new Date(from), lat, lon), top = within(rs.transit, from, to) ? bodyAt(id, rs.transit, lat, lon) : null;
+      if (top && top.alt > 0) events.push({ id, at: rs.transit!, key: 'tonight.highest', ...top });
+      else if (within(rs.rise, from, to - edge)) events.push({ id, at: rs.rise, key: 'tonight.risesE', ...bodyAt(id, rs.rise, lat, lon) });
+      else if (within(rs.set, from + edge, to)) events.push({ id, at: rs.set, key: 'tonight.setsE', ...bodyAt(id, rs.set, lat, lon) });
+    } catch { /* a search failed near the poles: skip this planet */ }
+  }
+
+  // Well-known constellations that cross their highest point, well above the horizon, while the sky is dark.
+  const cons: Ev[] = [];
+  for (const abbr of SHOWCASE) {
+    const c = cat.conById.get(abbr); if (!c) continue;
+    const [ra, dec] = c.c, alt = 90 - Math.abs(lat - dec); if (alt <= 25) continue;
+    const top = riseTransitSet({ ra, dec }, new Date(d0), lat, lon).transit;
+    if (within(top, d0, d1)) cons.push({ id: 'con:' + abbr, at: top, key: 'tonight.highest', alt, az: dec > lat ? 0 : 180 });
+  }
+  events.push(...cons.sort(byTime).slice(0, 3));
+
+  // Space Station passes. Orbit data only predicts a couple of weeks either way, so far-off dates get none rather than made-up times.
+  if (satCount() > 0 && Math.abs(from - Date.now()) < 14 * 24 * HOUR) {
+    for (const p of visiblePasses(ISS_ID, new Date(from), (to - from) / HOUR, lat, lon))
+      events.push({ id: ISS_ID, at: p.start, key: 'tonight.pass', alt: p.maxAlt, az: p.azAtPeak, min: Math.max(1, Math.ceil((p.end.getTime() - p.start.getTime()) / MIN)) });
+  }
+  return { night, events: events.sort(byTime) };
+}
+
+const cap = (s: string) => s.charAt(0).toLocaleUpperCase(currentLang()) + s.slice(1);
+/** The small print under an event title, as separate phrases. */
+function detailOf(e: Ev, cat: Catalog): string[] {
+  if (e.key === 'tonight.pass') return [t('tonight.passDetail', { min: e.min ?? 1, alt: Math.round(e.alt), dir: compassName(e.az) })];
+  const up = t('sky.up', { alt: Math.round(e.alt) });
+  if (e.id.startsWith('con:')) { const o = getObj(cat, e.id); return [o ? designationOf(cat, o, currentLang()) : '', up].filter(Boolean); }   // Latin name, or the everyday one where the title is already Latin
+  return [cap(compassName(e.az)), e.key === 'tonight.highest' ? up : `${t('obj.magnitude')} ${fmtMag(e.mag ?? 0)}`];
+}
+
+export function TonightScreen() {
+  const tt = useT(), lang = useApp(s => s.lang), cat = useApp(s => s.catalog)!, loc = useApp(s => s.location), bodies = useApp(s => s.bodies), satV = useApp(s => s.satVersion);
+  useTick(30000); useApp(s => s.clock);
+  const now = new Date(simNow()), hour = Math.floor(now.getTime() / HOUR);   // the plan is recomputed at most hourly
+  const { night, events } = useMemo(() => planNight(cat, new Date(simNow()), loc.lat, loc.lon), [cat, loc.lat, loc.lon, hour, satV]);
+
+  const angle = moonPhaseAngle(now), lit = bodies.find(b => b.id === 'moon')?.phase ?? (1 - Math.cos(angle * DEG)) / 2;
+  const advice = lit < 0.25 ? tt('tonight.moonDark') : lit > 0.7 ? tt('tonight.moonBright') : tt('tonight.moonSome');
+  const place = loc.source === 'default' ? tt('loc.default') : loc.source === 'gps' ? tt('loc.current') : loc.name;
+  const nameFor = (id: ObjId) => id === ISS_ID ? tt('sat.iss') : nameOf(getObj(cat, id, bodies), lang);
+  return (
+    <div className="screen">
+      <div className="screen-in">
+        <div className="tonight-head">
+          <div className="eyebrow">{fmtDate(now)}{place && <> · <bdi>{place}</bdi></>}</div>
+          <h1>{tt('tonight.title')}</h1>
+        </div>
+
+        <div className="card padded moon-card">
+          <MoonDisc size={72} lit={lit} waxing={angle < 180} south={loc.lat < 0} />
+          <div className="in">
+            <h3>{moonPhaseName(now)}</h3>
+            <div className="muted num">{tt('obj.lit', { pct: Math.round(lit * 100) })}</div>
+            <p className="soft">{advice}</p>
+          </div>
+        </div>
+
+        <div className="tiles three">
+          <div className="tile"><b className="num">{fmtTime(night.sunset)}</b><span>{tt('tonight.sunset')}</span></div>
+          <div className="tile"><b className="num">{fmtTime(night.dusk)}</b><span>{tt('tonight.dark')}</span></div>
+          <div className="tile"><b className="num">{fmtTime(night.sunrise)}</b><span>{tt('tonight.sunrise')}</span></div>
+        </div>
+        {!night.dusk && <div className="note">{tt('tonight.noDark')}</div>}
+
+        <div className="label" role="heading" aria-level={2}>{tt('tonight.events')}</div>
+        {events.length === 0 ? <p className="muted" style={{ marginInline: 6 }}>{tt('tonight.none')}</p> : (
+          <div className="card list">{events.map(e => (
+            <button className="item" key={e.id + e.key + e.at.getTime()} onClick={() => showInSky(e.id)}>
+              <span className="time num">{fmtTime(e.at)}</span>
+              <span className="grow">
+                <span className="t">{tt(e.key, { name: nameFor(e.id) })}</span>
+                <span className="s num">{detailOf(e, cat).map((p, i) => <span key={i}>{i > 0 && ' · '}<bdi>{p}</bdi></span>)}</span>
+              </span>
+              <Chevron />
+            </button>))}</div>
+        )}
+      </div>
+    </div>
+  );
+}

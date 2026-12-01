@@ -1,0 +1,106 @@
+// Sky settings (layers, night vision, language, location, credits) and the location picker.
+import { useEffect, useRef, useState } from 'react';
+import type { City } from '../core/catalog';
+import { pop, push, setLayer, setLocation, toast, useApp } from '../core/store';
+import { LANGS, fmtNum, langDef, setLanguage, t, useT } from '../core/i18n';
+import type { StringKey } from '../core/i18n/en';
+import { locate, setDeclinationFor } from '../core/sensors';
+import { withFeature } from '../core/entitlements';
+import type { GeoLocation, Layers } from '../core/types';
+import { BackButton, Chevron } from './common';
+import { Icon } from './icons';
+
+const LAYER_KEYS: (keyof Layers)[] = ['lines', 'art', 'labels', 'ground', 'milkyway', 'planets', 'dsos', 'satellites'];
+const MAX_ROWS = 80;
+
+/** What to call the observing place: the default and a GPS fix have no name of their own. */
+const locName = (l: GeoLocation) => l.source === 'default' ? t('loc.default') : l.source === 'gps' ? t('loc.current') : l.name;
+const half = (v: number, pos: StringKey, neg: StringKey) => `${fmtNum(Math.abs(v), 1)}° ${t(v >= 0 ? pos : neg)}`;
+/** "31.8° N, 35.2° E". Each half is isolated so the number stays with its letter in right-to-left text. */
+const Coords = ({ lat, lon }: { lat: number; lon: number }) => <><bdi>{half(lat, 'dir.N', 'dir.S')}</bdi>, <bdi>{half(lon, 'dir.E', 'dir.W')}</bdi></>;
+
+function Toggle({ on, label, hint, onChange }: { on: boolean; label: string; hint?: string; onChange: (on: boolean) => void }) {
+  return (
+    <button className={'toggle' + (on ? ' on' : '')} role="switch" aria-checked={on} onClick={() => onChange(!on)}>
+      {hint ? <span className="txt">{label}<small>{hint}</small></span> : label}<span className="switch" />
+    </button>
+  );
+}
+
+export function SettingsScreen() {
+  const tt = useT(), layers = useApp(s => s.layers), night = useApp(s => s.night), lang = useApp(s => s.lang), loc = useApp(s => s.location);
+  // Switching night vision on goes through the same entitlement check as the button on the sky; off is always allowed.
+  const setNight = (v: boolean) => { const go = () => useApp.setState({ night: v }); if (v) withFeature('nightVision', go); else go(); };
+  return (
+    <div className="screen solid">
+      <div className="screen-in tight">
+        <div className="head"><BackButton onClick={pop} /><h1>{tt('settings.title')}</h1></div>
+        <div className="label">{tt('settings.layers')}</div>
+        <div className="card" style={{ padding: '2px 16px' }}>
+          {LAYER_KEYS.map(k => <Toggle key={k} on={layers[k]} label={tt(`layer.${k}` as StringKey)} onChange={v => setLayer(k, v)} />)}
+        </div>
+        <div className="card" style={{ padding: '2px 16px' }}>
+          <Toggle on={night} label={tt('settings.night')} hint={tt('settings.nightHint')} onChange={setNight} />
+        </div>
+        <label className="label" htmlFor="settings-lang">{tt('settings.language')}</label>
+        <select id="settings-lang" className="lang" value={langDef(lang).code} onChange={e => void setLanguage(e.target.value)}>
+          {Object.values(LANGS).map(l => <option key={l.code} value={l.code}>{l.name}</option>)}
+        </select>
+        <div className="label">{tt('settings.location')}</div>
+        <div className="card list">
+          <button className="item" onClick={() => push({ name: 'location' })}>
+            <span className="gold" style={{ display: 'inline-flex' }}><Icon name="pin" size={20} /></span>
+            <span className="grow"><span className="t">{locName(loc)}</span><span className="s num"><Coords lat={loc.lat} lon={loc.lon} /></span></span><Chevron />
+          </button>
+        </div>
+        <div className="label">{tt('settings.credits')}</div>
+        <p className="credit inset">{tt('credits.text')}</p>
+      </div>
+    </div>
+  );
+}
+
+/** Where the sky is drawn for: a GPS fix or a city from the bundled list. */
+export function LocationScreen() {
+  const tt = useT(), lang = useApp(s => s.lang), loc = useApp(s => s.location), cities: City[] = useApp(s => s.catalog?.cities) ?? [];
+  const [q, setQ] = useState(''), [busy, setBusy] = useState(false), alive = useRef(true), input = useRef<HTMLInputElement>(null);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+  const choose = (l: GeoLocation) => { setLocation(l); setDeclinationFor(l.lat, l.lon); pop(); };
+  // The fix can take seconds: if the person has left this screen by then, drop it rather than close some other screen.
+  const fromGps = async () => {
+    if (busy) return; setBusy(true);
+    try { const l = await locate(); if (alive.current) choose(l); }
+    catch { if (alive.current) { setBusy(false); toast(t('loc.gpsDenied')); } }
+  };
+  const needle = q.trim().toLowerCase(), has = (s: string | undefined) => !!s && s.toLowerCase().includes(needle);
+  const hits = needle ? cities.filter(c => has(c.n[lang]) || has(c.n.en)) : cities;
+  // A GPS fix is not a city; the default place is one, so it is ticked like a chosen city.
+  const isSel = (c: City) => loc.source !== 'gps' && c.lat === loc.lat && c.lon === loc.lon;
+  return (
+    <div className="screen solid">
+      <div className="screen-in tight">
+        <div className="head">
+          <BackButton onClick={pop} />
+          <div className="titles"><h1>{tt('loc.title')}</h1><div className="sub num"><bdi>{locName(loc)}</bdi> · <Coords lat={loc.lat} lon={loc.lon} /></div></div>
+        </div>
+        <div className="actions">
+          <button className="primary" aria-busy={busy} onClick={() => void fromGps()}><Icon name="pin" size={18} />{busy ? tt('loc.gpsWorking') : tt('loc.useGps')}</button>
+        </div>
+        <div className="search glass city-search">
+          <span className="muted" style={{ display: 'inline-flex' }}><Icon name="find" size={18} /></span>
+          <label htmlFor="city-q" className="vh">{tt('loc.search')}</label>
+          <input id="city-q" ref={input} type="text" inputMode="search" enterKeyHint="search" autoComplete="off" autoCorrect="off" spellCheck={false} placeholder={tt('loc.search')}
+            value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
+          {q && <button type="button" className="round" aria-label={tt('common.cancel')} onClick={() => { setQ(''); input.current?.focus(); }}><Icon name="close" size={16} /></button>}
+        </div>
+        {hits.length > 0 && <div className="card list">{hits.slice(0, MAX_ROWS).map(c => { const name = c.n[lang] || c.n.en, sel = isSel(c); return (
+          <button className="item" key={c.id} aria-current={sel || undefined} onClick={() => choose({ lat: c.lat, lon: c.lon, name, source: 'manual' })}>
+            <span className="grow"><span className="t">{name}</span><span className="s num"><bdi>{c.cc}</bdi> · <Coords lat={c.lat} lon={c.lon} /></span></span>
+            {sel && <span className="gold" style={{ display: 'inline-flex' }}><Icon name="check" size={20} /></span>}
+          </button>); })}</div>}
+        {!!needle && hits.length === 0 && <p className="muted inset">{tt('find.empty')}</p>}
+        <p className="muted fine inset">{tt('loc.timeNote')}</p>
+      </div>
+    </div>
+  );
+}

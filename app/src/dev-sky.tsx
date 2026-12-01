@@ -7,13 +7,13 @@ import { createRoot } from 'react-dom/client';
 import { boot } from './boot';
 import { useApp } from './core/store';
 import { Chrome, SkyView } from './ui/SkyView';
-import { ObjectSheet } from './ui/ObjectViews';
+import { ObjectPage, ObjectSheet } from './ui/ObjectViews';
 import { skyRef } from './ui/common';
 
 function Dev() {
-  const catalog = useApp(s => s.catalog), selected = useApp(s => s.selected);
+  const catalog = useApp(s => s.catalog), selected = useApp(s => s.selected), top = useApp(s => s.stack[s.stack.length - 1]);
   useEffect(() => { void boot(); (window as unknown as Record<string, unknown>).app = useApp; (window as unknown as Record<string, unknown>).sky = skyRef; }, []);
   if (!catalog) return <div className="app"><div className="center">loading</div></div>;
-  return <div className="app"><SkyView /><Chrome />{selected && <ObjectSheet />}</div>;
+  return <div className="app"><SkyView /><Chrome />{selected && !top && <ObjectSheet />}{top?.name === 'object' && <ObjectPage id={top.id} key={top.id} />}</div>;
 }
 createRoot(document.getElementById('root')!).render(<Dev />);

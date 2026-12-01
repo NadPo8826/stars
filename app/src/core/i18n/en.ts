@@ -140,6 +140,8 @@ export const en = {
   'feature.ar': 'the camera view', 'feature.timeTravel': 'time travel', 'feature.guide': 'guided finding', 'feature.fullArticles': 'full articles',
   'feature.lessons': 'all lessons', 'feature.satellites': 'satellite tracking', 'feature.deepSky': 'galaxies and nebulae',
   'feature.nightVision': 'night vision', 'feature.alerts': 'sky alerts',
+
+  'pay.restoreNone': 'No earlier purchase was found for this account.',
 } as const;
 
 export type StringKey = keyof typeof en;

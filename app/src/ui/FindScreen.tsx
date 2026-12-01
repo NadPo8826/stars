@@ -1,0 +1,170 @@
+// Find: search everything in the catalogue, or browse what is above you right now.
+import { memo, useDeferredValue, useMemo, useRef, useState, type ReactNode } from 'react';
+import { altAzOf, BODY_IDS, equToVec, moonPhaseAngle, type Vec3 } from '../core/astro';
+import { getObj, nameOf, searchObjects, type Catalog } from '../core/catalog';
+import { simNow, useApp } from '../core/store';
+import { compassShort, t, useT } from '../core/i18n';
+import type { StringKey } from '../core/i18n/en';
+import { ISS_ID, satCount, satInfo, satellitesNow } from '../core/satellites';
+import type { Constellation, ObjId, SkyObj } from '../core/types';
+import { objInfo, orbStyle, satLabel, showInSky, useTick, type ObjInfo } from './common';
+import { Icon } from './icons';
+import { MoonDisc } from './TonightScreen';
+
+type Cat = 'up' | 'planets' | 'constellations' | 'stars' | 'deepsky' | 'satellites';
+const CATS: [Cat, StringKey][] = [['up', 'find.upNow'], ['planets', 'find.planets'], ['constellations', 'find.constellations'], ['stars', 'find.stars'], ['deepsky', 'find.deepsky'], ['satellites', 'find.satellites']];
+const SHOWPIECES: ObjId[] = ['dso:M31', 'dso:M42', 'dso:M45'];
+const infos = (ids: ObjId[]) => ids.map(id => objInfo(id)).filter((x): x is ObjInfo => !!x);
+
+/** Every star that has a proper name, brightest first. */
+function namedStars(cat: Catalog): ObjId[] {
+  const mag = (hip: string) => cat.mag[cat.hipIndex.get(+hip)!];
+  return Object.keys(cat.starNames).filter(h => cat.starNames[h].n && cat.hipIndex.has(+h)).sort((a, b) => mag(a) - mag(b)).map(h => 'star:' + h);
+}
+
+/** Sun, Moon, planets and the Space Station first, then the brightest stars and three deep-sky showpieces: only what is above the horizon. */
+function upNow(stars: ObjId[]): ObjInfo[] {
+  const s = useApp.getState(), out: { info: ObjInfo; group: number; mag: number }[] = [];
+  for (const info of infos(BODY_IDS)) if (info.up) out.push({ info, group: 0, mag: info.obj.mag });
+  const iss = satCount() > 0 ? satInfo(ISS_ID, new Date(simNow()), s.location.lat, s.location.lon) : null, issInfo = iss && iss.alt > 0 ? objInfo(ISS_ID) : null;
+  if (iss && issInfo) out.push({ info: issInfo, group: 0, mag: iss.sunlit ? -3.5 : 6 });   // about as bright as Venus while the Sun is on it
+  let n = 0;
+  for (const id of stars.slice(0, 80)) { const info = objInfo(id); if (info?.up) { out.push({ info, group: 1, mag: info.obj.mag }); if (++n >= 12) break; } }
+  for (const info of infos(SHOWPIECES)) if (info.up) out.push({ info, group: 1, mag: info.obj.mag });
+  return out.sort((a, b) => a.group - b.group || a.mag - b.mag).map(x => x.info);
+}
+
+/** Satellites overhead: the Space Station first, then sunlit ones, highest first. */
+function satsNow(): ObjInfo[] {
+  const s = useApp.getState(), kindLine = t('kind.satellite');
+  return satellitesNow(new Date(simNow()), s.location.lat, s.location.lon, satLabel)
+    .sort((a, b) => +(b.id === ISS_ID) - +(a.id === ISS_ID) || +b.sunlit - +a.sunlit || b.alt - a.alt).slice(0, 20)
+    .map((x): ObjInfo => ({ obj: { id: x.id, kind: 'satellite', ra: 0, dec: 0, mag: 0, names: { en: x.name } }, name: x.name, kindLine, ...altAzOf(x.dir), up: true }));
+}
+
+// ---- the small picture at the start of each row
+interface Figure { d: string; dots: [number, number][]; }
+const figures = new Map<string, Figure>();
+/** A constellation's own stick figure, shrunk to fit the row icon: north up, east to the left, as it appears in the sky. */
+function figureOf(c: Constellation): Figure {
+  const hit = figures.get(c.id); if (hit) return hit;
+  const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], unit = (v: Vec3): Vec3 => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+  const lines = c.lines.map(l => { const o: Vec3[] = []; for (let i = 0; i + 1 < l.length; i += 2) o.push(equToVec(l[i], l[i + 1])); return o; }), all = lines.flat();
+  const mid = unit(all.reduce<Vec3>((s, v) => [s[0] + v[0], s[1] + v[1], s[2] + v[2]], [0, 0, 0]));
+  const north = unit([-mid[2] * mid[0], -mid[2] * mid[1], 1 - mid[2] * mid[2]]), east: Vec3 = [north[1] * mid[2] - north[2] * mid[1], north[2] * mid[0] - north[0] * mid[2], north[0] * mid[1] - north[1] * mid[0]];
+  const flat = lines.map(l => l.map((v): [number, number] => [-dot(v, east), -dot(v, north)])), xs = flat.flat().map(p => p[0]), ys = flat.flat().map(p => p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), k = 22 / Math.max(x1 - x0, y1 - y0, 1e-6);
+  const px = (p: [number, number]): [number, number] => [+(18 + (p[0] - (x0 + x1) / 2) * k).toFixed(1), +(18 + (p[1] - (y0 + y1) / 2) * k).toFixed(1)];
+  const pts = flat.map(l => l.map(px)), seen = new Map<string, [number, number]>(); pts.flat().forEach(p => seen.set(p.join(), p));
+  const fig = { d: pts.map(l => 'M' + l.map(p => p.join(' ')).join('L')).join(''), dots: [...seen.values()] };
+  figures.set(c.id, fig); return fig;
+}
+
+const PLANET: Record<string, { r: number; c: string }> = {
+  'planet:mercury': { r: 7, c: '#B9B1A7' }, 'planet:venus': { r: 10, c: '#F1E3B5' }, 'planet:mars': { r: 8.5, c: '#DB7A54' }, 'planet:jupiter': { r: 12, c: '#E0C29A' },
+  'planet:saturn': { r: 8, c: '#E6D3A3' }, 'planet:uranus': { r: 10, c: '#A9E4E2' }, 'planet:neptune': { r: 10, c: '#6688EC' },
+};
+const dots = (pts: [number, number, number][], fill = '#CFE0FF') => pts.map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r} fill={fill} />);
+const DSO: Record<NonNullable<SkyObj['dsoKind']>, ReactNode> = {
+  galaxy: <><ellipse cx="18" cy="18" rx="12.5" ry="5" transform="rotate(-28 18 18)" fill="#CFE0FF" fillOpacity="0.28" /><ellipse cx="18" cy="18" rx="7" ry="2.6" transform="rotate(-28 18 18)" fill="#CFE0FF" fillOpacity="0.5" /><circle cx="18" cy="18" r="2" fill="#EEF2FF" /></>,
+  openCluster: dots([[13, 15, 2], [19, 12, 1.6], [22, 17, 2], [17, 20, 1.5], [24, 23, 1.6], [12, 22, 1.2]]),
+  globular: <><circle cx="18" cy="18" r="9" fill="#CFE0FF" fillOpacity="0.16" /><circle cx="18" cy="18" r="5" fill="#CFE0FF" fillOpacity="0.3" />{dots([[18, 18, 2], [14.5, 16, 1], [21, 15, 1], [21.5, 20.5, 1.1], [15.5, 21.5, 1], [18, 12.5, 0.8], [11.5, 19.5, 0.8], [24.5, 17.5, 0.8], [18.5, 24.5, 0.8]])}</>,
+  nebula: <><circle cx="15" cy="17" r="7" fill="#E7A0C0" fillOpacity="0.3" /><circle cx="21.5" cy="15" r="6" fill="#B9A3F2" fillOpacity="0.3" /><circle cx="19.5" cy="21.5" r="6" fill="#E7A0C0" fillOpacity="0.26" />{dots([[17, 17, 1.2], [21, 19, 1], [19, 14, 0.8]], '#EEF2FF')}</>,
+  planetaryNebula: <><circle cx="18" cy="18" r="7" fill="none" stroke="#8FE0D2" strokeOpacity="0.7" strokeWidth="3.4" /><circle cx="18" cy="18" r="1.4" fill="#EEF2FF" /></>,
+  supernovaRemnant: <><path d="M9.5 20c1-6 6-10 11.5-9M26.5 15c1.5 5.5-2 11-8 11.5M13 23.5c2 1.5 4.5 1.5 6 .5M17 14.5c2.5-.5 5 .5 6 2.5" fill="none" stroke="#F0A6A0" strokeOpacity="0.85" strokeWidth="1.5" strokeLinecap="round" /><circle cx="18" cy="18.5" r="1.2" fill="#EEF2FF" /></>,
+};
+const Svg = ({ halo, children }: { halo?: string; children: ReactNode }) => (
+  <svg className="glyph" aria-hidden="true" width="36" height="36" viewBox="0 0 36 36">{halo && <circle cx="18" cy="18" r="17" fill={halo} />}{children}</svg>
+);
+
+/** A 36 px picture that hints at what kind of thing the row is. */
+function Glyph({ obj }: { obj: SkyObj }) {
+  const s = useApp.getState();
+  switch (obj.kind) {
+    case 'star': return <span className="glyph orb" style={orbStyle(obj.bv ?? 0.6)} />;
+    case 'moon': return <MoonDisc size={36} lit={s.bodies.find(b => b.id === 'moon')?.phase ?? 0.5} waxing={moonPhaseAngle(new Date(simNow())) < 180} south={s.location.lat < 0} />;
+    case 'sun': return <Svg><circle cx="18" cy="18" r="7.5" fill="#FFD98A" /><path d="M18 3.5v3M18 29.5v3M3.5 18h3M29.5 18h3M7.7 7.7l2.2 2.2M26.1 26.1l2.2 2.2M7.7 28.3l2.2-2.2M26.1 9.9l2.2-2.2" stroke="#F2C879" strokeWidth="1.6" strokeLinecap="round" /></Svg>;
+    case 'planet': {
+      const p = PLANET[obj.id] ?? PLANET['planet:mercury'], ring = obj.id === 'planet:saturn' && { transform: 'rotate(-18 18 18)', fill: 'none', stroke: '#CDB57F', strokeWidth: 1.6 };
+      return (
+        <Svg>
+          {ring && <ellipse cx="18" cy="18" rx="15" ry="4.6" {...ring} />}
+          <circle cx="18" cy="18" r={p.r} fill={p.c} />
+          {obj.id === 'planet:jupiter' && <path d="M7 14h22M6.5 19h23M8 23h20" stroke="#B58A62" strokeWidth="1.6" />}
+          {ring && <path d="M3 18A15 4.6 0 0 0 33 18" {...ring} />}
+        </Svg>
+      );
+    }
+    case 'constellation': {
+      const c = s.catalog?.conById.get(obj.id.slice(4)), f = c && c.lines.length ? figureOf(c) : { d: '', dots: [] };
+      return <Svg halo="rgba(242,200,121,0.1)"><path d={f.d} fill="none" stroke="#F2C879" strokeWidth="1.1" strokeLinejoin="round" strokeLinecap="round" />{f.dots.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={f.dots.length > 16 ? 1 : 1.4} fill="#F6D696" />)}</Svg>;
+    }
+    case 'dso': return <Svg halo="rgba(156,203,255,0.1)">{DSO[obj.dsoKind ?? 'nebula']}</Svg>;
+    default: return <Svg halo="rgba(156,203,255,0.1)"><path d="M8 18h20M13 13h10v10H13zM6 15v6M30 15v6" fill="none" stroke="#9CCBFF" strokeWidth="1.6" strokeLinecap="round" /></Svg>;
+  }
+}
+
+function Row({ info }: { info: ObjInfo }) {
+  return (
+    <button className={'item' + (info.up ? '' : ' below')} onClick={() => showInSky(info.obj.id)}>
+      <Glyph obj={info.obj} />
+      <span className="grow"><span className="t">{info.name}</span><span className="s">{info.kindLine}</span></span>
+      <span className="end num">{info.up ? <>{compassShort(info.az)}<br />{t('sky.up', { alt: Math.round(info.alt) })}</> : t('find.below')}</span>
+    </button>
+  );
+}
+/** Memoized so that typing in the search field does not redraw a long list whose rows have not changed. */
+const List = memo(function List({ rows }: { rows: ObjInfo[] }) {
+  return <div className="card list">{rows.map(r => <Row key={r.obj.id} info={r} />)}</div>;
+});
+
+export function FindScreen() {
+  const tt = useT(), cat = useApp(s => s.catalog)!, lang = useApp(s => s.lang), satV = useApp(s => s.satVersion), tick = useTick(3000);
+  const [q, setQ] = useState(''), [picked, setPicked] = useState<Cat>('up'), input = useRef<HTMLInputElement>(null);
+  const query = useDeferredValue(q).trim(), hasSats = satCount() > 0, category: Cat = picked === 'satellites' && !hasSats ? 'up' : picked;
+
+  // Which objects each category lists never changes; where they are in the sky does, so that part is redone on every tick.
+  const lists = useMemo(() => {
+    const stars = namedStars(cat), cons = cat.constellations.map(c => ({ id: 'con:' + c.id, name: nameOf(getObj(cat, 'con:' + c.id), lang) }));
+    return {
+      stars,
+      constellations: cons.sort((a, b) => a.name.localeCompare(b.name, lang)).map(c => c.id),
+      deepsky: cat.dsos.filter(o => /^M\d/.test(o.id)).sort((a, b) => a.mag - b.mag).slice(0, 40).map(o => 'dso:' + o.id),
+    };
+  }, [cat, lang]);
+  const rows = useMemo(() => {
+    if (query) return infos(searchObjects(cat, query, lang).map(h => h.id));
+    switch (category) {
+      case 'up': return upNow(lists.stars);
+      case 'planets': return infos(BODY_IDS);
+      case 'constellations': return infos(lists.constellations);
+      case 'stars': return infos(lists.stars.slice(0, 40));
+      case 'deepsky': return infos(lists.deepsky);
+      case 'satellites': return satsNow();
+    }
+  }, [cat, lang, lists, query, category, tick, satV]);
+
+  return (
+    <div className="screen">
+      <div className="screen-in">
+        <h1 style={{ marginInline: 6 }}>{tt('find.title')}</h1>
+        <div className="search glass find-search">
+          <span className="muted" style={{ display: 'inline-flex' }}><Icon name="find" size={18} /></span>
+          <label htmlFor="find-q" className="vh">{tt('find.title')}</label>
+          <input id="find-q" ref={input} type="search" placeholder={tt('find.placeholder')} value={q} autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="search"
+            onChange={e => setQ(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
+          {q && <button type="button" className="round" aria-label={tt('common.cancel')} onClick={() => { setQ(''); input.current?.focus(); }}><Icon name="close" size={16} /></button>}
+        </div>
+
+        {query ? (rows.length ? <List rows={rows} /> : <p className="muted" role="status" style={{ marginInline: 6 }}>{tt('find.empty')}</p>) : <>
+          <div className="chips">
+            {CATS.filter(([id]) => id !== 'satellites' || hasSats).map(([id, key]) => (
+              <button key={id} className={'chip ' + (id === category ? 'on' : 'plain')} aria-pressed={id === category} onClick={() => setPicked(id)}>{tt(key)}</button>))}
+          </div>
+          {category === 'up' && <div className="label" role="heading" aria-level={2}>{tt('find.brightest')}</div>}
+          {rows.length > 0 && <List rows={rows} />}
+        </>}
+      </div>
+    </div>
+  );
+}

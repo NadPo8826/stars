@@ -78,3 +78,68 @@ void main() {
   float a = max(below * 0.95, glow * (1.0 - below)) + line * 0.25;
   gl_FragColor = vec4(col, clamp(a, 0.0, 1.0) * uOpacity);
 }`;
+
+export const ART_VERT = /* glsl */ `
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}`;
+
+/** Constellation figure: the source painting becomes glowing line-art over a soft shaded body,
+ *  and "materialises" outward from its middle as uReveal goes 0 → 1. */
+export const ART_FRAG = /* glsl */ `
+precision mediump float;
+uniform sampler2D map;
+uniform float uReveal;   // 0 hidden … 1 fully drawn
+uniform float uOpacity;
+uniform float uTime;
+uniform vec2 uTexel;     // size of one texture pixel
+varying vec2 vUv;
+float lum(vec2 uv) { return dot(texture2D(map, uv).rgb, vec3(0.3333)); }
+// 1 where the painting has any paint (the figure's body), 0 on the empty background.
+float body(vec2 uv) { return smoothstep(0.015, 0.11, lum(uv)); }
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+void main() {
+  float L = lum(vUv);
+  // Contours: where the painting's brightness changes quickly (silhouette and inner ink lines).
+  vec2 t = uTexel * 1.5;
+  float gx = lum(vUv + vec2(t.x, 0.0)) - lum(vUv - vec2(t.x, 0.0));
+  float gy = lum(vUv + vec2(0.0, t.y)) - lum(vUv - vec2(0.0, t.y));
+  float g = length(vec2(gx, gy));
+  float edge = smoothstep(0.035, 0.20, g);
+  vec2 t2 = uTexel * 4.0;
+  float halo = smoothstep(0.02, 0.30, length(vec2(lum(vUv + vec2(t2.x, 0.0)) - lum(vUv - vec2(t2.x, 0.0)), lum(vUv + vec2(0.0, t2.y)) - lum(vUv - vec2(0.0, t2.y)))));
+  // Reveal front: a ragged ring that travels outward, glowing as it passes.
+  float n = noise(vUv * 8.0 + uTime * 0.04);
+  float r = length(vUv - 0.5) * 1.45 + (n - 0.5) * 0.24;
+  float e = 1.0 - pow(1.0 - uReveal, 2.2);
+  float front = e * 1.3 - 0.08;
+  float mask = smoothstep(front, front - 0.16, r);
+  float wave = exp(-pow((r - front) / 0.055, 2.0)) * (1.0 - e);
+  // Volume: M says "this pixel is part of the figure"; a wide blur of M says how deep inside it is. The interior glows
+  // from within, pixels near the silhouette catch a rim light, and a soft aura spills just outside the outline.
+  float M = body(vUv);
+  vec2 b = uTexel * 12.0;
+  float Mb = (body(vUv + vec2(b.x, 0.0)) + body(vUv - vec2(b.x, 0.0)) + body(vUv + vec2(0.0, b.y)) + body(vUv - vec2(0.0, b.y))
+            + body(vUv + b * 0.7) + body(vUv - b * 0.7) + body(vUv + vec2(b.x, -b.y) * 0.7) + body(vUv + vec2(-b.x, b.y) * 0.7)) / 8.0;
+  float inner = smoothstep(0.55, 1.0, Mb);
+  float rim = M * (1.0 - smoothstep(0.45, 0.95, Mb));
+  float aura = Mb * (1.0 - M);
+  float shade = 0.55 + 0.45 * smoothstep(0.95, 0.05, vUv.y + (n - 0.5) * 0.25);
+  float shimmer = 0.82 + 0.18 * noise(vUv * 36.0 + vec2(uTime * 0.30, -uTime * 0.18));
+  vec3 fillCol = mix(vec3(0.26, 0.46, 1.0), vec3(0.58, 0.44, 1.0), smoothstep(0.2, 0.9, vUv.x + (n - 0.5) * 0.4));
+  vec3 lineCol = vec3(0.80, 0.92, 1.0);
+  vec3 col = fillCol * M * (0.13 + 0.20 * inner) * shade * shimmer;
+  col += vec3(0.50, 0.76, 1.0) * rim * 0.22;
+  col += fillCol * aura * 0.30;
+  col += lineCol * (edge * (0.80 + 0.35 * shimmer) + halo * 0.30);
+  col += vec3(1.0, 0.84, 0.52) * wave * (0.2 + M * 0.5 + edge);
+  float sp = step(0.9972, hash(floor(vUv * 190.0) + floor(uTime * 2.5))) * M;
+  col += vec3(1.0, 0.97, 0.9) * sp * 0.9;
+  gl_FragColor = vec4(col * mask * uOpacity, 1.0);
+}`;

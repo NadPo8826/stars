@@ -16,4 +16,7 @@ import './styles.css';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 
+// Development handle for poking at state from the browser console.
+if (import.meta.env.DEV) import('./core/store').then(m => { (window as unknown as Record<string, unknown>).app = m.useApp; });
+
 createRoot(document.getElementById('root')!).render(<App />);

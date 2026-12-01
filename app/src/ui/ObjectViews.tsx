@@ -14,6 +14,8 @@ import { BackButton, Chevron, fmtAlt, fmtDir, fmtMag, orbStyle, showInSky, statu
 import { Icon } from './icons';
 
 const LIGHT_MIN_PER_AU = 8.3168;
+/** Colour of the placeholder disc shown until (or instead of) a photo, as a star-like colour index. */
+const FALLBACK_BV: Record<string, number> = { sun: 0.65, moon: 0.45, 'planet:mercury': 0.6, 'planet:venus': 0.7, 'planet:mars': 1.6, 'planet:jupiter': 0.85, 'planet:saturn': 0.95, 'planet:uranus': -0.1, 'planet:neptune': -0.3 };
 const MOON_KEYS = ['new', 'waxingCrescent', 'firstQuarter', 'waxingGibbous', 'full', 'waningGibbous', 'lastQuarter', 'waningCrescent'] as const;
 export const moonPhaseName = (date: Date) => t(`moon.${MOON_KEYS[Math.round(moonPhaseAngle(date) / 45) % 8]}` as StringKey);
 
@@ -138,7 +140,7 @@ export function ObjectPage({ id }: { id: ObjId }) {
     <div className="screen solid">
       <div className="screen-in flush">
         <div className="hero">
-          {art?.image ? <img src={imageUrl(art.image)} alt="" /> : obj.kind === 'star' ? <div className="orb" style={orbStyle(obj.bv ?? 0.6)} /> : null}
+          {art?.image ? <img src={imageUrl(art.image)} alt="" /> : <div className="orb" style={orbStyle(obj.kind === 'star' ? obj.bv ?? 0.6 : FALLBACK_BV[obj.id] ?? (obj.kind === 'dso' ? 0.1 : 0.5))} />}
           <div className="back"><BackButton onClick={pop} /></div>
           <div className="title"><div className="eyebrow plain">{info.kindLine}</div><h1 className="display">{info.name}</h1></div>
         </div>

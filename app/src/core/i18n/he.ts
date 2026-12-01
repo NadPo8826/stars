@@ -141,4 +141,6 @@ export const he: Strings = {
   'feature.ar': 'תצוגת המצלמה', 'feature.timeTravel': 'המסע בזמן', 'feature.guide': 'ההכוונה אל עצמים', 'feature.fullArticles': 'הערכים המלאים',
   'feature.lessons': 'כל השיעורים', 'feature.satellites': 'מעקב הלוויינים', 'feature.deepSky': 'הגלקסיות והערפיליות',
   'feature.nightVision': 'ראיית הלילה', 'feature.alerts': 'התראות שמיים',
+
+  'pay.restoreNone': 'לא נמצאה רכישה קודמת בחשבון הזה.',
 };

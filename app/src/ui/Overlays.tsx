@@ -1,0 +1,280 @@
+// Everything that floats over the live sky: the toast, time travel, the guiding arrow, the camera layer and the paywall.
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { isLive, resetTime, setRate, setSimTime, simNow, stopGuide, toast, useApp } from '../core/store';
+import { nightInfo } from '../core/astro';
+import { PRODUCTS, can, closePaywall, purchases, refreshTier, tierFor, useEntitlements, type Feature } from '../core/entitlements';
+import { vibrate } from '../core/sensors';
+import { fmtDateShort, fmtDuration, fmtNum, fmtTime, isRtl, t, useT } from '../core/i18n';
+import type { ObjId } from '../core/types';
+import { useHud, useObjInfo, useTick } from './common';
+import { Icon } from './icons';
+
+// ---------------------------------------------------------------------------------------------------------------
+export function Toast() {
+  const msg = useApp(s => s.toast);
+  return msg ? <div className="toast" role="status"><div>{msg}</div></div> : null;
+}
+
+// --------------------------------------------------------------------------------------------------- time travel
+const SPEEDS = [60, 600, 3600, 86400];   // simulated seconds per real second
+const SPAN = 720, STEP = 5;              // the dial reaches 12 hours either side of the real now, in 5-minute steps
+const TICKS = Array.from({ length: 25 }, (_, h) => `M${h} 0V${h % 3 === 0 ? 10 : 6}`).join('');
+let lastSpeed = 600;                     // what Play resumes after a pause
+
+const rateNow = () => useApp.getState().clock.rate;
+/** Stops the clock where it is, remembering a running time-lapse so Play can pick it up again. */
+function freeze() { const r = rateNow(); if (r !== 0 && r !== 1) lastSpeed = r; setRate(0); }
+function jumpTo(ms: number) { freeze(); setSimTime(ms); }
+function run(rate: number) { lastSpeed = rate; setRate(rate); }
+const nextSpeed = (r: number) => SPEEDS.find(s => s > r) ?? SPEEDS[SPEEDS.length - 1];
+const faster = () => run(nextSpeed(rateNow()));
+const rewind = () => run(-nextSpeed(-rateNow()));
+function playPause() { const r = rateNow(); if (r === 0) run(lastSpeed); else if (r === 1) run(600); else freeze(); }
+
+type Preset = 'sunset' | 'midnight' | 'sunrise';
+const PRESETS: Preset[] = ['sunset', 'midnight', 'sunrise'];
+/** Tonight's sunset, sunrise and the middle of the night between them, in ms (null where the Sun does not rise or set). */
+function tonight(ms: number, lat: number, lon: number): Record<Preset, number | null> {
+  let sunset: number | null = null, sunrise: number | null = null;
+  try { const n = nightInfo(new Date(ms), lat, lon); sunset = n.sunset?.getTime() ?? null; sunrise = n.sunrise?.getTime() ?? null; } catch { /* no night to offer */ }
+  return { sunset, midnight: sunset !== null && sunrise !== null ? (sunset + sunrise) / 2 : null, sunrise };
+}
+
+const p2 = (n: number) => String(n).padStart(2, '0');
+/** Local time in the form a datetime-local input wants. */
+function toLocalInput(ms: number): string {
+  const d = new Date(ms), y = d.getFullYear();
+  if (!Number.isFinite(y) || y < 1 || y > 9999) return '';
+  return `${String(y).padStart(4, '0')}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}`;
+}
+
+export function TimePanel() {
+  return useApp(s => s.timePanel) ? <TimeControls /> : null;
+}
+
+function TimeControls() {
+  const tt = useT(); useTick(500);
+  const rate = useApp(s => s.clock).rate, loc = useApp(s => s.location);
+  // While the date field is being edited it shows what was typed, not the running clock.
+  const [draft, setDraft] = useState<string | null>(null), pick = useRef<HTMLInputElement>(null), uid = useId();
+  const now = simNow(), off = now - Date.now(), date = new Date(now), live = isLive(), lapse = rate !== 0 && rate !== 1;
+  const hour = Math.floor(now / 3600e3);
+  const night = useMemo(() => tonight(hour * 3600e3, loc.lat, loc.lon), [hour, loc.lat, loc.lon]);
+  const dir = isRtl() ? 'rtl' : 'ltr';
+  const offset = live ? tt('time.live') : Math.abs(off) < 30000 ? tt('common.now') : tt(off > 0 ? 'time.ahead' : 'time.behind', { d: fmtDuration(off) });
+  const thumb = Math.max(-SPAN, Math.min(SPAN, Math.round(off / 60000 / STEP) * STEP));
+  const editing = draft !== null && document.activeElement === pick.current;
+  const act = (f: () => void) => () => { setDraft(null); f(); };
+  const preset = (k: Preset) => act(() => { const ms = tonight(simNow(), loc.lat, loc.lon)[k] ?? night[k]; if (ms !== null) jumpTo(ms); });
+  const onPick = (v: string) => { setDraft(v); const ms = v ? new Date(v).getTime() : NaN; if (Number.isFinite(ms)) jumpTo(ms); };
+
+  return (
+    <div className="ov-stack">
+      {!live && <button className="primary ov-now" onClick={act(resetTime)}><Icon name="reset" size={16} />{tt('time.backToNow')}</button>}
+      <section className="panel glass" aria-label={tt('time.title')}>
+        <div className="ov-head">
+          <div>
+            <div className="eyebrow num">{offset}</div>
+            <div className="ov-clock"><span className="bigtime num">{fmtTime(date)}</span><span className="muted num">{fmtDateShort(date)}</span></div>
+          </div>
+          <button className="round ov-soft" aria-label={tt('common.close')} onClick={() => useApp.setState({ timePanel: false })}><Icon name="close" size={16} /></button>
+        </div>
+
+        {/* Like the transport buttons of any player, the time axis runs left to right in every language. */}
+        <div className="ov-dial" dir="ltr">
+          <label className="ov-hidden" htmlFor={uid + 'dial'}>{tt('time.title')}</label>
+          <svg aria-hidden="true" viewBox="0 0 24 10" preserveAspectRatio="none"><path d={TICKS} vectorEffect="non-scaling-stroke" /></svg>
+          <input id={uid + 'dial'} className="ov-scrub" type="range" min={-SPAN} max={SPAN} step={STEP} value={thumb} aria-valuetext={`${fmtTime(date)} · ${offset}`}
+            onChange={e => { setDraft(null); jumpTo(Date.now() + Number(e.target.value) * 60000); }} />
+          <div className="ov-ends num" aria-hidden="true">
+            <span dir={dir}>{tt('time.behind', { d: fmtDuration(SPAN * 60000) })}</span>
+            <span dir={dir}>{tt('common.now')}</span>
+            <span dir={dir}>{tt('time.ahead', { d: fmtDuration(SPAN * 60000) })}</span>
+          </div>
+        </div>
+
+        <div className="transport ov-transport" dir="ltr">
+          <button className="ov-skip ov-soft" aria-label={tt('time.rewind')} onClick={act(rewind)}><Icon name="rw" size={20} /></button>
+          <button className="play" aria-label={tt(lapse ? 'time.pause' : 'time.play')} onClick={act(playPause)}><Icon name={lapse ? 'pause' : 'play'} size={24} /></button>
+          <button className="ov-skip ov-soft" aria-label={tt('time.faster')} onClick={act(faster)}><Icon name="ff" size={20} /></button>
+          <div className="ov-speed num" dir={dir} aria-live="polite">
+            {lapse && <>
+              <Icon name={rate < 0 ? 'rw' : 'ff'} size={12} />
+              <b dir="ltr">×{fmtNum(Math.abs(rate))}</b>
+              <span className="muted">{tt('time.perSec', { d: fmtDuration(rate * 1000) })}</span>
+            </>}
+          </div>
+        </div>
+
+        <div className="chips">
+          {PRESETS.filter(k => night[k] !== null).map(k => <button key={k} className="chip plain" onClick={preset(k)}>{tt(`time.${k}`)}</button>)}
+        </div>
+
+        <label className="ov-pick" htmlFor={uid + 'pick'}>
+          <span>{tt('time.pick')}</span>
+          <input id={uid + 'pick'} ref={pick} className="num" type="datetime-local" min="0001-01-01T00:00" max="9999-12-31T23:59"
+            value={editing ? draft : toLocalInput(now)} onFocus={() => setDraft(toLocalInput(simNow()))} onBlur={() => setDraft(null)} onChange={e => onPick(e.target.value)} />
+        </label>
+      </section>
+    </div>
+  );
+}
+
+// --------------------------------------------------------------------------------------------------------- guide
+const FOUND = 4, LOST = 8;   // degrees from the centre: inside FOUND the target counts as found, outside LOST it can be found again
+
+export function GuideOverlay() {
+  const id = useApp(s => s.guide), mode = useApp(s => s.mode);
+  return id && mode === 'sensor' ? <Guide key={id} id={id} /> : null;
+}
+
+/** Which way to move the phone. These are real-world directions, so they are never mirrored for right-to-left languages. */
+function MoveIcon({ kind, flip }: { kind: 'turn' | 'tilt'; flip: boolean }) {
+  return (
+    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+      style={flip ? { transform: kind === 'turn' ? 'scaleX(-1)' : 'scaleY(-1)' } : undefined}>
+      {kind === 'turn' ? <><path d="M4 12a8 8 0 0 1 14-5.3" /><path d="M18.5 2.5V7H14" /></> : <><path d="M12 19V5" /><path d="M6 11l6-6 6 6" /></>}
+    </svg>
+  );
+}
+
+function Guide({ id }: { id: ObjId }) {
+  const tt = useT(), raw = useHud(s => s.guide), name = useObjInfo(id)?.name ?? '';
+  // The reading present when guiding starts may still describe the previous target: wait for the next one.
+  const stale = useRef(raw), g = raw && raw !== stale.current ? raw : null;
+  const near = useRef(false), spin = useRef(0);
+  useEffect(() => {
+    if (!g) return;
+    if (g.sep < FOUND) { if (!near.current) { near.current = true; vibrate(60); } }
+    else if (g.sep > LOST) near.current = false;
+  }, [g]);
+
+  // Keep the angle continuous so the arrow glides the short way round instead of spinning back through zero.
+  if (g) spin.current += Math.atan2(Math.sin(g.angle - spin.current), Math.cos(g.angle - spin.current));
+  const w = window.innerWidth, h = window.innerHeight, orbit = Math.min(w, h) * 0.3;
+  // When the target is in view and nearer than the orbit, pull the arrow in so it never sits beyond what it points at.
+  const radius = g?.onScreen ? Math.min(orbit, Math.max(orbit * 0.5, Math.hypot(g.x - w / 2, g.y - h / 2) - 40)) : orbit;
+  const found = !!g && g.sep < FOUND, left = !!g && g.dAz < 0, down = !!g && g.dAlt < 0;
+  const deg = (v: number) => `${fmtNum(Math.round(Math.abs(v)))}°`;
+
+  return (
+    <>
+      {g && g.sep > FOUND && (
+        <div className="arrow ov-arrow gold" style={{ transform: `rotate(${spin.current}rad) translateX(${radius}px)` }}>
+          <svg aria-hidden="true" width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M8 9l13 13L8 35" opacity="0.45" /><path d="M21 9l13 13-13 13" />
+          </svg>
+        </div>
+      )}
+      <section className="panel glass ov-guide" aria-label={`${tt('guide.to')} ${name}`}>
+        <div className="ov-head mid">
+          <div><div className="eyebrow">{tt('guide.to')}</div><h2 className="ov-name">{name}</h2></div>
+          <button className="secondary" onClick={stopGuide}>{tt('guide.stop')}</button>
+        </div>
+        <div className="tiles ov-two">
+          <div className="tile ov-dir"><MoveIcon kind="turn" flip={left} /><div><b className="num">{g ? deg(g.dAz) : '–'}</b><span>{tt(left ? 'guide.left' : 'guide.right')}</span></div></div>
+          <div className="tile ov-dir"><MoveIcon kind="tilt" flip={down} /><div><b className="num">{g ? deg(g.dAlt) : '–'}</b><span>{tt(down ? 'guide.down' : 'guide.up')}</span></div></div>
+        </div>
+        <div className="ov-bar" aria-hidden="true"><div style={{ width: `${g ? Math.max(3, Math.min(100, found ? 100 : 100 - g.sep / 1.8)) : 3}%` }} /></div>
+        <p className="ov-note muted" role="status">
+          {found && <Icon name="check" size={14} />}
+          {found ? tt('guide.found') : g && g.alt < 0 ? tt('guide.below', { name }) : tt('guide.follow')}
+        </p>
+      </section>
+    </>
+  );
+}
+
+// ------------------------------------------------------------------------------------------------------------ AR
+/** The camera picture behind the sky, and the slider that blends between the two. */
+export function ARLayer() {
+  const tt = useT(), ar = useApp(s => s.ar), mix = useApp(s => s.arMix);
+  const busy = useApp(s => !!s.selected || s.timePanel || !!s.guide || s.stack.length > 0);
+  const video = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    if (!ar) return;
+    const el = video.current;
+    let stream: MediaStream | null = null, done = false;
+    const giveUp = () => { if (done) return; toast(t('ar.unavailable')); useApp.setState({ ar: false }); };
+    (async () => {
+      try {
+        if (!navigator.mediaDevices?.getUserMedia) throw new Error('no camera access');
+        const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+        if (done) { s.getTracks().forEach(tr => tr.stop()); return; }
+        stream = s;
+        s.getVideoTracks().forEach(tr => tr.addEventListener('ended', giveUp));   // camera taken away or permission withdrawn
+        if (el) { el.srcObject = s; el.play()?.catch(() => { /* the autoplay attribute starts it as soon as it may */ }); }
+      } catch { giveUp(); }
+    })();
+    return () => { done = true; stream?.getTracks().forEach(tr => tr.stop()); if (el) el.srcObject = null; };
+  }, [ar]);
+
+  if (!ar) return null;
+  return (
+    <>
+      <video ref={video} className="ar-video" playsInline muted autoPlay aria-hidden="true" />
+      {!busy && (
+        <div className="ar-strip glass">
+          <span aria-hidden="true">{tt('ar.camera')}</span>
+          <input type="range" min={0} max={100} step={1} value={Math.round(mix * 100)} aria-label={`${tt('ar.camera')} – ${tt('ar.map')}`}
+            onChange={e => useApp.setState({ arMix: Number(e.target.value) / 100 })} />
+          <span aria-hidden="true">{tt('ar.map')}</span>
+        </div>
+      )}
+    </>
+  );
+}
+
+// ------------------------------------------------------------------------------------------------------- paywall
+export function Paywall() {
+  const feature = useEntitlements(s => s.paywallFor);
+  return feature ? <PaywallCard key={feature} feature={feature} /> : null;
+}
+
+function PaywallCard({ feature }: { feature: Feature }) {
+  const tt = useT(), uid = useId(), card = useRef<HTMLDivElement>(null), open = useRef(true);
+  const [prices, setPrices] = useState<Record<string, string>>({}), [busy, setBusy] = useState(false), [note, setNote] = useState('');
+  useEffect(() => {
+    open.current = true;
+    purchases().prices().then(p => { if (open.current) setPrices(p); }).catch(() => { /* the store is unreachable: show the buttons without prices */ });
+    card.current?.focus();
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closePaywall(); };
+    window.addEventListener('keydown', onKey);
+    return () => { open.current = false; window.removeEventListener('keydown', onKey); };
+  }, []);
+
+  const tier = tierFor(feature), products = PRODUCTS.filter(p => p.tier === tier);
+  // A purchase can finish after this card was dismissed; `open` keeps a late answer from closing a newer paywall.
+  const buy = async (id: string) => {
+    setBusy(true); setNote('');
+    try { await purchases().purchase(id); await refreshTier(); if (open.current) closePaywall(); }
+    catch { if (open.current) setBusy(false); }   // cancelled or declined: the store has already said why, so stay here
+  };
+  const restore = async () => {
+    setBusy(true); setNote('');
+    try { await purchases().restore(); await refreshTier(); if (!open.current) return; if (can(feature)) { closePaywall(); return; } setNote(tt('pay.restoreNone')); }
+    catch { /* the store could not be reached: nothing changed */ }
+    if (open.current) setBusy(false);
+  };
+
+  return (
+    <div className="modal" onClick={e => { if (e.target === e.currentTarget) closePaywall(); }}>
+      <div className="ov-pay" ref={card} role="dialog" aria-modal="true" aria-labelledby={uid} aria-busy={busy} tabIndex={-1}>
+        <h2 id={uid} className="display">{tt('pay.title')}</h2>
+        <p className="soft">{tt('pay.body', { feature: tt(`feature.${feature}`) })}</p>
+        {products.map(p => (
+          <button key={p.id} className="primary" disabled={busy} onClick={() => void buy(p.id)}>
+            <span>{tt('pay.cta')}</span>
+            <small>{tt(`pay.${p.period}`)}{prices[p.id] && <> · <bdi className="num">{prices[p.id]}</bdi></>}</small>
+          </button>
+        ))}
+        <div className="actions">
+          <button className="secondary" disabled={busy} onClick={() => void restore()}>{tt('pay.restore')}</button>
+          <button className="secondary" onClick={closePaywall}>{tt('pay.notNow')}</button>
+        </div>
+        <p className="ov-note muted" role="status">{note}</p>
+      </div>
+    </div>
+  );
+}

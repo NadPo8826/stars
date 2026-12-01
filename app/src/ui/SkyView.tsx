@@ -11,6 +11,8 @@ import { satLabel, skyRef, useHud, useTick } from './common';
 import { Icon } from './icons';
 
 const DIRS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+/** Time of the last user interaction or state change, used to decide when the renderer may slow down. */
+const activity = { t: 0 };
 
 export function SkyView() {
   const wrap = useRef<HTMLDivElement>(null), glRef = useRef<HTMLCanvasElement>(null), lblRef = useRef<HTMLCanvasElement>(null);
@@ -21,10 +23,18 @@ export function SkyView() {
     r.onHud = h => useHud.setState(h); r.onBodies = b => useApp.setState({ bodies: b });
     const el = wrap.current!, fit = () => r.resize(el.clientWidth || 1, el.clientHeight || 1);
     const ro = new ResizeObserver(fit); ro.observe(el); fit();
-    const apply = (s = useApp.getState()) => { r.layers = s.layers; r.selected = s.selected; r.guide = s.guide; r.ar = s.ar; r.arMix = s.arMix; r.mode = s.mode; if (s.ar) r.fov = 62; };
+    const apply = (s = useApp.getState()) => { activity.t = performance.now(); r.layers = s.layers; r.selected = s.selected; r.guide = s.guide; r.ar = s.ar; r.arMix = s.arMix; r.mode = s.mode; if (s.ar) r.fov = 62; };
     apply(); const unsub = useApp.subscribe(apply);
     let raf = 0, last = performance.now();
-    const loop = (now: number) => { const dt = Math.min(100, now - last); last = now; const s = useApp.getState(); r.setTime(simNow(), s.location.lat, s.location.lon); r.frame(dt); raf = requestAnimationFrame(loop); };
+    // Full frame rate while something moves; a third of it when the sky is just sitting there (saves battery).
+    let skip = 0;
+    const loop = (now: number) => {
+      raf = requestAnimationFrame(loop);
+      const s = useApp.getState(), busy = now - activity.t < 2500 || s.mode === 'sensor' || s.clock.rate !== 1 || r.isAnimating();
+      if (!busy && (skip = (skip + 1) % 3) !== 0) return;
+      const dt = Math.min(100, now - last); last = now;
+      r.setTime(simNow(), s.location.lat, s.location.lon); r.frame(dt);
+    };
     raf = requestAnimationFrame(loop);
     const sat = window.setInterval(() => {
       const s = useApp.getState();
@@ -38,12 +48,12 @@ export function SkyView() {
   // ---- touch: one finger looks around, two fingers zoom, a quick tap selects
   const ptrs = useRef(new Map<number, { x: number; y: number }>()), gesture = useRef({ moved: 0, t0: 0, pinch: 0, vx: 0, vy: 0, lt: 0 });
   const onDown = (e: React.PointerEvent) => {
-    (e.target as Element).setPointerCapture?.(e.pointerId); ptrs.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    activity.t = performance.now(); (e.target as Element).setPointerCapture?.(e.pointerId); ptrs.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const g = gesture.current; if (ptrs.current.size === 1) { g.moved = 0; g.t0 = performance.now(); g.vx = g.vy = 0; g.lt = g.t0; } g.pinch = 0;
     skyRef.current?.fling(0, 0);
   };
   const onMove = (e: React.PointerEvent) => {
-    const p = ptrs.current.get(e.pointerId), r = skyRef.current; if (!p || !r) return;
+    const p = ptrs.current.get(e.pointerId), r = skyRef.current; if (!p || !r) return; activity.t = performance.now();
     const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; const g = gesture.current;
     if (ptrs.current.size === 1) {
       g.moved += Math.abs(dx) + Math.abs(dy); if (g.moved < 6) return;
@@ -59,7 +69,7 @@ export function SkyView() {
       select(id); if (useApp.getState().guide && id !== useApp.getState().guide) stopGuide();
     } else if (performance.now() - g.lt < 60) r.fling(g.vx, g.vy);
   };
-  const onWheel = (e: React.WheelEvent) => skyRef.current?.zoomBy(Math.exp(-e.deltaY * 0.0015));
+  const onWheel = (e: React.WheelEvent) => { activity.t = performance.now(); skyRef.current?.zoomBy(Math.exp(-e.deltaY * 0.0015)); };
 
   return (
     <div className="sky" ref={wrap}>

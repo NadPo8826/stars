@@ -7,5 +7,7 @@ const config: CapacitorConfig = {
   webDir: 'dist',
   backgroundColor: '#060918',
   ios: { contentInset: 'never' },
+  // Routes fetch() through native code inside the store apps, so satellite orbits can be read from CelesTrak without browser cross-site limits.
+  plugins: { CapacitorHttp: { enabled: true } },
 };
 export default config;
