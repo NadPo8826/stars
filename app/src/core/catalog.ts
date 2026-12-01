@@ -21,7 +21,7 @@ export interface Catalog {
   wikiTitles: Record<string, Record<string, string>>;
 }
 
-const USE_ENGRAVINGS = true;
+const USE_ENGRAVINGS = false;
 const BASE = import.meta.env.BASE_URL;
 export const assetUrl = (p: string) => BASE + p;
 async function getJson<T>(p: string, fallback?: T): Promise<T> {
