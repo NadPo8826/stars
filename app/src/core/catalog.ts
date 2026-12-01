@@ -120,11 +120,14 @@ function buildSearch(cat: Catalog, lang: string) {
   searchCache = { lang, rows };
 }
 
-export function searchObjects(cat: Catalog, query: string, lang: string, limit = 30): SearchHit[] {
+/** `aliases` are extra names per object id (names the user bought); they are matched first. */
+export function searchObjects(cat: Catalog, query: string, lang: string, limit = 30, aliases: Record<ObjId, string> = {}): SearchHit[] {
   if (!searchCache || searchCache.lang !== lang) buildSearch(cat, lang);
   const q = norm(query); if (!q) return [];
   const hits: SearchHit[] = [];
+  for (const [id, alias] of Object.entries(aliases)) if (norm(alias).includes(q)) hits.push({ id, name: alias, score: 1000 });
   for (const r of searchCache!.rows) {
+    if (aliases[r.id] && hits.some(h => h.id === r.id)) continue;
     let best = 0;
     for (const k of r.keys) { if (k === q) best = Math.max(best, 300); else if (k.startsWith(q)) best = Math.max(best, 200); else if (k.includes(q)) best = Math.max(best, 100); }
     if (best) hits.push({ id: r.id, name: r.name, score: best + r.weight });

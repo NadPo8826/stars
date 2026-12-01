@@ -39,7 +39,7 @@ function satsNow(): ObjInfo[] {
   const s = useApp.getState(), kindLine = t('kind.satellite');
   return satellitesNow(new Date(simNow()), s.location.lat, s.location.lon, satLabel)
     .sort((a, b) => +(b.id === ISS_ID) - +(a.id === ISS_ID) || +b.sunlit - +a.sunlit || b.alt - a.alt).slice(0, 20)
-    .map((x): ObjInfo => ({ obj: { id: x.id, kind: 'satellite', ra: 0, dec: 0, mag: 0, names: { en: x.name } }, name: x.name, kindLine, ...altAzOf(x.dir), up: true }));
+    .map((x): ObjInfo => ({ obj: { id: x.id, kind: 'satellite', ra: 0, dec: 0, mag: 0, names: { en: x.name } }, name: x.name, realName: x.name, kindLine, ...altAzOf(x.dir), up: true }));
 }
 
 // ---- the small picture at the start of each row
@@ -133,7 +133,7 @@ export function FindScreen() {
     };
   }, [cat, lang]);
   const rows = useMemo(() => {
-    if (query) return infos(searchObjects(cat, query, lang).map(h => h.id));
+    if (query) return infos(searchObjects(cat, query, lang, 30, Object.fromEntries(useApp.getState().gifts.map(g => [g.obj, g.name]))).map(h => h.id));
     switch (category) {
       case 'up': return upNow(lists.stars);
       case 'planets': return infos(BODY_IDS);

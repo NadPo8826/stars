@@ -31,10 +31,10 @@ export function BuyStarScreen({ id }: { id: ObjId }) {
   return (
     <div className="screen solid">
       <div className="screen-in">
-        <div className="head"><BackButton onClick={pop} /><h1>{tt(isCon ? 'buy.entryCon' : 'buy.title')}</h1></div>
+        <div className="head"><BackButton onClick={pop} /><h1>{tt(isCon ? 'buy.entryCon' : info.obj.kind === 'planet' ? 'buy.entryPlanet' : 'buy.title')}</h1></div>
         <div className="card padded" style={{ flexDirection: 'row', alignItems: 'center' }}>
           <span className="orb" style={{ ...orbStyle(info.obj.bv ?? 0.5), width: 52, height: 52, borderRadius: 26, flex: 'none' }} />
-          <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontSize: 17, fontWeight: 600 }}>{info.name}</div><div className="muted" style={{ fontSize: 12 }}>{info.kindLine}</div></div>
+          <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontSize: 17, fontWeight: 600 }}>{info.realName}</div><div className="muted" style={{ fontSize: 12 }}>{info.kindLine}</div></div>
           <span className="pricetag num">{tt(`tier.${tier}` as StringKey)} · {price}</span>
         </div>
         <label className="field"><span>{tt('buy.name')}</span><input type="text" maxLength={40} value={name} onChange={e => setName(e.target.value)} /></label>
@@ -47,7 +47,7 @@ export function BuyStarScreen({ id }: { id: ObjId }) {
           </div>
           <span>{tt('buy.photoNote')}</span>
         </div>
-        <div className="note">{tt('buy.disclaimer')}</div>
+        <div className="note"><b style={{ display: 'block', fontSize: 15, color: 'var(--text)' }}>{tt('buy.only')}</b><span style={{ fontSize: 12.5 }}>{tt('buy.disclaimer')}</span></div>
         {!purchases().real && <p className="credit">{tt('buy.testMode')}</p>}
         <div className="bar"><button className="primary" disabled={busy || !name.trim()} onClick={() => void buy()} style={name.trim() ? undefined : { opacity: 0.6 }}>{tt('buy.cta', { price })}</button></div>
       </div>
@@ -58,7 +58,9 @@ export function BuyStarScreen({ id }: { id: ObjId }) {
 export function GiftScreen({ gid }: { gid: string }) {
   const tt = useT(), g = useApp(s => s.gifts.find(x => x.gid === gid)), info = g ? objInfo(g.obj) : null;
   if (!g || !info) return <div className="screen solid"><div className="screen-in"><div className="head"><BackButton onClick={pop} /></div></div></div>;
-  const isCon = info.obj.kind === 'constellation', real = tt('gift.realName', { name: [info.name, isCon ? '' : info.kindLine.split(' · ').slice(1).join(' · ')].filter(Boolean).join(' · ') });
+  const kind = info.obj.kind, isCon = kind === 'constellation', certKey: StringKey = isCon ? 'gift.certCon' : kind === 'planet' ? 'gift.certPlanet' : 'gift.cert';
+  // kindLine here is "real name · kind · designation · constellation"; the certificate quotes the real name and catalogue details.
+  const real = tt('gift.realName', { name: [info.realName, ...(kind === 'star' ? info.kindLine.split(' · ').slice(2) : [])].join(' · ') });
   const share = async () => {
     const url = giftLink(g), text = tt('gift.shareText', { name: g.name });
     try { if (navigator.share) { await navigator.share({ text, url }); return; } } catch { return; }
@@ -66,7 +68,7 @@ export function GiftScreen({ gid }: { gid: string }) {
   };
   const save = async () => {
     const d = langDef(currentLang());
-    const blob = await certificateBlob(g, { heading: tt(isCon ? 'gift.certCon' : 'gift.cert'), real, from: g.from ? tt('gift.from', { name: g.from }) : '', note: tt('gift.note'), date: fmtDay(g.at), display: d.display, body: d.body, rtl: isRtl() });
+    const blob = await certificateBlob(g, { heading: tt(certKey), real, from: g.from ? tt('gift.from', { name: g.from }) : '', note: tt('gift.note'), date: fmtDay(g.at), display: d.display, body: d.body, rtl: isRtl() });
     const file = new File([blob], 'starloom-star.png', { type: 'image/png' });
     try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); return; } } catch { return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
@@ -77,7 +79,7 @@ export function GiftScreen({ gid }: { gid: string }) {
         <div className="head"><BackButton onClick={pop} /></div>
         <div className="cert">
           <Logo size={96} />
-          <div className="muted" style={{ fontSize: 14 }}>{tt(isCon ? 'gift.certCon' : 'gift.cert')}</div>
+          <div className="muted" style={{ fontSize: 14 }}>{tt(certKey)}</div>
           <h2>{g.name}</h2>
           <div className="muted" style={{ fontSize: 13 }}><bdi>{real}</bdi></div>
           {g.photo && <img className="photo" src={g.photo} alt="" />}

@@ -159,7 +159,7 @@ export const he: Strings = {
   'shower.qua': 'הקוואדרנטידים', 'shower.lyr': 'הלירידים', 'shower.eta': 'אטא אקווארידים', 'shower.sda': 'דלתא אקווארידים', 'shower.per': 'הפרסאידים',
   'shower.ori': 'האוריונידים', 'shower.leo': 'הלאונידים', 'shower.gem': 'הגמינידים', 'shower.urs': 'האורסידים',
   'buy.entry': 'קנו את הכוכב הזה', 'buy.entryCon': 'קנו את קבוצת הכוכבים הזו', 'buy.title': 'קנו כוכב',
-  'buy.disclaimer': 'השם יופיע באפליקציית Starloom בלבד. זה אינו שם רשמי של הכוכב, וגם אחרים יכולים לקרוא לאותו כוכב בשם משלהם.',
+  'buy.disclaimer': 'השם יופיע באפליקציה הזו, לצד השם האמיתי. זה אינו שם רשמי, וגם אחרים יכולים לבחור שם לאותו עצם.',
   'buy.name': 'השם שתיתנו לכוכב', 'buy.from': 'ממי (לא חובה)', 'buy.message': 'הקדשה (לא חובה)', 'buy.photo': 'הוספת תמונה (לא חובה)',
   'buy.photoNote': 'התמונה נשמרת בטלפון הזה ובתמונת התעודה בלבד.',
   'buy.cta': 'קנייה ב־{price}', 'buy.failed': 'הרכישה לא הושלמה.',
@@ -169,5 +169,6 @@ export const he: Strings = {
   'gift.realName': 'מוכר לאסטרונומים בשם {name}', 'gift.from': 'מאת {name}',
   'gift.share': 'שיתוף הקישור', 'gift.save': 'שמירת התעודה', 'gift.copied': 'הקישור הועתק.',
   'gift.shareText': 'כוכב ב־Starloom נושא את השם {name}. פתחו כדי לראות אותו בשמיים.',
-  'gift.note': 'שם באפליקציית Starloom בלבד, לא שם רשמי של הכוכב.', 'gift.mine': 'הכוכבים שלי', 'gift.received': 'התקבל במתנה',
+  'gift.note': 'שם באפליקציית Starloom בלבד, לא שם רשמי.', 'gift.mine': 'הכוכבים שלי', 'gift.received': 'התקבל במתנה',
+  'buy.only': 'ב־Starloom בלבד', 'buy.entryPlanet': 'קנו את כוכב הלכת הזה', 'tier.planet': 'כוכב לכת', 'gift.certPlanet': 'ב־Starloom כוכב הלכת הזה נקרא מעכשיו',
 };

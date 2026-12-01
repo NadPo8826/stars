@@ -21,14 +21,16 @@ export function useTick(ms: number) { const [n, set] = useState(0); useEffect(()
 
 export function satLabel(id: ObjId, raw = satName(id)) { return id === ISS_ID ? t('sat.iss') : raw.replace(/\s*\(.*\)$/, ''); }
 
-export interface ObjInfo { obj: SkyObj; name: string; kindLine: string; alt: number; az: number; up: boolean; }
+/** `name` is what the UI shows as the title: the name the user bought for the object if there is one, otherwise its
+ *  real name. `realName` is always the real one, and with a bought name it also leads `kindLine`. */
+export interface ObjInfo { obj: SkyObj; name: string; realName: string; kindLine: string; alt: number; az: number; up: boolean; }
 /** Everything the UI shows about an object right now (name in the current language, where it is in the sky). */
 export function objInfo(id: ObjId): ObjInfo | null {
   const s = useApp.getState(), cat = s.catalog; if (!cat) return null;
   const now = new Date(simNow());
   if (id.startsWith('sat:')) {
     const l = satInfo(id, now, s.location.lat, s.location.lon); if (!l) return null;
-    return { obj: { id, kind: 'satellite', ra: 0, dec: 0, mag: 0, names: { en: satLabel(id) } }, name: satLabel(id), kindLine: t('kind.satellite'), alt: l.alt, az: l.az, up: l.alt > 0 };
+    return { obj: { id, kind: 'satellite', ra: 0, dec: 0, mag: 0, names: { en: satLabel(id) } }, name: satLabel(id), realName: satLabel(id), kindLine: t('kind.satellite'), alt: l.alt, az: l.az, up: l.alt > 0 };
   }
   const obj = getObj(cat, id, s.bodies); if (!obj) return null;
   const d = skyRef.current?.dirOf(id), aa = d ? altAzOf([d.x, d.y, d.z] as Vec3) : { alt: 0, az: 0 };
@@ -38,10 +40,11 @@ export function objInfo(id: ObjId): ObjInfo | null {
   else if (obj.kind === 'dso') kind = t(`kind.${obj.dsoKind}` as StringKey);
   else kind = t(`kind.${obj.kind}` as StringKey);
   const kindLine = [kind, des, conName && obj.kind === 'star' ? t('obj.inCon', { con: conName }) : ''].filter(Boolean).join(' · ');
-  return { obj, name: nameOf(obj, s.lang), kindLine, alt: aa.alt, az: aa.az, up: aa.alt > 0 };
+  const realName = nameOf(obj, s.lang), given = s.gifts.find(g => g.obj === id)?.name;
+  return { obj, name: given ?? realName, realName, kindLine: given ? `${realName} · ${kindLine}` : kindLine, alt: aa.alt, az: aa.az, up: aa.alt > 0 };
 }
 /** objInfo that refreshes once a second and when language or selection data change. */
-export function useObjInfo(id: ObjId | null) { useTick(1000); useApp(s => s.lang); useApp(s => s.bodies); return id ? objInfo(id) : null; }
+export function useObjInfo(id: ObjId | null) { useTick(1000); useApp(s => s.lang); useApp(s => s.bodies); useApp(s => s.gifts); return id ? objInfo(id) : null; }
 
 export function useRiseSet(obj: SkyObj | null): RiseSet | null {
   const loc = useApp(s => s.location);

@@ -1,5 +1,5 @@
 // "Saved" tab: objects the user marked with a heart, and the pages opened most recently.
-import { push, useApp } from '../core/store';
+import { openTab, push, useApp } from '../core/store';
 import { compassShort, t, useT } from '../core/i18n';
 import type { ObjId } from '../core/types';
 import { Chevron, hiddenHint, objInfo, orbStyle, useTick, type ObjInfo } from './common';
@@ -28,12 +28,13 @@ export function SavedScreen() {
     <div className="screen">
       <div className="screen-in">
         <h1 style={{ marginInline: 6 }}>{tt('saved.title')}</h1>
+        <button className="secondary buy" onClick={() => openTab('find')}><Icon name="sky" size={18} />{tt('buy.title')}<span className="muted" style={{ fontWeight: 400 }}>· {tt('buy.only')}</span></button>
         {gifts.length > 0 && <>
           <div className="label">{tt('gift.mine')}</div>
           <div className="card list">{gifts.map(g => (
             <button className="item" key={g.gid} onClick={() => push({ name: 'gift', gid: g.gid })}>
               <span className="gold" style={{ display: 'inline-flex', width: 36, justifyContent: 'center' }}><Icon name="sky" size={24} /></span>
-              <span className="grow"><span className="t">{g.name}</span><span className="s">{objInfo(g.obj)?.name}{g.received ? ' · ' + tt('gift.received') : ''}</span></span>
+              <span className="grow"><span className="t">{g.name}</span><span className="s">{objInfo(g.obj)?.realName}{g.received ? ' · ' + tt('gift.received') : ''}</span></span>
               <Chevron />
             </button>))}</div>
         </>}

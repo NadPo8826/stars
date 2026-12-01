@@ -170,7 +170,7 @@ export function ObjectPage({ id }: { id: ObjId }) {
           {obj.kind === 'moon' && <div className="note">{moonPhaseName(new Date(simNow()))} · {tt('obj.lit', { pct: Math.round((useApp.getState().bodies.find(b => b.id === 'moon')?.phase ?? 0) * 100) })}</div>}
           {rs && !rs.alwaysUp && !rs.neverUp && <div className="times num"><span>{tt('obj.rises')} <b>{fmtTime(rs.rise)}</b></span><span>{tt('obj.highest')} <b>{fmtTime(rs.transit)}</b></span><span>{tt('obj.sets')} <b>{fmtTime(rs.set)}</b></span></div>}
 
-          {canBuy(obj) && <button className="secondary buy" onClick={() => push({ name: 'buy', id })}><Icon name="sky" size={18} />{tt(isCon ? 'buy.entryCon' : 'buy.entry')}</button>}
+          {canBuy(obj) && <button className="secondary buy" onClick={() => push({ name: 'buy', id })}><Icon name="sky" size={18} />{tt(isCon ? 'buy.entryCon' : obj.kind === 'planet' ? 'buy.entryPlanet' : 'buy.entry')}</button>}
           {art?.summary && <><h2>{tt('obj.about')}</h2><div className="prose" dir={dirAttr}><Paras text={art.summary} /></div></>}
 
           {tabs && <>

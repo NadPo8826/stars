@@ -158,7 +158,7 @@ export const en = {
   'shower.qua': 'Quadrantids', 'shower.lyr': 'Lyrids', 'shower.eta': 'Eta Aquariids', 'shower.sda': 'Delta Aquariids', 'shower.per': 'Perseids',
   'shower.ori': 'Orionids', 'shower.leo': 'Leonids', 'shower.gem': 'Geminids', 'shower.urs': 'Ursids',
   'buy.entry': 'Buy this star', 'buy.entryCon': 'Buy this constellation', 'buy.title': 'Buy a star',
-  'buy.disclaimer': 'The name appears in Starloom only. It is not an official star name, and other people can name the same star.',
+  'buy.disclaimer': 'The name appears in this app, next to the real name. It is not an official name, and other people can choose a name for the same object.',
   'buy.name': 'Name for the star', 'buy.from': 'From (optional)', 'buy.message': 'Message (optional)', 'buy.photo': 'Add a photo (optional)',
   'buy.photoNote': 'The photo stays on this phone and on the certificate picture.',
   'buy.cta': 'Buy for {price}', 'buy.failed': 'The purchase did not go through.',
@@ -168,7 +168,8 @@ export const en = {
   'gift.realName': 'Known to astronomers as {name}', 'gift.from': 'From {name}',
   'gift.share': 'Share the link', 'gift.save': 'Save the certificate', 'gift.copied': 'Link copied.',
   'gift.shareText': 'A star in Starloom carries the name {name}. Open to see it in the sky.',
-  'gift.note': 'A name in Starloom only, not an official star name.', 'gift.mine': 'My stars', 'gift.received': 'Received as a gift',
+  'gift.note': 'A name in Starloom only, not an official name.', 'gift.mine': 'My stars', 'gift.received': 'Received as a gift',
+  'buy.only': 'In Starloom only', 'buy.entryPlanet': 'Buy this planet', 'tier.planet': 'Planet', 'gift.certPlanet': 'In Starloom, this planet is now called',
 } as const;
 
 export type StringKey = keyof typeof en;
