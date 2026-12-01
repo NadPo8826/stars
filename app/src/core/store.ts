@@ -1,0 +1,82 @@
+// App state (zustand). Small persisted preferences live in localStorage; everything else is in memory.
+import { create } from 'zustand';
+import type { Catalog } from './catalog';
+import type { BodyState } from './astro';
+import type { GeoLocation, Layers, ObjId } from './types';
+
+export type Screen =
+  | { name: 'find' } | { name: 'tonight' } | { name: 'learn' } | { name: 'lesson'; id: string }
+  | { name: 'object'; id: ObjId } | { name: 'settings' } | { name: 'location' } | { name: 'gallery' };
+
+interface Clock { real: number; sim: number; rate: number; }
+
+export interface AppState {
+  catalog: Catalog | null;
+  lang: string;
+  location: GeoLocation;
+  clock: Clock;
+  mode: 'touch' | 'sensor';
+  sensor: 'unknown' | 'granted' | 'denied' | 'unavailable';
+  ar: boolean;
+  arMix: number;            // 0 camera only … 1 star map only
+  night: boolean;
+  layers: Layers;
+  selected: ObjId | null;
+  guide: ObjId | null;
+  timePanel: boolean;
+  stack: Screen[];
+  bodies: BodyState[];
+  toast: string | null;
+  /** Bumped when satellite data arrives so views re-read it. */
+  satVersion: number;
+}
+
+const DEFAULT_LOCATION: GeoLocation = { lat: 31.78, lon: 35.22, name: '', source: 'default' };
+const DEFAULT_LAYERS: Layers = { lines: true, art: true, labels: true, ground: true, milkyway: true, planets: true, dsos: true, satellites: true };
+
+const PKEY = 'nocturne.prefs';
+type Prefs = Pick<AppState, 'lang' | 'location' | 'night' | 'layers'>;
+function loadPrefs(): Partial<Prefs> { try { return JSON.parse(localStorage.getItem(PKEY) || '{}'); } catch { return {}; } }
+function savePrefs(s: AppState) { try { localStorage.setItem(PKEY, JSON.stringify({ lang: s.lang, location: s.location, night: s.night, layers: s.layers } satisfies Prefs)); } catch { /* storage may be blocked */ } }
+
+const prefs = loadPrefs();
+const browserLang = () => (typeof navigator !== 'undefined' ? navigator.language : 'en').slice(0, 2).toLowerCase().replace('iw', 'he');
+
+export const useApp = create<AppState>(() => ({
+  catalog: null,
+  lang: prefs.lang || browserLang(),
+  location: prefs.location || DEFAULT_LOCATION,
+  clock: { real: Date.now(), sim: Date.now(), rate: 1 },
+  mode: 'touch', sensor: 'unknown', ar: false, arMix: 0.6,
+  night: !!prefs.night,
+  layers: { ...DEFAULT_LAYERS, ...(prefs.layers || {}) },
+  selected: null, guide: null, timePanel: false, stack: [], bodies: [], toast: null, satVersion: 0,
+}));
+useApp.subscribe(savePrefs);
+
+const set = useApp.setState, get = useApp.getState;
+
+// ---- simulated time -------------------------------------------------------
+/** Current simulated time in ms. Runs at `rate` × real time from the last anchor. */
+export function simNow(): number { const c = get().clock; return c.sim + (Date.now() - c.real) * c.rate; }
+export function setSimTime(ms: number) { set(s => ({ clock: { real: Date.now(), sim: ms, rate: s.clock.rate } })); }
+export function setRate(rate: number) { set({ clock: { real: Date.now(), sim: simNow(), rate } }); }
+export function resetTime() { set({ clock: { real: Date.now(), sim: Date.now(), rate: 1 } }); }
+export function isLive(): boolean { const c = get().clock; return c.rate === 1 && Math.abs(simNow() - Date.now()) < 5000; }
+
+// ---- navigation -----------------------------------------------------------
+export const push = (sc: Screen) => set(s => ({ stack: [...s.stack, sc] }));
+export const pop = () => set(s => ({ stack: s.stack.slice(0, -1) }));
+export const replaceTop = (sc: Screen) => set(s => ({ stack: [...s.stack.slice(0, -1), sc] }));
+export const goSky = () => set({ stack: [] });
+export const openTab = (name: 'find' | 'tonight' | 'learn') => set({ stack: [{ name }] });
+
+// ---- misc actions ---------------------------------------------------------
+export const select = (id: ObjId | null) => set({ selected: id });
+export const setLayer = (k: keyof Layers, v: boolean) => set(s => ({ layers: { ...s.layers, [k]: v } }));
+export const setLocation = (location: GeoLocation) => set({ location });
+let toastTimer = 0;
+export function toast(msg: string, ms = 3200) { set({ toast: msg }); window.clearTimeout(toastTimer); toastTimer = window.setTimeout(() => set({ toast: null }), ms); }
+/** Start guiding to an object: closes screens and shows the arrow overlay. */
+export function startGuide(id: ObjId) { set({ guide: id, selected: id, stack: [], timePanel: false }); }
+export const stopGuide = () => set({ guide: null });

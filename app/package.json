@@ -1,0 +1,38 @@
+{
+  "name": "nocturne",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "data": "node ../tools/build-data.mjs",
+    "cap:sync": "vite build && cap sync"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/ios": "^7.0.0",
+    "@fontsource/frank-ruhl-libre": "^5.0.0",
+    "@fontsource/heebo": "^5.0.0",
+    "@fontsource/inter": "^5.0.0",
+    "@fontsource/marcellus": "^5.0.0",
+    "astronomy-engine": "^2.1.19",
+    "geomagnetism": "^0.2.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "satellite.js": "^5.0.0",
+    "three": "^0.169.0",
+    "zustand": "^4.5.5"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.0.0",
+    "@types/react": "^18.3.11",
+    "@types/react-dom": "^18.3.1",
+    "@types/three": "^0.169.0",
+    "@vitejs/plugin-react": "^4.3.3",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.10"
+  }
+}

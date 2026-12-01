@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AR camera</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+a{color:#A9B4D6;text-decoration:none}a:hover{color:#EEF2FF}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #060918; color: #EEF2FF; font-family: Inter, system-ui, sans-serif">
+<img src="/_blob/bba7c5203f26817e3e1a62224c10cf1d" alt="Camera view of the dusk sky over hills, with Leo the lion drawn over its stars" style="position: absolute; left: 0; top: 0; width: 390px; height: 844px; object-fit: cover">
+
+<div style="position: absolute; left: 24px; top: 440px; display: flex; flex-direction: column; gap: 2px">
+<div style="font-family: Marcellus, Georgia, serif; font-size: 26px; letter-spacing: 0.34em; color: #F6D696">LEO</div>
+<div style="font-size: 12px; color: #E6D6B0; letter-spacing: 0.04em">The Lion</div>
+</div>
+<div style="position: absolute; left: 252px; top: 444px; font-size: 12px; font-weight: 600; color: #FFFFFF">Regulus</div>
+<div style="position: absolute; left: 306px; top: 314px; font-size: 11px; color: #E3EAFF">Algieba</div>
+<div style="position: absolute; left: 42px; top: 118px; font-size: 11px; color: #E3EAFF">Denebola</div>
+
+<svg aria-hidden="true" width="390" height="844" viewBox="0 0 390 844" style="position: absolute; left: 0; top: 0">
+<path d="M24 150v-22h22M366 150v-22h-22M24 560v22h22M366 560v22h-22" fill="none" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="1.500" stroke-linecap="round"></path>
+<circle cx="239" cy="438" r="16" fill="none" stroke="#F2C879" stroke-width="1.500"></circle>
+</svg>
+
+<div style="position: absolute; left: 0; top: 0; width: 390px; height: 120px; background: linear-gradient(rgba(4,6,15,0.7), rgba(4,6,15,0))"></div>
+<div style="position: absolute; left: 16px; right: 16px; top: 18px; display: flex; align-items: center; justify-content: space-between">
+<a href="Main.dc.html" aria-label="Close camera view" style="width: 44px; height: 44px; border-radius: 22px; display: flex; align-items: center; justify-content: center; background: rgba(10,16,38,0.6); backdrop-filter: blur(16px); border: 1px solid rgba(170,195,255,0.2)">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#EEF2FF" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+</a>
+<div style="height: 44px; padding: 0 16px; border-radius: 22px; display: flex; align-items: center; gap: 10px; background: rgba(10,16,38,0.6); backdrop-filter: blur(16px); border: 1px solid rgba(170,195,255,0.2); font-size: 13px">
+<svg aria-hidden="true" width="10" height="10" viewBox="0 0 10 10"><circle cx="5" cy="5" r="5" fill="#FF6B5E"></circle></svg>
+<span style="font-weight: 600">Camera on</span>
+<span style="font-family: Marcellus, Georgia, serif; font-size: 16px; color: #F2C879">E 92°</span>
+</div>
+<button aria-label="Recalibrate compass" style="width: 44px; height: 44px; border-radius: 22px; display: flex; align-items: center; justify-content: center; background: rgba(10,16,38,0.6); backdrop-filter: blur(16px); border: 1px solid rgba(170,195,255,0.2)">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#EEF2FF" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8.500c-2.500 0-4 1.600-4 3.500s1.500 3.500 4 3.500c4 0 6-7 10-7 2.500 0 4 1.600 4 3.500s-1.500 3.500-4 3.500c-4 0-6-7-10-7z"></path></svg>
+</button>
+</div>
+
+<div style="position: absolute; left: 50%; top: 592px; transform: translateX(-50%); padding: 7px 14px; border-radius: 16px; background: rgba(10,16,38,0.7); border: 1px solid rgba(170,195,255,0.2); font-size: 12px; color: #EEF2FF; white-space: nowrap">Leo is rising over the hills in front of you</div>
+
+<div style="position: absolute; left: 16px; right: 16px; bottom: 26px; box-sizing: border-box; padding: 16px 18px 18px; border-radius: 28px; display: flex; flex-direction: column; gap: 14px; background: rgba(9,14,34,0.78); backdrop-filter: blur(22px); border: 1px solid rgba(170,195,255,0.18)">
+<div style="display: flex; align-items: center; gap: 12px">
+<label for="mix" style="font-size: 12px; color: #A9B4D6; white-space: nowrap">Camera</label>
+<input id="mix" type="range" min="0" max="100" value="62" style="flex-grow: 1; min-width: 0; height: 44px; accent-color: #F2C879">
+<span style="font-size: 12px; color: #A9B4D6; white-space: nowrap">Star map</span>
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between">
+<button style="width: 96px; height: 48px; border-radius: 24px; display: flex; align-items: center; justify-content: center; gap: 6px; background: rgba(242,200,121,0.14); border: 1px solid rgba(242,200,121,0.5); color: #F6D696; font: 600 13px Inter, system-ui, sans-serif">
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"></path></svg>Figures</button>
+<button aria-label="Take a photo with the constellations" style="width: 68px; height: 68px; border-radius: 34px; border: 3px solid #FFFFFF; background: transparent; display: flex; align-items: center; justify-content: center; padding: 0">
+<span style="width: 54px; height: 54px; border-radius: 27px; background: #FFFFFF; display: block"></span>
+</button>
+<a href="Main.dc.html" style="width: 96px; height: 48px; border-radius: 24px; display: flex; align-items: center; justify-content: center; background: rgba(170,195,255,0.08); border: 1px solid rgba(170,195,255,0.2); color: #EEF2FF; font-size: 13px; font-weight: 500">Sky only</a>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

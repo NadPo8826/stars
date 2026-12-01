@@ -1,0 +1,128 @@
+// Loads the bundled sky catalogues (public/data) and answers "what is object X" and "search for Y".
+import type { Constellation, ObjId, SkyObj } from './types';
+import type { BodyState } from './astro';
+
+export interface City { id: string; n: Record<string, string>; cc: string; lat: number; lon: number; }
+interface StarName { c: string; b?: string; f?: string; n?: Record<string, string>; }
+interface DsoRow { id: string; ngc: string; alt: string; kind: NonNullable<SkyObj['dsoKind']>; mag: number; dim: string; ra: number; dec: number; }
+
+export interface Catalog {
+  count: number;
+  ra: Float32Array; dec: Float32Array; mag: Float32Array; bv: Float32Array; hip: Int32Array;
+  hipIndex: Map<number, number>;
+  starNames: Record<string, StarName>;
+  constellations: Constellation[];
+  conById: Map<string, Constellation>;
+  dsos: DsoRow[];
+  dsoById: Map<string, DsoRow>;
+  bodies: Record<string, { n: Record<string, string> }>;
+  cities: City[];
+  /** Wikipedia article titles per language; doubles as a source of localized names. */
+  wikiTitles: Record<string, Record<string, string>>;
+}
+
+const BASE = import.meta.env.BASE_URL;
+export const assetUrl = (p: string) => BASE + p;
+async function getJson<T>(p: string, fallback?: T): Promise<T> {
+  try { const r = await fetch(assetUrl(p)); if (!r.ok) throw new Error(String(r.status)); return await r.json() as T; }
+  catch (e) { if (fallback !== undefined) return fallback; throw e; }
+}
+
+export async function loadCatalog(): Promise<Catalog> {
+  const [stars, starNames, constellations, dsos, bodies, cities, wikiTitles] = await Promise.all([
+    getJson<{ count: number; data: number[] }>('data/stars.json'),
+    getJson<Record<string, StarName>>('data/starnames.json'),
+    getJson<Constellation[]>('data/constellations.json'),
+    getJson<DsoRow[]>('data/dsos.json'),
+    getJson<Catalog['bodies']>('data/bodies.json'),
+    getJson<City[]>('data/cities.json', []),
+    getJson<Catalog['wikiTitles']>('content/wiki-titles.json', {}),
+  ]);
+  const n = stars.count, d = stars.data;
+  const cat: Catalog = {
+    count: n, ra: new Float32Array(n), dec: new Float32Array(n), mag: new Float32Array(n), bv: new Float32Array(n), hip: new Int32Array(n),
+    hipIndex: new Map(), starNames, constellations, conById: new Map(constellations.map(c => [c.id, c])),
+    dsos, dsoById: new Map(dsos.map(o => [o.id, o])), bodies, cities, wikiTitles,
+  };
+  for (let i = 0; i < n; i++) {
+    cat.ra[i] = d[i * 5]; cat.dec[i] = d[i * 5 + 1]; cat.mag[i] = d[i * 5 + 2]; cat.bv[i] = d[i * 5 + 3]; cat.hip[i] = d[i * 5 + 4];
+    cat.hipIndex.set(d[i * 5 + 4], i);
+  }
+  return cat;
+}
+
+const stripParens = (s: string) => s.replace(/\s*\([^)]*\)\s*$/, '');
+/** Adds names taken from Wikipedia titles for languages the catalogue itself lacks. */
+function withWikiNames(cat: Catalog, id: ObjId, names: Record<string, string>) {
+  const w = cat.wikiTitles[id]; if (!w) return names;
+  for (const [lang, title] of Object.entries(w)) if (lang !== 'en' && !names[lang]) names[lang] = stripParens(title);
+  return names;
+}
+
+/** Resolves any object id to a description. `bodies` supplies live positions for the Sun, Moon and planets. */
+export function getObj(cat: Catalog, id: ObjId, bodies: BodyState[] = []): SkyObj | null {
+  if (id === 'sun' || id === 'moon' || id.startsWith('planet:')) {
+    const key = id.replace('planet:', ''), b = bodies.find(x => x.id === id);
+    return { id, kind: id === 'sun' ? 'sun' : id === 'moon' ? 'moon' : 'planet', ra: b?.ra ?? 0, dec: b?.dec ?? 0, mag: b?.mag ?? 0, names: { ...(cat.bodies[key]?.n ?? { en: key }) } };
+  }
+  if (id.startsWith('star:')) {
+    const hip = +id.slice(5), i = cat.hipIndex.get(hip); if (i === undefined) return null;
+    const sn = cat.starNames[hip], names: Record<string, string> = sn?.n ? { ...sn.n } : {};
+    if (!names.en) names.en = sn?.b ? `${sn.b} ${sn.c}` : sn?.f ? `${sn.f} ${sn.c}` : `HIP ${hip}`;
+    return { id, kind: 'star', ra: cat.ra[i], dec: cat.dec[i], mag: cat.mag[i], bv: cat.bv[i], names: sn?.n ? withWikiNames(cat, id, names) : names, con: sn?.c, bayer: sn?.b, flam: sn?.f };
+  }
+  if (id.startsWith('con:')) {
+    const c = cat.conById.get(id.slice(4)); if (!c) return null;
+    return { id, kind: 'constellation', ra: c.c[0], dec: c.c[1], mag: 0, names: { en: c.n.en || c.n.la, ...c.n }, con: c.id };
+  }
+  if (id.startsWith('dso:')) {
+    const o = cat.dsoById.get(id.slice(4)); if (!o) return null;
+    return { id, kind: 'dso', ra: o.ra, dec: o.dec, mag: o.mag, names: withWikiNames(cat, id, { en: o.alt || o.id }), dsoKind: o.kind, dim: o.dim, ngc: o.ngc };
+  }
+  return null;
+}
+
+/** Name in the requested language with sensible fallbacks. */
+export function nameOf(o: SkyObj | null, lang: string): string {
+  if (!o) return '';
+  return o.names[lang] || o.names.en || o.names.la || o.id;
+}
+/** Short catalogue designation shown next to the name: "α Ori", "M31", Latin constellation name. */
+export function designationOf(cat: Catalog, o: SkyObj, lang: string): string {
+  if (o.kind === 'star') return o.bayer ? `${o.bayer} ${o.con}` : o.flam ? `${o.flam} ${o.con}` : `HIP ${o.id.slice(5)}`;
+  if (o.kind === 'dso') return o.id.slice(4);
+  if (o.kind === 'constellation') { const la = o.names.la; return la && la !== nameOf(o, lang) ? la : ''; }
+  return '';
+}
+
+const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-֑ͯ-ׇ]/g, '').replace(/['׳’`"״]/g, '').trim();
+
+export interface SearchHit { id: ObjId; name: string; score: number; }
+let searchCache: { lang: string; rows: { id: ObjId; keys: string[]; name: string; weight: number }[] } | null = null;
+
+function buildSearch(cat: Catalog, lang: string) {
+  const rows: NonNullable<typeof searchCache>['rows'] = [];
+  const add = (id: ObjId, weight: number, extra: string[] = []) => {
+    const o = getObj(cat, id); if (!o) return;
+    const name = nameOf(o, lang);
+    rows.push({ id, name, weight, keys: [name, o.names.en, o.names.la, designationOf(cat, o, lang), ...extra].filter(Boolean).map(norm) });
+  };
+  ['sun', 'moon', 'planet:mercury', 'planet:venus', 'planet:mars', 'planet:jupiter', 'planet:saturn', 'planet:uranus', 'planet:neptune'].forEach(id => add(id, 100));
+  cat.constellations.forEach(c => add('con:' + c.id, 60 - c.rank * 5, [c.id, c.common?.en ?? '']));
+  for (const [hip, sn] of Object.entries(cat.starNames)) if (sn.n) { const i = cat.hipIndex.get(+hip)!; add('star:' + hip, 50 - cat.mag[i] * 5); }
+  cat.dsos.forEach(o => add('dso:' + o.id, 30 - o.mag * 2, [o.ngc, o.id.replace('M', 'messier ')]));
+  searchCache = { lang, rows };
+}
+
+export function searchObjects(cat: Catalog, query: string, lang: string, limit = 30): SearchHit[] {
+  if (!searchCache || searchCache.lang !== lang) buildSearch(cat, lang);
+  const q = norm(query); if (!q) return [];
+  const hits: SearchHit[] = [];
+  for (const r of searchCache!.rows) {
+    let best = 0;
+    for (const k of r.keys) { if (k === q) best = Math.max(best, 300); else if (k.startsWith(q)) best = Math.max(best, 200); else if (k.includes(q)) best = Math.max(best, 100); }
+    if (best) hits.push({ id: r.id, name: r.name, score: best + r.weight });
+  }
+  return hits.sort((a, b) => b.score - a.score).slice(0, limit);
+}
+export const invalidateSearch = () => { searchCache = null; };

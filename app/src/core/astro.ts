@@ -1,0 +1,124 @@
+// Astronomy helpers. All heavy lifting (planets, Moon, rise/set, precession) is done by astronomy-engine (MIT).
+// World frame used by the renderer: +X east, +Y up (zenith), +Z south. Looking north is −Z.
+import * as A from 'astronomy-engine';
+import type { ObjId } from './types';
+
+export const DEG = Math.PI / 180;
+export type Vec3 = [number, number, number];
+export type Mat3 = [number, number, number, number, number, number, number, number, number]; // row-major
+
+export const BODIES: Record<string, A.Body> = {
+  sun: A.Body.Sun, moon: A.Body.Moon, 'planet:mercury': A.Body.Mercury, 'planet:venus': A.Body.Venus, 'planet:mars': A.Body.Mars,
+  'planet:jupiter': A.Body.Jupiter, 'planet:saturn': A.Body.Saturn, 'planet:uranus': A.Body.Uranus, 'planet:neptune': A.Body.Neptune,
+};
+export const BODY_IDS = Object.keys(BODIES);
+
+/** J2000 equatorial unit vector from RA/Dec in degrees. */
+export function equToVec(raDeg: number, decDeg: number): Vec3 {
+  const a = raDeg * DEG, d = decDeg * DEG, c = Math.cos(d);
+  return [c * Math.cos(a), c * Math.sin(a), Math.sin(d)];
+}
+export function vecToEqu(v: Vec3): { ra: number; dec: number } {
+  const ra = Math.atan2(v[1], v[0]) / DEG;
+  return { ra: (ra + 360) % 360, dec: Math.asin(Math.max(-1, Math.min(1, v[2]))) / DEG };
+}
+export const mul = (m: Mat3, v: Vec3): Vec3 => [m[0] * v[0] + m[1] * v[1] + m[2] * v[2], m[3] * v[0] + m[4] * v[1] + m[5] * v[2], m[6] * v[0] + m[7] * v[1] + m[8] * v[2]];
+export const mulT = (m: Mat3, v: Vec3): Vec3 => [m[0] * v[0] + m[3] * v[1] + m[6] * v[2], m[1] * v[0] + m[4] * v[1] + m[7] * v[2], m[2] * v[0] + m[5] * v[1] + m[8] * v[2]];
+
+/** Rotation from J2000 equatorial to the local world frame (includes precession and nutation). */
+export function skyMatrix(date: Date, lat: number, lon: number): Mat3 {
+  const t = A.MakeTime(date), rot = A.Rotation_EQJ_HOR(t, new A.Observer(lat, lon, 0));
+  // astronomy-engine horizontal axes: x north, y west, z zenith.
+  const col = (x: number, y: number, z: number): Vec3 => { const h = A.RotateVector(rot, new A.Vector(x, y, z, t)); return [-h.y, h.z, -h.x]; };
+  const cx = col(1, 0, 0), cy = col(0, 1, 0), cz = col(0, 0, 1);
+  return [cx[0], cy[0], cz[0], cx[1], cy[1], cz[1], cx[2], cy[2], cz[2]];
+}
+
+/** Altitude (degrees above horizon) and azimuth (degrees clockwise from north) of a world-frame direction. */
+export function altAzOf(w: Vec3): { alt: number; az: number } {
+  return { alt: Math.asin(Math.max(-1, Math.min(1, w[1]))) / DEG, az: (Math.atan2(w[0], -w[2]) / DEG + 360) % 360 };
+}
+export function worldFromAltAz(altDeg: number, azDeg: number): Vec3 {
+  const a = altDeg * DEG, z = azDeg * DEG, c = Math.cos(a);
+  return [c * Math.sin(z), Math.sin(a), -c * Math.cos(z)];
+}
+
+export interface BodyState { id: ObjId; ra: number; dec: number; distAu: number; mag: number; phase: number; }
+
+/** Topocentric J2000 position and brightness of the Sun, Moon and planets. */
+export function bodyStates(date: Date, lat: number, lon: number): BodyState[] {
+  const t = A.MakeTime(date), obs = new A.Observer(lat, lon, 0);
+  return BODY_IDS.map(id => {
+    const b = BODIES[id], e = A.Equator(b, t, obs, false, true);
+    let mag = id === 'sun' ? -26.7 : 0, phase = 1;
+    try { const il = A.Illumination(b, t); mag = il.mag; phase = il.phase_fraction; } catch { /* keep defaults */ }
+    return { id, ra: e.ra * 15, dec: e.dec, distAu: e.dist, mag, phase };
+  });
+}
+
+/** Moon age as an angle: 0 new, 90 first quarter, 180 full, 270 last quarter. */
+export const moonPhaseAngle = (date: Date) => A.MoonPhase(A.MakeTime(date));
+
+export interface RiseSet { rise: Date | null; transit: Date | null; set: Date | null; alwaysUp: boolean; neverUp: boolean; }
+
+/** Next rise / highest point / set after `date` for a body id or a fixed RA/Dec. */
+export function riseTransitSet(target: ObjId | { ra: number; dec: number }, date: Date, lat: number, lon: number): RiseSet {
+  const obs = new A.Observer(lat, lon, 0), t = A.MakeTime(date);
+  let body: A.Body, dec: number | null = null;
+  if (typeof target === 'string') body = BODIES[target];
+  else { A.DefineStar(A.Body.Star1, target.ra / 15, target.dec, 1000); body = A.Body.Star1; dec = target.dec; }
+  const out: RiseSet = { rise: null, transit: null, set: null, alwaysUp: false, neverUp: false };
+  if (dec !== null) {
+    if (Math.abs(lat + dec) >= 90 && Math.sign(lat) === Math.sign(dec)) out.alwaysUp = true;
+    if (Math.abs(lat - dec) >= 90) out.neverUp = true;
+  }
+  try {
+    if (!out.alwaysUp && !out.neverUp) {
+      out.rise = A.SearchRiseSet(body, obs, +1, t, 2)?.date ?? null;
+      out.set = A.SearchRiseSet(body, obs, -1, t, 2)?.date ?? null;
+    }
+    out.transit = A.SearchHourAngle(body, obs, 0, t).time.date;
+  } catch { /* polar edge cases: leave nulls */ }
+  return out;
+}
+
+export interface NightInfo { sunset: Date | null; dusk: Date | null; dawn: Date | null; sunrise: Date | null; }
+
+/** Sunset, end of astronomical twilight, start of morning twilight and sunrise for the night that contains or follows `date`. */
+export function nightInfo(date: Date, lat: number, lon: number): NightInfo {
+  const obs = new A.Observer(lat, lon, 0);
+  // Start the search at local solar noon before `date` so "tonight" is stable all evening and after midnight.
+  const start = new Date(date.getTime() - 12 * 3600e3);
+  const tryFn = <T,>(f: () => T | null): T | null => { try { return f(); } catch { return null; } };
+  const sunset = tryFn(() => A.SearchRiseSet(A.Body.Sun, obs, -1, A.MakeTime(start), 1.5)?.date ?? null);
+  const from = A.MakeTime(sunset ?? start);
+  return {
+    sunset,
+    dusk: tryFn(() => A.SearchAltitude(A.Body.Sun, obs, -1, from, 1, -18)?.date ?? null),
+    dawn: tryFn(() => A.SearchAltitude(A.Body.Sun, obs, +1, from, 1, -18)?.date ?? null),
+    sunrise: tryFn(() => A.SearchRiseSet(A.Body.Sun, obs, +1, from, 1.5)?.date ?? null),
+  };
+}
+
+/** Sun altitude in degrees (used to decide whether the sky is dark). */
+export function sunAltitude(date: Date, lat: number, lon: number): number {
+  const t = A.MakeTime(date), obs = new A.Observer(lat, lon, 0), e = A.Equator(A.Body.Sun, t, obs, true, true);
+  return A.Horizon(t, obs, e.ra, e.dec, 'normal').altitude;
+}
+
+/** Angular separation in degrees between two unit vectors. */
+export const sepDeg = (a: Vec3, b: Vec3) => Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]))) / DEG;
+
+/** Approximate RGB (0–1) for a star from its B−V colour index. */
+export function bvToRgb(bv: number): Vec3 {
+  const stops: [number, Vec3][] = [[-0.35, [0.61, 0.70, 1.0]], [0.0, [0.80, 0.86, 1.0]], [0.3, [0.97, 0.97, 1.0]], [0.6, [1.0, 0.96, 0.88]], [0.9, [1.0, 0.88, 0.72]], [1.3, [1.0, 0.78, 0.55]], [1.8, [1.0, 0.64, 0.42]]];
+  if (bv <= stops[0][0]) return stops[0][1];
+  for (let i = 1; i < stops.length; i++) if (bv <= stops[i][0]) {
+    const [b0, c0] = stops[i - 1], [b1, c1] = stops[i], t = (bv - b0) / (b1 - b0);
+    return [c0[0] + (c1[0] - c0[0]) * t, c0[1] + (c1[1] - c0[1]) * t, c0[2] + (c1[2] - c0[2]) * t];
+  }
+  return stops[stops.length - 1][1];
+}
+
+/** Rough spectral class letter from B−V, for stars without catalogue data. */
+export const bvToClass = (bv: number) => bv < -0.2 ? 'O/B' : bv < 0.0 ? 'B' : bv < 0.3 ? 'A' : bv < 0.58 ? 'F' : bv < 0.81 ? 'G' : bv < 1.4 ? 'K' : 'M';

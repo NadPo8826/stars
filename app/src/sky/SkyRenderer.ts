@@ -1,0 +1,477 @@
+// The sky itself: a three.js scene (stars, Milky Way, constellation lines and figures, planets, ground)
+// plus a 2D canvas on top for names, markers and compass points.
+// World frame: +X east, +Y up, +Z south. Everything fixed to the stars lives in `sky`, a group whose matrix
+// is the J2000 → local-horizon rotation for the current time and place.
+import * as THREE from 'three';
+import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
+import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
+import { assetUrl, getObj, nameOf, type Catalog } from '../core/catalog';
+import { bodyStates, bvToRgb, DEG, equToVec, skyMatrix, type BodyState, type Vec3 } from '../core/astro';
+import type { Layers, ObjId } from '../core/types';
+import { BG_FRAG, DIR_VERT, GROUND_FRAG, STAR_FRAG, STAR_VERT } from './shaders';
+
+const R = 800;                       // radius of the celestial sphere in scene units
+const GOLD = '#F2C879', GOLD_SOFT = '#F6D696', ICE = '#9CCBFF', TEXT = '#EEF2FF';
+const PLANET_RGB: Record<string, Vec3> = {
+  'planet:mercury': [0.82, 0.80, 0.76], 'planet:venus': [1.0, 0.97, 0.84], 'planet:mars': [1.0, 0.60, 0.40],
+  'planet:jupiter': [1.0, 0.93, 0.80], 'planet:saturn': [0.98, 0.88, 0.62], 'planet:uranus': [0.66, 0.92, 0.95], 'planet:neptune': [0.55, 0.68, 1.0],
+};
+
+export interface SatPoint { id: ObjId; name: string; dir: Vec3; sunlit: boolean; }
+export interface Hud {
+  az: number; alt: number; fov: number; focus: string | null;
+  guide: { sep: number; dAz: number; dAlt: number; onScreen: boolean; x: number; y: number; angle: number; alt: number } | null;
+}
+interface Label { id: ObjId; v: THREE.Vector3; mag: number; text: string; }
+interface Art { id: string; mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial; center: THREE.Vector3; file: string; state: 'none' | 'loading' | 'ready'; used: number; }
+
+const v3 = (a: Vec3, s = 1) => new THREE.Vector3(a[0] * s, a[1] * s, a[2] * s);
+const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
+
+export class SkyRenderer {
+  readonly gl: THREE.WebGLRenderer;
+  private scene = new THREE.Scene();
+  private cam = new THREE.PerspectiveCamera(65, 1, 1, 3000);
+  private sky = new THREE.Group();
+  private ctx: CanvasRenderingContext2D;
+  private w = 1; private h = 1; private dpr = 1;
+
+  private starMat!: THREE.ShaderMaterial;
+  private bodyGeo!: THREE.BufferGeometry;
+  private sun!: THREE.Mesh; private moon!: THREE.Mesh; private moonTex!: THREE.CanvasTexture; private moonCanvas = document.createElement('canvas');
+  private mw!: THREE.Mesh; private bg!: THREE.Mesh; private ground!: THREE.Mesh;
+  private linesAll!: LineSegments2; private linesFocus: LineSegments2 | null = null; private linesGlow: LineSegments2 | null = null;
+  private lineMats: LineMaterial[] = [];
+  private arts = new Map<string, Art>();
+  private satGeo = new THREE.BufferGeometry(); private satPts!: THREE.Points;
+
+  // view
+  az = 180; alt = 35; fov = 65;
+  mode: 'touch' | 'sensor' = 'touch';
+  private vAz = 0; private vAlt = 0;
+  private fly: { fromAz: number; fromAlt: number; toAz: number; toAlt: number; t: number; dur: number } | null = null;
+  private sensorQ = new THREE.Quaternion(); private hasSensorQ = false;
+  yawOffset = 0;
+
+  // state
+  layers: Layers = { lines: true, art: true, labels: true, ground: true, milkyway: true, planets: true, dsos: true, satellites: true };
+  ar = false; arMix = 0.6;
+  selected: ObjId | null = null;
+  guide: ObjId | null = null;
+  bodies: BodyState[] = [];
+  sats: SatPoint[] = [];
+  private focus: string | null = null;
+  private lang = 'en'; private fontDisplay = 'serif'; private fontBody = 'sans-serif'; private rtl = false;
+  private cardinals: string[] = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+  private conLabels: Label[] = []; private starLabels: Label[] = []; private dsoLabels: Label[] = [];
+  private conRects: { id: ObjId; x: number; y: number; w: number; h: number }[] = [];
+  private skyM = new THREE.Matrix4(); private lastBodies = -1e15; private time = 0; private lat = 0; private lon = 0;
+  private hudTimer = 0; private focusTimer = 0; private frameNo = 0;
+  onHud: ((h: Hud) => void) | null = null;
+  onBodies: ((b: BodyState[]) => void) | null = null;
+
+  constructor(canvas: HTMLCanvasElement, overlay: HTMLCanvasElement, private cat: Catalog) {
+    this.gl = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+    this.gl.setClearColor(0x000000, 0);
+    this.ctx = overlay.getContext('2d')!;
+    this.sky.matrixAutoUpdate = false;
+    this.scene.add(this.sky);
+    this.buildBackdrop(); this.buildMilkyWay(); this.buildArt(); this.buildLines(); this.buildStars(); this.buildBodies(); this.buildSats(); this.buildGround();
+  }
+
+  // ---------------------------------------------------------------- scene construction
+  private dirMesh(frag: string, order: number, uniforms: Record<string, THREE.IUniform> = {}, transparent = false) {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(R * 1.5, 48, 24), new THREE.ShaderMaterial({ vertexShader: DIR_VERT, fragmentShader: frag, uniforms, side: THREE.BackSide, depthTest: false, depthWrite: false, transparent }));
+    m.renderOrder = order; m.frustumCulled = false; this.scene.add(m); return m;
+  }
+  private buildBackdrop() { this.bg = this.dirMesh(BG_FRAG, 0); }
+  private buildGround() { this.ground = this.dirMesh(GROUND_FRAG, 8, { uOpacity: { value: 1 } }, true); }
+
+  private buildMilkyWay() {
+    // Equirectangular NASA panorama in celestial coordinates: u = 0.5 − RA/360 (RA grows to the left), v = Dec.
+    const nu = 72, nv = 36, pos: number[] = [], uv: number[] = [], idx: number[] = [];
+    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+      const u = i / nu, v = j / nv, e = equToVec((0.5 - u) * 360, v * 180 - 90);
+      pos.push(e[0] * R * 1.2, e[1] * R * 1.2, e[2] * R * 1.2); uv.push(u, v);
+    }
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+    const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthTest: false, depthWrite: false });
+    this.mw = new THREE.Mesh(g, mat); this.mw.renderOrder = 1; this.mw.frustumCulled = false; this.sky.add(this.mw);
+    new THREE.TextureLoader().load(assetUrl('data/milkyway.jpg'), tex => { tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; mat.map = tex; mat.needsUpdate = true; mat.opacity = 0.9; });
+  }
+
+  private buildStars() {
+    const c = this.cat, n = c.count, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), mag = new Float32Array(n), seed = new Float32Array(n), tw = new Float32Array(n).fill(1);
+    for (let i = 0; i < n; i++) {
+      const e = equToVec(c.ra[i], c.dec[i]), rgb = bvToRgb(c.bv[i]);
+      pos.set([e[0] * R, e[1] * R, e[2] * R], i * 3); col.set(rgb, i * 3); mag[i] = c.mag[i]; seed[i] = (c.hip[i] * 0.6180339) % 1;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aColor', new THREE.BufferAttribute(col, 3));
+    g.setAttribute('aMag', new THREE.BufferAttribute(mag, 1)); g.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1)); g.setAttribute('aTw', new THREE.BufferAttribute(tw, 1));
+    this.starMat = new THREE.ShaderMaterial({
+      vertexShader: STAR_VERT, fragmentShader: STAR_FRAG, transparent: true, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false,
+      uniforms: { uPx: { value: 1 }, uZoom: { value: 1 }, uLimMag: { value: 6 }, uTime: { value: 0 }, uGround: { value: 1 }, uDim: { value: 1 } },
+    });
+    const pts = new THREE.Points(g, this.starMat); pts.renderOrder = 5; pts.frustumCulled = false; this.sky.add(pts);
+  }
+
+  private buildBodies() {
+    const ids = Object.keys(PLANET_RGB), n = ids.length;
+    this.bodyGeo = new THREE.BufferGeometry();
+    this.bodyGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+    this.bodyGeo.setAttribute('aColor', new THREE.BufferAttribute(new Float32Array(ids.flatMap(id => PLANET_RGB[id])), 3));
+    this.bodyGeo.setAttribute('aMag', new THREE.BufferAttribute(new Float32Array(n).fill(9), 1));
+    this.bodyGeo.setAttribute('aSeed', new THREE.BufferAttribute(new Float32Array(n), 1));
+    this.bodyGeo.setAttribute('aTw', new THREE.BufferAttribute(new Float32Array(n), 1));   // planets do not twinkle
+    const pts = new THREE.Points(this.bodyGeo, this.starMat); pts.renderOrder = 6; pts.frustumCulled = false; this.sky.add(pts);
+
+    const disc = (size: number, paint: (g: CanvasRenderingContext2D, s: number) => void) => { const cv = document.createElement('canvas'); cv.width = cv.height = size; paint(cv.getContext('2d')!, size); return cv; };
+    const sunTex = new THREE.CanvasTexture(disc(256, (g, s) => {
+      const gr = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+      gr.addColorStop(0, 'rgba(255,252,235,1)'); gr.addColorStop(0.09, 'rgba(255,244,200,1)'); gr.addColorStop(0.14, 'rgba(255,214,130,0.55)'); gr.addColorStop(0.4, 'rgba(255,180,90,0.14)'); gr.addColorStop(1, 'rgba(255,160,80,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, s, s);
+    }));
+    const plane = (tex: THREE.Texture, deg: number, blend: THREE.Blending) => {
+      const size = 2 * R * 0.98 * Math.tan(deg * DEG / 2);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: tex, transparent: true, blending: blend, depthTest: false, depthWrite: false, side: THREE.DoubleSide }));
+      m.renderOrder = 7; m.frustumCulled = false; m.matrixAutoUpdate = false; this.sky.add(m); return m;
+    };
+    this.sun = plane(sunTex, 16, THREE.AdditiveBlending);
+    this.moonCanvas.width = this.moonCanvas.height = 192;
+    this.moonTex = new THREE.CanvasTexture(this.moonCanvas);
+    this.moon = plane(this.moonTex, 3.2, THREE.NormalBlending);   // drawn about 6× its real size so the phase is visible
+  }
+
+  private paintMoon(phaseFraction: number) {
+    const s = this.moonCanvas.width, g = this.moonCanvas.getContext('2d')!, c = s / 2, r = s * 0.42;
+    g.clearRect(0, 0, s, s);
+    const halo = g.createRadialGradient(c, c, r * 0.9, c, c, s / 2); halo.addColorStop(0, 'rgba(210,220,255,0.28)'); halo.addColorStop(1, 'rgba(210,220,255,0)');
+    g.fillStyle = halo; g.fillRect(0, 0, s, s);
+    g.fillStyle = '#141a33'; g.beginPath(); g.arc(c, c, r, 0, Math.PI * 2); g.fill();
+    // Lit part: the half facing +X (toward the Sun) plus/minus a terminator ellipse.
+    const k = 1 - 2 * phaseFraction;   // 1 new … −1 full
+    g.fillStyle = '#e6e9f2'; g.beginPath(); g.arc(c, c, r, -Math.PI / 2, Math.PI / 2); g.ellipse(c, c, Math.abs(k) * r, r, 0, Math.PI / 2, -Math.PI / 2, k < 0); g.fill();
+    g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(150,158,182,0.55)';
+    for (const [x, y, q] of [[0.25, -0.3, 0.2], [-0.2, 0.2, 0.26], [0.35, 0.3, 0.14], [-0.35, -0.3, 0.16], [0.05, -0.05, 0.12]]) { g.beginPath(); g.arc(c + x * r, c + y * r, q * r, 0, 7); g.fill(); }
+    g.restore();
+    this.moonTex.needsUpdate = true;
+  }
+
+  private buildSats() {
+    this.satGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(600 * 3), 3)); this.satGeo.setDrawRange(0, 0);
+    const cv = document.createElement('canvas'); cv.width = cv.height = 32; const g = cv.getContext('2d')!;
+    const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, 'rgba(190,225,255,0.8)'); gr.addColorStop(1, 'rgba(160,200,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
+    this.satPts = new THREE.Points(this.satGeo, new THREE.PointsMaterial({ map: new THREE.CanvasTexture(cv), size: 7, sizeAttenuation: false, transparent: true, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, color: 0xcfe6ff }));
+    this.satPts.renderOrder = 7; this.satPts.frustumCulled = false; this.scene.add(this.satPts);
+  }
+
+  private lineObj(positions: number[], color: string, width: number, opacity: number, order: number) {
+    const g = new LineSegmentsGeometry(); g.setPositions(positions);
+    const m = new LineMaterial({ color: new THREE.Color(color).getHex(), linewidth: width, transparent: true, opacity, depthTest: false, depthWrite: false });
+    m.resolution.set(this.w, this.h); this.lineMats.push(m);
+    const o = new LineSegments2(g, m); o.renderOrder = order; o.frustumCulled = false; this.sky.add(o); return o;
+  }
+  private segs(lines: number[][], out: number[] = []) {
+    for (const l of lines) for (let i = 0; i + 3 < l.length; i += 2) { const a = equToVec(l[i], l[i + 1]), b = equToVec(l[i + 2], l[i + 3]); out.push(a[0] * R, a[1] * R, a[2] * R, b[0] * R, b[1] * R, b[2] * R); }
+    return out;
+  }
+  private buildLines() {
+    const all: number[] = []; for (const c of this.cat.constellations) this.segs(c.lines, all);
+    this.linesAll = this.lineObj(all, '#93b2f2', 1.1, 0.3, 3);
+  }
+  private setFocus(id: string | null) {
+    if (id === this.focus) return; this.focus = id;
+    for (const o of [this.linesFocus, this.linesGlow]) if (o) { this.sky.remove(o); o.geometry.dispose(); this.lineMats = this.lineMats.filter(m => m !== o.material); (o.material as LineMaterial).dispose(); }
+    this.linesFocus = this.linesGlow = null;
+    const c = id ? this.cat.conById.get(id) : null; if (!c || !c.lines.length) return;
+    const p = this.segs(c.lines);
+    this.linesGlow = this.lineObj(p, GOLD, 6, 0.14, 3); this.linesFocus = this.lineObj(p, GOLD_SOFT, 1.7, 0.92, 4);
+  }
+
+  private buildArt() {
+    const N = 8;
+    for (const c of this.cat.constellations) {
+      if (!c.art) continue;
+      const an = c.art.a.map(a => ({ p: [a[0], a[1]] as [number, number], v: v3(equToVec(a[2], a[3])) }));
+      const center = an[0].v.clone().add(an[1].v).add(an[2].v).normalize();
+      const pole = Math.abs(center.z) > 0.98 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, 1);
+      const east = new THREE.Vector3().crossVectors(pole, center).normalize(), north = new THREE.Vector3().crossVectors(center, east);
+      // Gnomonic (tangent-plane) coordinates of the three anchor stars, then the affine map image px → plane.
+      const q = an.map(a => { const k = 1 / a.v.dot(center); return [a.v.dot(east) * k, a.v.dot(north) * k]; });
+      const [p1, p2, p3] = an.map(a => a.p), det = (p1[0] - p3[0]) * (p2[1] - p3[1]) - (p2[0] - p3[0]) * (p1[1] - p3[1]);
+      if (Math.abs(det) < 1e-6) continue;
+      const sol = (k: number) => { const a = ((q[0][k] - q[2][k]) * (p2[1] - p3[1]) - (q[1][k] - q[2][k]) * (p1[1] - p3[1])) / det, b = ((p1[0] - p3[0]) * (q[1][k] - q[2][k]) - (p2[0] - p3[0]) * (q[0][k] - q[2][k])) / det; return [a, b, q[2][k] - a * p3[0] - b * p3[1]]; };
+      const X = sol(0), Y = sol(1), pos: number[] = [], uv: number[] = [], idx: number[] = [];
+      for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
+        const px = (i / N) * c.art.w, py = (j / N) * c.art.h, x = X[0] * px + X[1] * py + X[2], y = Y[0] * px + Y[1] * py + Y[2];
+        const d = center.clone().addScaledVector(east, x).addScaledVector(north, y).normalize().multiplyScalar(R * 1.05);
+        pos.push(d.x, d.y, d.z); uv.push(i / N, 1 - j / N);
+      }
+      for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + 1, cc = a + N + 1, d = cc + 1; idx.push(a, cc, b, b, cc, d); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+      const mat = new THREE.MeshBasicMaterial({ color: 0xa9d4ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthTest: false, depthWrite: false });
+      const mesh = new THREE.Mesh(g, mat); mesh.renderOrder = 2; mesh.frustumCulled = false; mesh.visible = false; this.sky.add(mesh);
+      this.arts.set(c.id, { id: c.id, mesh, mat, center, file: c.art.f, state: 'none', used: 0 });
+    }
+  }
+
+  // ---------------------------------------------------------------- inputs from the app
+  resize(w: number, h: number) {
+    this.w = w; this.h = h; this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.gl.setPixelRatio(this.dpr); this.gl.setSize(w, h, false);
+    const o = this.ctx.canvas; o.width = Math.round(w * this.dpr); o.height = Math.round(h * this.dpr);
+    this.cam.aspect = w / h; this.lineMats.forEach(m => m.resolution.set(w, h));
+  }
+
+  /** Call when the language changes: rebuilds the label lists with localized names. */
+  setLanguage(lang: string, fontDisplay: string, fontBody: string, rtl: boolean, cardinals: string[]) {
+    this.lang = lang; this.fontDisplay = fontDisplay; this.fontBody = fontBody; this.rtl = rtl; this.cardinals = cardinals;
+    const c = this.cat;
+    this.conLabels = c.constellations.map(k => ({ id: 'con:' + k.id, v: v3(equToVec(k.c[0], k.c[1])), mag: k.rank, text: nameOf(getObj(c, 'con:' + k.id), lang) }));
+    this.starLabels = Object.entries(c.starNames).filter(([, s]) => s.n).map(([hip]) => { const i = c.hipIndex.get(+hip)!; return { id: 'star:' + hip, v: v3(equToVec(c.ra[i], c.dec[i])), mag: c.mag[i], text: nameOf(getObj(c, 'star:' + hip), lang) }; }).sort((a, b) => a.mag - b.mag);
+    this.dsoLabels = c.dsos.map(o => ({ id: 'dso:' + o.id, v: v3(equToVec(o.ra, o.dec)), mag: o.mag, text: o.alt ? nameOf(getObj(c, 'dso:' + o.id), lang) : o.id })).sort((a, b) => a.mag - b.mag);
+  }
+
+  /** Sets the simulated time and observer; recomputes the sky rotation and (every few minutes of sim time) the planets. */
+  setTime(ms: number, lat: number, lon: number) {
+    this.time = ms; this.lat = lat; this.lon = lon;
+    const date = new Date(ms), m = skyMatrix(date, lat, lon);
+    this.skyM.set(m[0], m[1], m[2], 0, m[3], m[4], m[5], 0, m[6], m[7], m[8], 0, 0, 0, 0, 1);
+    this.sky.matrix.copy(this.skyM); this.sky.matrixWorldNeedsUpdate = true;
+    if (Math.abs(ms - this.lastBodies) > 120e3) { this.lastBodies = ms; this.updateBodies(date); }
+  }
+  private updateBodies(date: Date) {
+    this.bodies = bodyStates(date, this.lat, this.lon);
+    const pos = this.bodyGeo.getAttribute('position') as THREE.BufferAttribute, mag = this.bodyGeo.getAttribute('aMag') as THREE.BufferAttribute;
+    Object.keys(PLANET_RGB).forEach((id, i) => { const b = this.bodies.find(x => x.id === id)!, e = equToVec(b.ra, b.dec); pos.setXYZ(i, e[0] * R, e[1] * R, e[2] * R); mag.setX(i, Math.min(b.mag, 2.2) - 0.8); });
+    pos.needsUpdate = mag.needsUpdate = true;
+    const s = this.bodies.find(b => b.id === 'sun')!, mo = this.bodies.find(b => b.id === 'moon')!;
+    const sv = v3(equToVec(s.ra, s.dec)), mv = v3(equToVec(mo.ra, mo.dec));
+    const place = (mesh: THREE.Mesh, dir: THREE.Vector3, xHint: THREE.Vector3) => {
+      const z = dir.clone().negate(), x = xHint.clone().addScaledVector(dir, -xHint.dot(dir)).normalize(), y = new THREE.Vector3().crossVectors(z, x);
+      mesh.matrix.makeBasis(x, y, z).setPosition(dir.clone().multiplyScalar(R * 0.98)); mesh.matrixWorldNeedsUpdate = true;
+    };
+    place(this.sun, sv, new THREE.Vector3(0, 0, 1)); place(this.moon, mv, sv);   // the Moon's lit edge faces the Sun
+    this.paintMoon(mo.phase);
+    this.onBodies?.(this.bodies);
+  }
+
+  setSatellites(s: SatPoint[]) {
+    this.sats = s;
+    const pos = this.satGeo.getAttribute('position') as THREE.BufferAttribute; let n = 0;
+    for (const p of s) { if (!p.sunlit || n >= 600) continue; pos.setXYZ(n++, p.dir[0] * R * 0.9, p.dir[1] * R * 0.9, p.dir[2] * R * 0.9); }
+    pos.needsUpdate = true; this.satGeo.setDrawRange(0, n);
+  }
+
+  /** Orientation from the phone's sensors, already expressed in the world frame. */
+  setSensorQuaternion(q: THREE.Quaternion) { this.sensorQ.copy(q); this.hasSensorQ = true; }
+
+  // ---------------------------------------------------------------- view control
+  private degPerPx() { return this.vfov() / this.h; }
+  /** `fov` spans the longer screen side; three.js wants the vertical one. */
+  private vfov() { return this.w <= this.h ? this.fov : 2 * Math.atan(Math.tan(this.fov * DEG / 2) / (this.w / this.h)) / DEG; }
+
+  drag(dx: number, dy: number) {
+    this.fly = null;
+    if (this.mode === 'sensor') { this.yawOffset += dx * this.degPerPx(); return; }
+    const k = this.degPerPx();
+    this.az = (this.az - dx * k / Math.max(0.25, Math.cos(this.alt * DEG)) + 360) % 360;
+    this.alt = clamp(this.alt + dy * k, -89.5, 89.5);
+    this.vAz = this.vAlt = 0;
+  }
+  fling(vx: number, vy: number) { if (this.mode !== 'touch') return; const k = this.degPerPx(); this.vAz = -vx * k / Math.max(0.25, Math.cos(this.alt * DEG)); this.vAlt = vy * k; }
+  zoomBy(factor: number) { if (this.ar) return; this.fov = clamp(this.fov / factor, 8, 110); }
+
+  /** World-frame unit direction of any object right now, or null if unknown. */
+  dirOf(id: ObjId): THREE.Vector3 | null {
+    if (id.startsWith('sat:')) { const s = this.sats.find(x => x.id === id); return s ? v3(s.dir) : null; }
+    const o = getObj(this.cat, id, this.bodies); if (!o) return null;
+    return v3(equToVec(o.ra, o.dec)).applyMatrix4(this.skyM);
+  }
+  /** Smoothly turns the view to an object (touch mode only; with sensors the user turns the phone). */
+  flyTo(id: ObjId, zoomTo?: number) {
+    const d = this.dirOf(id); if (!d || this.mode !== 'touch') return;
+    const toAlt = Math.asin(clamp(d.y, -1, 1)) / DEG, toAz = (Math.atan2(d.x, -d.z) / DEG + 360) % 360;
+    this.fly = { fromAz: this.az, fromAlt: this.alt, toAz, toAlt, t: 0, dur: 900 }; this.vAz = this.vAlt = 0;
+    if (zoomTo) this.fov = clamp(zoomTo, 8, 110);
+  }
+
+  private updateCamera(dt: number) {
+    if (this.mode === 'sensor' && this.hasSensorQ) {
+      const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -this.yawOffset * DEG).multiply(this.sensorQ);
+      this.cam.quaternion.slerp(q, 1 - Math.exp(-dt / 70));
+      const f = new THREE.Vector3(0, 0, -1).applyQuaternion(this.cam.quaternion);
+      this.alt = Math.asin(clamp(f.y, -1, 1)) / DEG; this.az = (Math.atan2(f.x, -f.z) / DEG + 360) % 360;
+    } else {
+      if (this.fly) {
+        const f = this.fly; f.t = Math.min(1, f.t + dt / f.dur); const e = 1 - Math.pow(1 - f.t, 3);
+        const dAz = ((f.toAz - f.fromAz + 540) % 360) - 180;
+        this.az = (f.fromAz + dAz * e + 360) % 360; this.alt = f.fromAlt + (f.toAlt - f.fromAlt) * e;
+        if (f.t >= 1) this.fly = null;
+      } else if (Math.abs(this.vAz) + Math.abs(this.vAlt) > 0.002) {
+        this.az = (this.az + this.vAz * dt + 360) % 360; this.alt = clamp(this.alt + this.vAlt * dt, -89.5, 89.5);
+        const k = Math.exp(-dt / 320); this.vAz *= k; this.vAlt *= k;
+      }
+      this.cam.quaternion.setFromEuler(new THREE.Euler(this.alt * DEG, -this.az * DEG, 0, 'YXZ'));
+    }
+    this.cam.fov = this.vfov(); this.cam.updateProjectionMatrix(); this.cam.updateMatrixWorld(true);
+  }
+
+  // ---------------------------------------------------------------- per-frame work
+  private tmp = new THREE.Vector3();
+  /** Projects a world direction to CSS pixels. `front` is false when it is behind the viewer. */
+  private toScreen(world: THREE.Vector3, out: { x: number; y: number; front: boolean }) {
+    this.tmp.copy(world).multiplyScalar(R).applyMatrix4(this.cam.matrixWorldInverse);
+    out.front = this.tmp.z < 0; this.tmp.applyMatrix4(this.cam.projectionMatrix);
+    out.x = (this.tmp.x * 0.5 + 0.5) * this.w; out.y = (-this.tmp.y * 0.5 + 0.5) * this.h; return out;
+  }
+  private forward() { return new THREE.Vector3(0, 0, -1).applyQuaternion(this.cam.quaternion); }
+
+  frame(dt: number) {
+    this.frameNo++;
+    this.updateCamera(dt);
+    const zoom = 65 / this.fov, L = this.layers, u = this.starMat.uniforms;
+    u.uPx.value = this.dpr; u.uZoom.value = clamp(zoom, 0.7, 3); u.uTime.value = performance.now() / 1000;
+    u.uLimMag.value = clamp(5.6 + Math.log2(zoom) * 1.3, 4.6, 6.6); u.uGround.value = L.ground && !this.ar ? 1 : 0; u.uDim.value = this.ar ? 0.35 + 0.65 * this.arMix : 1;
+    this.bg.visible = !this.ar; this.ground.visible = L.ground && !this.ar;
+    this.mw.visible = L.milkyway; if ((this.mw.material as THREE.MeshBasicMaterial).map) (this.mw.material as THREE.MeshBasicMaterial).opacity = this.ar ? 0.55 * this.arMix : 0.9;
+    this.linesAll.visible = L.lines; if (this.linesFocus) this.linesFocus.visible = this.linesGlow!.visible = L.lines;
+    this.sun.visible = this.moon.visible = L.planets; this.satPts.visible = L.satellites;
+
+    const fwd = this.forward(), fwdSky = fwd.clone().applyMatrix4(this.skyM.clone().invert());
+    this.focusTimer -= dt;
+    if (this.focusTimer <= 0) {
+      this.focusTimer = 180; let best: string | null = null, bd = Math.cos(Math.min(34, this.fov * 0.42) * DEG);
+      for (const c of this.conLabels) { const d = c.v.dot(fwdSky); if (d > bd) { bd = d; best = c.id.slice(4); } }
+      this.setFocus(best);
+    }
+    // Constellation figures: fade toward their target opacity, load textures only when near the view.
+    const near = Math.cos(Math.min(170, this.fov * 0.75 + 34) * DEG), k = 1 - Math.exp(-dt / 260);
+    for (const a of this.arts.values()) {
+      const inView = a.center.dot(fwdSky) > near, target = !L.art || !inView ? 0 : (a.id === this.focus ? 0.5 : 0.13) * (this.ar ? 0.6 + 0.6 * this.arMix : 1);
+      if (inView && L.art && a.state === 'none') this.loadArt(a);
+      if (inView) a.used = this.frameNo;
+      a.mat.opacity += (target - a.mat.opacity) * k; a.mesh.visible = a.state === 'ready' && a.mat.opacity > 0.004;
+    }
+    this.gl.render(this.scene, this.cam);
+    this.drawOverlay(fwd, zoom);
+    this.hudTimer -= dt;
+    if (this.hudTimer <= 0 && this.onHud) { this.hudTimer = 110; this.onHud({ az: this.az, alt: this.alt, fov: this.fov, focus: this.focus, guide: this.guideInfo(fwd) }); }
+  }
+
+  private loadArt(a: Art) {
+    a.state = 'loading';
+    new THREE.TextureLoader().load(assetUrl('art/' + a.file), tex => { tex.colorSpace = THREE.SRGBColorSpace; a.mat.map = tex; a.mat.needsUpdate = true; a.state = 'ready'; this.trimArt(); }, undefined, () => { a.state = 'none'; });
+  }
+  /** Keeps GPU memory bounded: drops the textures that have been off-screen the longest. */
+  private trimArt() {
+    const ready = [...this.arts.values()].filter(a => a.state === 'ready'); if (ready.length <= 18) return;
+    ready.sort((x, y) => x.used - y.used).slice(0, ready.length - 18).forEach(a => { a.mat.map?.dispose(); a.mat.map = null; a.mat.opacity = 0; a.mesh.visible = false; a.state = 'none'; });
+  }
+
+  private guideInfo(fwd: THREE.Vector3): Hud['guide'] {
+    if (!this.guide) return null; const d = this.dirOf(this.guide); if (!d) return null;
+    const p = this.toScreen(d, { x: 0, y: 0, front: true }), sep = Math.acos(clamp(d.dot(fwd), -1, 1)) / DEG;
+    const tAlt = Math.asin(clamp(d.y, -1, 1)) / DEG, tAz = (Math.atan2(d.x, -d.z) / DEG + 360) % 360;
+    // Direction on screen toward the target, measured in the camera's own frame so it stays right when the phone is tilted.
+    const c = d.clone().applyQuaternion(this.cam.quaternion.clone().invert()), angle = Math.atan2(-c.y, c.x);
+    const onScreen = p.front && p.x > 0 && p.x < this.w && p.y > 0 && p.y < this.h;
+    return { sep, dAz: ((tAz - this.az + 540) % 360) - 180, dAlt: tAlt - this.alt, onScreen, x: p.x, y: p.y, angle, alt: tAlt };
+  }
+
+  // ---------------------------------------------------------------- 2D overlay: names and markers
+  private drawOverlay(fwd: THREE.Vector3, zoom: number) {
+    const g = this.ctx, W = this.w, H = this.h, p = { x: 0, y: 0, front: true }, w3 = new THREE.Vector3();
+    g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); g.clearRect(0, 0, W, H);
+    this.conRects.length = 0;
+    const cosLim = Math.cos(Math.min(89, this.fov * 0.5 * Math.hypot(1, W / H) + 6) * DEG);
+    const taken: number[][] = [];
+    const free = (x: number, y: number, bw: number, bh: number) => { for (const r of taken) if (x < r[0] + r[2] && x + bw > r[0] && y < r[1] + r[3] && y + bh > r[1]) return false; taken.push([x, y, bw, bh]); return true; };
+    const vis = (v: THREE.Vector3) => { w3.copy(v).applyMatrix4(this.skyM); if (w3.dot(fwd) < cosLim) return false; if (this.layers.ground && !this.ar && w3.y < -0.02) return false; this.toScreen(w3, p); return p.front && p.x > -40 && p.x < W + 40 && p.y > -20 && p.y < H + 20; };
+    const text = (s: string, x: number, y: number, font: string, color: string, align: CanvasTextAlign = 'left', shadow = true) => {
+      g.font = font; g.textAlign = align; g.textBaseline = 'middle';
+      if (shadow) { g.shadowColor = 'rgba(4,6,15,0.9)'; g.shadowBlur = 4; } g.fillStyle = color; g.fillText(s, x, y); g.shadowBlur = 0;
+    };
+    const ls = (v: string) => { try { (g as unknown as { letterSpacing: string }).letterSpacing = v; } catch { /* older browsers: no tracking */ } };
+
+    // compass points along the horizon
+    if (this.layers.ground || this.ar) {
+      for (let i = 0; i < 8; i++) {
+        const az = i * 45 * DEG; w3.set(Math.sin(az), 0, -Math.cos(az)); if (w3.dot(fwd) < cosLim) continue; this.toScreen(w3, p); if (!p.front) continue;
+        const main = i % 2 === 0;
+        text(this.cardinals[i], p.x, p.y - (main ? 16 : 13), `${main ? 600 : 500} ${main ? 15 : 11}px ${this.fontBody}`, main ? GOLD : 'rgba(169,180,214,0.85)', 'center');
+        g.strokeStyle = main ? GOLD : 'rgba(169,180,214,0.6)'; g.lineWidth = 1; g.beginPath(); g.moveTo(p.x, p.y - 5); g.lineTo(p.x, p.y + 1); g.stroke();
+      }
+    }
+    if (this.layers.labels) {
+      // Sun, Moon, planets first: they always get a label.
+      if (this.layers.planets) for (const b of this.bodies) {
+        if (!vis(v3(equToVec(b.ra, b.dec)))) continue;
+        const name = nameOf(getObj(this.cat, b.id, this.bodies), this.lang), off = b.id === 'sun' ? 22 : b.id === 'moon' ? 20 : 11;
+        g.font = `600 13px ${this.fontBody}`; const tw = g.measureText(name).width; free(p.x + off, p.y - 9, tw, 18);
+        text(name, p.x + off, p.y, `600 13px ${this.fontBody}`, b.id === 'moon' || b.id === 'sun' ? TEXT : GOLD_SOFT);
+      }
+      // constellation names
+      if (this.fov > 22) for (const c of this.conLabels) {
+        const isFocus = c.id.slice(4) === this.focus; if (!isFocus && (c.mag > 2 && zoom < 0.9)) continue; if (!vis(c.v)) continue;
+        const size = isFocus ? 17 : 12, font = `400 ${size}px ${this.fontDisplay}`; g.font = font; ls(this.rtl ? '0px' : isFocus ? '5px' : '3px');
+        const s = this.rtl ? c.text : c.text.toUpperCase(), tw = g.measureText(s).width, y = p.y + (isFocus ? 0 : 0);
+        if (free(p.x - tw / 2 - 4, y - size / 2 - 3, tw + 8, size + 6)) { text(s, p.x, y, font, isFocus ? GOLD_SOFT : 'rgba(147,164,212,0.8)', 'center'); this.conRects.push({ id: c.id, x: p.x - tw / 2 - 6, y: y - size / 2 - 8, w: tw + 12, h: size + 16 }); }
+        ls('0px');
+      }
+      // star names, brightest first, more as you zoom in
+      const magLim = clamp(1.6 + Math.log2(Math.max(zoom, 0.5)) * 1.5 + (W > 700 ? 0.6 : 0), 0.8, 6.5);
+      for (const s of this.starLabels) {
+        if (s.mag > magLim && s.id !== this.selected) break; if (!vis(s.v)) continue;
+        const bright = s.mag < 1.2, font = `${bright ? 600 : 500} ${bright ? 12.5 : 11.5}px ${this.fontBody}`; g.font = font; const tw = g.measureText(s.text).width;
+        if (free(p.x + 8, p.y - 8, tw + 4, 16)) text(s.text, p.x + 9, p.y, font, bright ? TEXT : 'rgba(205,214,240,0.86)');
+      }
+      // deep-sky objects: a small marker and, when zoomed or bright, the name
+      if (this.layers.dsos) for (const o of this.dsoLabels) {
+        if (o.mag > 4.6 + Math.log2(Math.max(zoom, 0.6)) * 2.2 && o.id !== this.selected) break; if (!vis(o.v)) continue;
+        g.strokeStyle = 'rgba(156,203,255,0.75)'; g.lineWidth = 1; g.beginPath(); g.ellipse(p.x, p.y, 5, 3.4, -0.5, 0, 7); g.stroke();
+        g.font = `500 11px ${this.fontBody}`; const tw = g.measureText(o.text).width;
+        if (free(p.x + 9, p.y - 8, tw + 4, 16)) text(o.text, p.x + 10, p.y, `500 11px ${this.fontBody}`, 'rgba(156,203,255,0.9)');
+      }
+      // satellites: only the named headline ones get text
+      if (this.layers.satellites) for (const s of this.sats) {
+        if (!s.sunlit || !s.name) continue; w3.set(s.dir[0], s.dir[1], s.dir[2]); if (w3.y < 0 || w3.dot(fwd) < cosLim) continue; this.toScreen(w3, p); if (!p.front) continue;
+        g.strokeStyle = 'rgba(156,203,255,0.6)'; g.beginPath(); g.arc(p.x, p.y, 9, 0, 7); g.stroke();
+        text(s.name, p.x + 14, p.y, `500 11px ${this.fontBody}`, '#CFE5FF');
+      }
+    }
+    // selection ring and guide target
+    for (const [id, color] of [[this.selected, GOLD], [this.guide, ICE]] as const) {
+      if (!id) continue; const d = this.dirOf(id); if (!d) continue; this.toScreen(d, p); if (!p.front) continue;
+      const r = id === 'sun' || id === 'moon' ? 26 : 17;
+      g.strokeStyle = color; g.lineWidth = 1.5; g.beginPath(); g.arc(p.x, p.y, r, 0, 7); g.stroke();
+      g.beginPath(); for (const a of [0, 1, 2, 3]) { const c = Math.cos(a * Math.PI / 2), s = Math.sin(a * Math.PI / 2); g.moveTo(p.x + c * (r + 4), p.y + s * (r + 4)); g.lineTo(p.x + c * (r + 11), p.y + s * (r + 11)); } g.stroke();
+    }
+    // centre ring when the phone is the pointer
+    if (this.mode === 'sensor' || this.guide) { g.strokeStyle = 'rgba(238,242,255,0.3)'; g.lineWidth = 1; g.beginPath(); g.arc(W / 2, H / 2, 28, 0, 7); g.stroke(); }
+  }
+
+  // ---------------------------------------------------------------- picking
+  /** Object under a tap (CSS pixels), preferring brighter things, or null. */
+  pick(x: number, y: number): ObjId | null {
+    const p = { x: 0, y: 0, front: true }, w3 = new THREE.Vector3(), fwd = this.forward(); let best: ObjId | null = null, bs = 30;
+    const consider = (id: ObjId, world: THREE.Vector3, bonus: number, reach = 30) => { if (world.dot(fwd) < 0.1) return; this.toScreen(world, p); if (!p.front) return; const d = Math.hypot(p.x - x, p.y - y); if (d > reach) return; const s = d - bonus; if (s < bs) { bs = s; best = id; } };
+    if (this.layers.planets) for (const b of this.bodies) consider(b.id, v3(equToVec(b.ra, b.dec)).applyMatrix4(this.skyM), 16, b.id === 'sun' || b.id === 'moon' ? 40 : 32);
+    if (this.layers.satellites) for (const s of this.sats) if (s.sunlit && s.dir[1] > 0) consider(s.id, v3(s.dir), s.name ? 10 : 2);
+    const c = this.cat, lim = this.starMat.uniforms.uLimMag.value as number, e = this.skyM.elements, hideLow = this.layers.ground && !this.ar;
+    for (let i = 0; i < c.count; i++) {
+      if (c.mag[i] > lim) break; const q = equToVec(c.ra[i], c.dec[i]);
+      w3.set(e[0] * q[0] + e[4] * q[1] + e[8] * q[2], e[1] * q[0] + e[5] * q[1] + e[9] * q[2], e[2] * q[0] + e[6] * q[1] + e[10] * q[2]);
+      if (hideLow && w3.y < -0.02) continue; consider('star:' + c.hip[i], w3, (6.5 - c.mag[i]) * 2.2);
+    }
+    if (this.layers.dsos) for (const o of this.dsoLabels) { w3.copy(o.v).applyMatrix4(this.skyM); consider(o.id, w3, 4, 22); }
+    if (!best) for (const r of this.conRects) if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) return r.id;
+    return best;
+  }
+
+  dispose() { this.gl.dispose(); }
+}

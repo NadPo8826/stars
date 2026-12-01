@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Find</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+a{color:#A9B4D6;text-decoration:none}a:hover{color:#EEF2FF}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #060918; color: #EEF2FF; font-family: Inter, system-ui, sans-serif">
+<img src="/_blob/8f14016396ccb690fa0584442b942d86" alt="" style="position: absolute; left: 0; top: 0; width: 390px; height: 844px; object-fit: cover; opacity: 0.55">
+<div style="position: absolute; left: 0; top: 0; width: 390px; height: 844px; background: linear-gradient(rgba(6,9,24,0.5), rgba(6,9,24,0.86) 40%, #060918)"></div>
+
+<div style="position: absolute; left: 16px; right: 16px; top: 22px; display: flex; flex-direction: column; gap: 16px">
+<h1 style="margin: 0 6px; font-family: Marcellus, Georgia, serif; font-weight: 400; font-size: 32px">Find in the sky</h1>
+
+<div style="height: 50px; border-radius: 25px; padding: 0 16px; display: flex; align-items: center; gap: 10px; background: rgba(10,16,38,0.7); backdrop-filter: blur(16px); border: 1px solid rgba(170,195,255,0.22)">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A9B4D6" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.500"></circle><path d="M16 16l4.500 4.500"></path></svg>
+<label for="q" style="position: absolute; left: -999px">Search the sky</label>
+<input id="q" type="search" placeholder="Star, constellation, planet, satellite" style="flex-grow: 1; min-width: 0; height: 44px; background: transparent; border: none; outline: none; color: #EEF2FF; font: 400 15px Inter, system-ui, sans-serif">
+</div>
+
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<button style="height: 44px; padding: 0 16px; border-radius: 22px; border: none; background: #F2C879; color: #1A1305; font: 600 13px Inter, system-ui, sans-serif">Up now</button>
+<button style="height: 44px; padding: 0 16px; border-radius: 22px; background: rgba(170,195,255,0.08); border: 1px solid rgba(170,195,255,0.18); color: #EEF2FF; font: 500 13px Inter, system-ui, sans-serif">Constellations</button>
+<button style="height: 44px; padding: 0 16px; border-radius: 22px; background: rgba(170,195,255,0.08); border: 1px solid rgba(170,195,255,0.18); color: #EEF2FF; font: 500 13px Inter, system-ui, sans-serif">Planets</button>
+<button style="height: 44px; padding: 0 16px; border-radius: 22px; background: rgba(170,195,255,0.08); border: 1px solid rgba(170,195,255,0.18); color: #EEF2FF; font: 500 13px Inter, system-ui, sans-serif">Stars</button>
+<button style="height: 44px; padding: 0 16px; border-radius: 22px; background: rgba(170,195,255,0.08); border: 1px solid rgba(170,195,255,0.18); color: #EEF2FF; font: 500 13px Inter, system-ui, sans-serif">Satellites</button>
+</div>
+
+<div style="margin: 4px 6px 0; font-size: 11px; font-weight: 600; letter-spacing: 0.16em; color: #8B98C2">BRIGHTEST ABOVE YOU NOW</div>
+
+<div style="display: flex; flex-direction: column; border-radius: 22px; background: rgba(10,16,38,0.62); backdrop-filter: blur(16px); border: 1px solid rgba(170,195,255,0.14)">
+<a href="Guide.dc.html" style="min-height: 66px; padding: 0 14px; display: flex; align-items: center; gap: 12px; color: #EEF2FF; border-bottom: 1px solid rgba(170,195,255,0.1)">
+<svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="17" fill="rgba(156,203,255,0.1)"></circle><path d="M8 18h20M13 13h10v10H13zM6 15v6M30 15v6" fill="none" stroke="#9CCBFF" stroke-width="1.600" stroke-linecap="round"></path></svg>
+<div style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px"><div style="font-size: 15px; font-weight: 600">Space Station</div><div style="font-size: 12px; color: #9CCBFF">Passing now · visible 4 min</div></div>
+<div style="font-size: 12px; color: #A9B4D6; text-align: right; font-variant-numeric: tabular-nums">NW<br>41° up</div>
+</a>
+<a href="Guide.dc.html" style="min-height: 66px; padding: 0 14px; display: flex; align-items: center; gap: 12px; color: #EEF2FF; border-bottom: 1px solid rgba(170,195,255,0.1)">
+<svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="12" fill="#E0C29A"></circle><path d="M7 14h22M6.500 19h23M8 23h20" stroke="#B58A62" stroke-width="1.600"></path></svg>
+<div style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px"><div style="font-size: 15px; font-weight: 600">Jupiter</div><div style="font-size: 12px; color: #A9B4D6">Planet in Leo · magnitude −2.4</div></div>
+<div style="font-size: 12px; color: #A9B4D6; text-align: right; font-variant-numeric: tabular-nums">E<br>24° up</div>
+</a>
+<a href="Star.dc.html" style="min-height: 66px; padding: 0 14px; display: flex; align-items: center; gap: 12px; color: #EEF2FF; border-bottom: 1px solid rgba(170,195,255,0.1)">
+<svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="13" fill="#CFE0FF" fill-opacity="0.2"></circle><circle cx="18" cy="18" r="6" fill="#DCE8FF"></circle><path d="M18 2v32M2 18h32" stroke="#DCE8FF" stroke-opacity="0.5" stroke-width="0.800"></path></svg>
+<div style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px"><div style="font-size: 15px; font-weight: 600">Sirius</div><div style="font-size: 12px; color: #A9B4D6">Brightest star · Canis Major</div></div>
+<div style="font-size: 12px; color: #A9B4D6; text-align: right; font-variant-numeric: tabular-nums">S<br>39° up</div>
+</a>
+<a href="Main.dc.html" style="min-height: 66px; padding: 0 14px; display: flex; align-items: center; gap: 12px; color: #EEF2FF; border-bottom: 1px solid rgba(170,195,255,0.1)">
+<svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="17" fill="rgba(242,200,121,0.1)"></circle><path d="M11 8l14 2-3 9 4 10M11 8l3 11-3 9M14 19l4-1 4 1" fill="none" stroke="#F2C879" stroke-width="1.200" stroke-linejoin="round"></path><circle cx="11" cy="8" r="1.800" fill="#F6D696"></circle><circle cx="25" cy="10" r="1.500" fill="#F6D696"></circle><circle cx="26" cy="29" r="1.800" fill="#F6D696"></circle><circle cx="11" cy="28" r="1.500" fill="#F6D696"></circle></svg>
+<div style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px"><div style="font-size: 15px; font-weight: 600">Orion</div><div style="font-size: 12px; color: #A9B4D6">Constellation · The Hunter</div></div>
+<div style="font-size: 12px; color: #A9B4D6; text-align: right; font-variant-numeric: tabular-nums">S<br>56° up</div>
+</a>
+<a href="Guide.dc.html" style="min-height: 66px; padding: 0 14px; display: flex; align-items: center; gap: 12px; color: #EEF2FF; border-bottom: 1px solid rgba(170,195,255,0.1)">
+<svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="12" fill="#D9DDE8"></circle><path d="M18 6a12 12 0 0 0 0 24z" fill="#1B2140"></path></svg>
+<div style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px"><div style="font-size: 15px; font-weight: 600">Moon</div><div style="font-size: 12px; color: #A9B4D6">Last quarter · 48% lit</div></div>
+<div style="font-size: 12px; color: #A9B4D6; text-align: right; font-variant-numeric: tabular-nums">E<br>9° up</div>
+</a>
+<a href="Guide.dc.html" style="min-height: 66px; padding: 0 14px; display: flex; align-items: center; gap: 12px; color: #EEF2FF">
+<svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="17" fill="rgba(156,203,255,0.1)"></circle><circle cx="13" cy="15" r="2" fill="#CFE0FF"></circle><circle cx="19" cy="12" r="1.600" fill="#CFE0FF"></circle><circle cx="22" cy="17" r="2" fill="#CFE0FF"></circle><circle cx="17" cy="20" r="1.500" fill="#CFE0FF"></circle><circle cx="24" cy="23" r="1.600" fill="#CFE0FF"></circle><circle cx="12" cy="22" r="1.200" fill="#CFE0FF"></circle></svg>
+<div style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px"><div style="font-size: 15px; font-weight: 600">Pleiades</div><div style="font-size: 12px; color: #A9B4D6">Star cluster · Seven Sisters</div></div>
+<div style="font-size: 12px; color: #A9B4D6; text-align: right; font-variant-numeric: tabular-nums">W<br>58° up</div>
+</a>
+</div>
+</div>
+
+<nav style="position: absolute; left: 16px; right: 16px; bottom: 22px; height: 68px; border-radius: 26px; display: flex; align-items: center; justify-content: space-around; background: rgba(10,16,38,0.72); backdrop-filter: blur(16px); border: 1px solid rgba(170,195,255,0.16)">
+<a href="Main.dc.html" style="width: 64px; height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; font-size: 11px; font-weight: 500">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.800 5.200L19 10l-5.200 1.800L12 17l-1.800-5.200L5 10l5.200-1.800z"></path><path d="M19 16v4M17 18h4"></path></svg>Sky</a>
+<a href="Find.dc.html" style="width: 64px; height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; font-size: 11px; font-weight: 600; color: #F2C879">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.500"></circle><path d="M16 16l4.500 4.500"></path></svg>Find</a>
+<a href="AR.dc.html" aria-label="Open the AR camera view" style="width: 58px; height: 58px; border-radius: 29px; background: #F2C879; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 28px rgba(242,200,121,0.45)">
+<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1A1305" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M15.500 8.500l-2 5-5 2 2-5z"></path></svg>
+</a>
+<a href="Tonight.dc.html" style="width: 64px; height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; font-size: 11px; font-weight: 500">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"></path></svg>Tonight</a>
+<a href="Learn.dc.html" style="width: 64px; height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; font-size: 11px; font-weight: 500">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.500C10 5 7 4.500 4 5v13c3-0.500 6 0 8 1.500 2-1.500 5-2 8-1.500V5c-3-0.500-6 0-8 1.500z"></path><path d="M12 6.500v13"></path></svg>Learn</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

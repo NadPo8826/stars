@@ -1,0 +1,47 @@
+/** Object ids used everywhere (catalogue, content packs, lessons, deep links):
+ *  'sun' | 'moon' | 'planet:saturn' | 'star:<HIP>' | 'con:<IAU abbr>' | 'dso:M31' | 'sat:<NORAD id>' */
+export type ObjId = string;
+export type Kind = 'star' | 'planet' | 'sun' | 'moon' | 'constellation' | 'dso' | 'satellite';
+
+export interface SkyObj {
+  id: ObjId;
+  kind: Kind;
+  /** J2000 right ascension / declination in degrees (updated live for solar-system bodies). */
+  ra: number;
+  dec: number;
+  mag: number;
+  /** Names keyed by language code. 'en' is always present; 'la' for constellations. */
+  names: Record<string, string>;
+  /** Constellation abbreviation the object belongs to, when known. */
+  con?: string;
+  /** Stars: B−V colour index, Bayer letter, Flamsteed number. */
+  bv?: number;
+  bayer?: string;
+  flam?: string;
+  /** Deep-sky: catalogue type and angular size (arc-minutes, as given by the catalogue). */
+  dsoKind?: 'galaxy' | 'openCluster' | 'globular' | 'nebula' | 'planetaryNebula' | 'supernovaRemnant';
+  dim?: string;
+  ngc?: string;
+}
+
+export interface Constellation {
+  id: string;
+  n: Record<string, string>;
+  common?: Record<string, string>;
+  rank: number;
+  c: [number, number];
+  /** Each line is a flat [ra, dec, ra, dec, …] polyline in degrees. */
+  lines: number[][];
+  art: { f: string; w: number; h: number; a: [number, number, number, number][] } | null;
+}
+
+export interface GeoLocation { lat: number; lon: number; name: string; source: 'gps' | 'manual' | 'default'; }
+
+export interface Layers {
+  lines: boolean; art: boolean; labels: boolean; ground: boolean; milkyway: boolean;
+  planets: boolean; dsos: boolean; satellites: boolean;
+}
+
+export const kindOf = (id: ObjId): Kind =>
+  id === 'sun' ? 'sun' : id === 'moon' ? 'moon' : id.startsWith('planet:') ? 'planet' : id.startsWith('star:') ? 'star'
+    : id.startsWith('con:') ? 'constellation' : id.startsWith('dso:') ? 'dso' : 'satellite';
