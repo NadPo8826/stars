@@ -28,6 +28,8 @@ export interface AppState {
   stack: Screen[];
   bodies: BodyState[];
   toast: string | null;
+  /** Bought star whose "you found it" celebration is playing now. */
+  celebrate: string | null;
   /** Objects the user marked with a heart, newest first, and the last few object pages opened. */
   favs: ObjId[];
   /** Bought or received star names. Kept in their own storage entry because they can hold a photo. */
@@ -58,7 +60,7 @@ export const useApp = create<AppState>(() => ({
   mode: 'touch', sensor: 'unknown', ar: false, arMix: 0.6,
   night: !!prefs.night,
   layers: { ...DEFAULT_LAYERS, ...(prefs.layers || {}) },
-  selected: null, guide: null, timePanel: false, stack: [], bodies: [], toast: null, satVersion: 0,
+  selected: null, guide: null, timePanel: false, stack: [], bodies: [], toast: null, celebrate: null, satVersion: 0,
   favs: prefs.favs || [], recent: prefs.recent || [], gifts: loadGifts(),
 }));
 useApp.subscribe(savePrefs);
@@ -84,6 +86,12 @@ export const toggleFav = (id: ObjId) => set(s => ({ favs: s.favs.includes(id) ? 
 export const addGift = (g: StarGift) => set(s => ({ gifts: [g, ...s.gifts.filter(x => x.gid !== g.gid)] }));
 export const updateGift = (gid: string, patch: Partial<StarGift>) => set(s => ({ gifts: s.gifts.map(g => g.gid === gid ? { ...g, ...patch } : g) }));
 export const removeGift = (gid: string) => set(s => ({ gifts: s.gifts.filter(g => g.gid !== gid) }));
+/** Plays the one-time celebration for a bought star the first time its owner reaches it. */
+export function celebrateArrival(id: ObjId) {
+  const g = get().gifts.find(x => x.obj === id && !x.celebrated); if (!g) return;
+  set(s => ({ celebrate: g.gid, gifts: s.gifts.map(x => x.gid === g.gid ? { ...x, celebrated: true } : x) }));
+  window.setTimeout(() => set({ celebrate: null }), 4200);
+}
 export const addRecent = (id: ObjId) => set(s => s.recent[0] === id ? s : { recent: [id, ...s.recent.filter(x => x !== id)].slice(0, 12) });
 
 // ---- misc actions ---------------------------------------------------------

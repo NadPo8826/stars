@@ -174,4 +174,6 @@ export const he: Strings = {
   'buy.short': 'קנייה', 'gift.view': 'הכוכב שלי', 'gift.edit': 'עריכת השם או ההקדשה', 'gift.remove': 'הסרה מהשמיים שלי', 'gift.saveChanges': 'שמירת השינויים',
   'gift.removeAsk': 'להסיר את השם הזה מהאפליקציה? אי אפשר לבטל את הפעולה.',
   'gift.linkNote': 'קישורים ששיתפתם בעבר ישמרו על השם הישן. שתפו את הקישור מחדש אחרי שינוי.',
+  'cert.title': 'תעודת כוכב', 'cert.titleCon': 'תעודת קבוצת כוכבים', 'cert.titlePlanet': 'תעודת כוכב לכת',
+  'cert.date': 'תאריך', 'cert.no': 'מספר תעודה', 'cert.coords': 'עלייה ישרה {ra} · נטייה {dec}', 'gift.found': 'מצאתם את {name}!',
 };

@@ -4,7 +4,7 @@ import { create } from 'zustand';
 import type { SkyRenderer, Hud } from '../sky/SkyRenderer';
 import { designationOf, getObj, nameOf } from '../core/catalog';
 import { altAzOf, bvToClass, bvToRgb, riseTransitSet, type RiseSet, type Vec3 } from '../core/astro';
-import { goSky, select, simNow, startGuide, toast, useApp } from '../core/store';
+import { celebrateArrival, goSky, select, simNow, startGuide, toast, useApp } from '../core/store';
 import { compassName, compassShort, fmtNum, fmtTime, isRtl, t } from '../core/i18n';
 import type { StringKey } from '../core/i18n/en';
 import type { ObjId, SkyObj } from '../core/types';
@@ -96,7 +96,7 @@ export function showInSky(id: ObjId) {
   const info = objInfo(id), hint = info ? hiddenHint(info) : null;
   if (info && hint) { toast(`${info.name}: ${hint}`); return; }
   if (s.mode === 'sensor') withFeature('guide', () => startGuide(id));
-  else { select(id); goSky(); useApp.setState({ timePanel: false }); window.setTimeout(() => skyRef.current?.flyTo(id), 60); }
+  else { select(id); goSky(); useApp.setState({ timePanel: false }); window.setTimeout(() => skyRef.current?.flyTo(id), 60); window.setTimeout(() => celebrateArrival(id), 1150); }
 }
 
 /** CSS variables for a star "portrait" tinted by its colour index. */

@@ -1,12 +1,12 @@
 // "Buy a star": the purchase form and the certificate screen.
 import { useEffect, useState } from 'react';
-import { certificateBlob, giftLink, NAMING, shrinkPhoto, tierOf } from '../core/naming';
+import { certificateBlob, giftLink, NAMING, shrinkPhoto, tierOf, type CertText } from '../core/naming';
 import { purchases } from '../core/entitlements';
 import { addGift, pop, removeGift, replaceTop, toast, updateGift, useApp } from '../core/store';
 import { currentLang, isRtl, langDef, t, useT } from '../core/i18n';
 import type { StringKey } from '../core/i18n/en';
 import type { ObjId, StarGift } from '../core/types';
-import { BackButton, objInfo, orbStyle, showInSky } from './common';
+import { BackButton, objInfo, orbStyle, showInSky, type ObjInfo } from './common';
 import { Icon } from './icons';
 import { Logo } from './Splash';
 
@@ -55,22 +55,39 @@ export function BuyStarScreen({ id }: { id: ObjId }) {
   );
 }
 
+/** Certificate screen for a bought or received star. The outer component only resolves the gift, so the inner one
+ *  can use hooks unconditionally (the gift disappears from the store when the user removes it). */
 export function GiftScreen({ gid }: { gid: string }) {
-  const tt = useT(), g = useApp(s => s.gifts.find(x => x.gid === gid)), info = g ? objInfo(g.obj) : null;
-  const [editing, setEditing] = useState(false), [asking, setAsking] = useState(false);
-  const [name, setName] = useState(g?.name ?? ''), [from, setFrom] = useState(g?.from ?? ''), [message, setMessage] = useState(g?.message ?? '');
+  const g = useApp(s => s.gifts.find(x => x.gid === gid)), info = g ? objInfo(g.obj) : null;
+  useApp(s => s.lang);
   if (!g || !info) return <div className="screen solid"><div className="screen-in"><div className="head"><BackButton onClick={pop} /></div></div></div>;
+  return <GiftView g={g} info={info} />;
+}
+function GiftView({ g, info }: { g: StarGift; info: ObjInfo }) {
+  const tt = useT();
+  const [editing, setEditing] = useState(false), [asking, setAsking] = useState(false);
+  const [name, setName] = useState(g.name), [from, setFrom] = useState(g.from), [message, setMessage] = useState(g.message);
+  const [picture, setPicture] = useState('');
   const kind = info.obj.kind, isCon = kind === 'constellation', certKey: StringKey = isCon ? 'gift.certCon' : kind === 'planet' ? 'gift.certPlanet' : 'gift.cert';
   // kindLine here is "real name · kind · designation · constellation"; the certificate quotes the real name and catalogue details.
   const real = tt('gift.realName', { name: [info.realName, ...(kind === 'star' ? info.kindLine.split(' · ').slice(2) : [])].join(' · ') });
+  const hm = (deg: number) => { const h = deg / 15, H = Math.floor(h), M = Math.round((h - H) * 60); return `${M === 60 ? H + 1 : H}h ${String(M === 60 ? 0 : M).padStart(2, '0')}m`; };
+  const dm = (deg: number) => { const a = Math.abs(deg), D = Math.floor(a), M = Math.round((a - D) * 60); return `${deg < 0 ? '\u2212' : '+'}${M === 60 ? D + 1 : D}\u00b0 ${String(M === 60 ? 0 : M).padStart(2, '0')}\u2032`; };
+  const d = langDef(currentLang());
+  const certText: CertText = {
+    title: tt(isCon ? 'cert.titleCon' : kind === 'planet' ? 'cert.titlePlanet' : 'cert.title'), heading: tt(certKey), real,
+    coords: kind === 'star' ? tt('cert.coords', { ra: hm(info.obj.ra), dec: dm(info.obj.dec) }) : '',
+    from: g.from ? tt('gift.from', { name: g.from }) : '', note: tt('gift.note'), dateLabel: tt('cert.date'), date: fmtDay(g.at), noLabel: tt('cert.no'), display: d.display, body: d.body, rtl: isRtl(),
+  };
+  const certKeyStr = JSON.stringify([g, certText]);
+  useEffect(() => { let live = true, url = ''; void document.fonts.ready.then(() => certificateBlob(g, certText)).then(b => { if (live) { url = URL.createObjectURL(b); setPicture(url); } }); return () => { live = false; if (url) URL.revokeObjectURL(url); }; }, [certKeyStr]);
   const share = async () => {
     const url = giftLink(g), text = tt('gift.shareText', { name: g.name });
     try { if (navigator.share) { await navigator.share({ text, url }); return; } } catch { return; }
     try { await navigator.clipboard.writeText(url); toast(tt('gift.copied')); } catch { toast(url, 8000); }
   };
   const save = async () => {
-    const d = langDef(currentLang());
-    const blob = await certificateBlob(g, { heading: tt(certKey), real, from: g.from ? tt('gift.from', { name: g.from }) : '', note: tt('gift.note'), date: fmtDay(g.at), display: d.display, body: d.body, rtl: isRtl() });
+    const blob = await certificateBlob(g, certText);
     const file = new File([blob], 'starloom-star.png', { type: 'image/png' });
     try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); return; } } catch { return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
@@ -79,16 +96,7 @@ export function GiftScreen({ gid }: { gid: string }) {
     <div className="screen solid">
       <div className="screen-in">
         <div className="head"><BackButton onClick={pop} /></div>
-        <div className="cert">
-          <Logo size={96} />
-          <div className="muted" style={{ fontSize: 14 }}>{tt(certKey)}</div>
-          <h2>{g.name}</h2>
-          <div className="muted" style={{ fontSize: 13 }}><bdi>{real}</bdi></div>
-          {g.photo && <img className="photo" src={g.photo} alt="" />}
-          {g.message && <p style={{ fontSize: 16, lineHeight: 1.5 }}>{g.message}</p>}
-          {g.from && <div className="gold" style={{ fontWeight: 600 }}>{tt('gift.from', { name: g.from })}</div>}
-          <div className="muted num" style={{ fontSize: 12 }}>{fmtDay(g.at)}</div>
-        </div>
+        {picture ? <img className="certpic" src={picture} alt={`${certText.title}: ${g.name}`} /> : <div className="cert"><Logo size={96} /><h2>{g.name}</h2></div>}
         <button className="primary" style={{ flex: 'none' }} onClick={() => showInSky(g.obj)}><Icon name="go" size={18} />{tt('obj.show')}</button>
         <div className="actions">
           <button className="secondary" style={{ flex: 1 }} onClick={() => void share()}><Icon name="arrow" size={18} flip={isRtl()} />{tt('gift.share')}</button>

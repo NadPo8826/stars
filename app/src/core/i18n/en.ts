@@ -173,6 +173,8 @@ export const en = {
   'buy.short': 'Buy', 'gift.view': 'My star', 'gift.edit': 'Edit the name or message', 'gift.remove': 'Remove from my sky', 'gift.saveChanges': 'Save changes',
   'gift.removeAsk': 'Remove this name from your app? This cannot be undone.',
   'gift.linkNote': 'Links you already shared keep the old name. Share the link again after a change.',
+  'cert.title': 'Star certificate', 'cert.titleCon': 'Constellation certificate', 'cert.titlePlanet': 'Planet certificate',
+  'cert.date': 'Date', 'cert.no': 'Certificate no.', 'cert.coords': 'Right ascension {ra} · Declination {dec}', 'gift.found': 'You found {name}!',
 } as const;
 
 export type StringKey = keyof typeof en;

@@ -10,6 +10,7 @@ import { GalleryScreen, LearnScreen, LessonPage } from './ui/LearnScreens';
 import { LocationScreen, SettingsScreen } from './ui/SettingsScreens';
 import { ARLayer, GuideOverlay, Paywall, TimePanel, Toast } from './ui/Overlays';
 import { Splash } from './ui/Splash';
+import { ArrivalWatcher, Celebration } from './ui/Celebration';
 import { SavedScreen } from './ui/SavedScreen';
 import { BuyStarScreen, GiftScreen } from './ui/NamingScreens';
 
@@ -48,6 +49,8 @@ export function App() {
       {onSky && <GuideOverlay />}
       {onSky && <TimePanel />}
       {top && screenFor(top)}
+      <ArrivalWatcher />
+      <Celebration />
       <Toast />
       <Paywall />
       {!started && <Splash ready onDone={() => setStarted(true)} />}

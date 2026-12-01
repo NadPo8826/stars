@@ -312,3 +312,10 @@ ol.steps { margin-block: 0; padding: 0; list-style: none; }
 .chip.buy { border-color: rgba(242, 200, 121, 0.5); color: var(--gold-soft); min-height: 44px; }
 .link { min-height: 44px; padding: 0 10px; color: var(--muted); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
 .secondary.danger { border-color: rgba(255, 130, 120, 0.6); color: #FFB3AB; }
+
+.certpic { width: 100%; border-radius: 18px; display: block; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5); }
+/* One-time celebration when a bought star is reached */
+.celebrate { position: absolute; inset: 0; z-index: 97; pointer-events: none; overflow: hidden; }
+.celebrate canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.celebrate .msg { position: absolute; inset-inline: 0; top: 30%; text-align: center; font: 400 34px/1.2 var(--font-display); color: var(--gold-soft); text-shadow: 0 2px 18px rgba(6, 9, 24, 0.9); animation: pop 4.2s ease-out forwards; padding: 0 24px; }
+@keyframes pop { 0% { opacity: 0; transform: scale(0.8); } 12% { opacity: 1; transform: scale(1.06); } 20% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; } }
