@@ -170,6 +170,9 @@ export const en = {
   'gift.shareText': 'A star in Starloom carries the name {name}. Open to see it in the sky.',
   'gift.note': 'A name in Starloom only, not an official name.', 'gift.mine': 'My stars', 'gift.received': 'Received as a gift',
   'buy.only': 'In Starloom only', 'buy.entryPlanet': 'Buy this planet', 'tier.planet': 'Planet', 'gift.certPlanet': 'In Starloom, this planet is now called',
+  'buy.short': 'Buy', 'gift.view': 'My star', 'gift.edit': 'Edit the name or message', 'gift.remove': 'Remove from my sky', 'gift.saveChanges': 'Save changes',
+  'gift.removeAsk': 'Remove this name from your app? This cannot be undone.',
+  'gift.linkNote': 'Links you already shared keep the old name. Share the link again after a change.',
 } as const;
 
 export type StringKey = keyof typeof en;

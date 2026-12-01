@@ -82,6 +82,8 @@ export const goSky = () => set({ stack: [] });
 export const openTab = (name: 'find' | 'tonight' | 'learn' | 'saved') => set({ stack: [{ name }] });
 export const toggleFav = (id: ObjId) => set(s => ({ favs: s.favs.includes(id) ? s.favs.filter(x => x !== id) : [id, ...s.favs] }));
 export const addGift = (g: StarGift) => set(s => ({ gifts: [g, ...s.gifts.filter(x => x.gid !== g.gid)] }));
+export const updateGift = (gid: string, patch: Partial<StarGift>) => set(s => ({ gifts: s.gifts.map(g => g.gid === gid ? { ...g, ...patch } : g) }));
+export const removeGift = (gid: string) => set(s => ({ gifts: s.gifts.filter(g => g.gid !== gid) }));
 export const addRecent = (id: ObjId) => set(s => s.recent[0] === id ? s : { recent: [id, ...s.recent.filter(x => x !== id)].slice(0, 12) });
 
 // ---- misc actions ---------------------------------------------------------

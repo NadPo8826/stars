@@ -171,4 +171,7 @@ export const he: Strings = {
   'gift.shareText': 'כוכב ב־Starloom נושא את השם {name}. פתחו כדי לראות אותו בשמיים.',
   'gift.note': 'שם באפליקציית Starloom בלבד, לא שם רשמי.', 'gift.mine': 'הכוכבים שלי', 'gift.received': 'התקבל במתנה',
   'buy.only': 'ב־Starloom בלבד', 'buy.entryPlanet': 'קנו את כוכב הלכת הזה', 'tier.planet': 'כוכב לכת', 'gift.certPlanet': 'ב־Starloom כוכב הלכת הזה נקרא מעכשיו',
+  'buy.short': 'קנייה', 'gift.view': 'הכוכב שלי', 'gift.edit': 'עריכת השם או ההקדשה', 'gift.remove': 'הסרה מהשמיים שלי', 'gift.saveChanges': 'שמירת השינויים',
+  'gift.removeAsk': 'להסיר את השם הזה מהאפליקציה? אי אפשר לבטל את הפעולה.',
+  'gift.linkNote': 'קישורים ששיתפתם בעבר ישמרו על השם הישן. שתפו את הקישור מחדש אחרי שינוי.',
 };

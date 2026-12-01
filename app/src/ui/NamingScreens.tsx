@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { certificateBlob, giftLink, NAMING, shrinkPhoto, tierOf } from '../core/naming';
 import { purchases } from '../core/entitlements';
-import { addGift, pop, replaceTop, toast, useApp } from '../core/store';
+import { addGift, pop, removeGift, replaceTop, toast, updateGift, useApp } from '../core/store';
 import { currentLang, isRtl, langDef, t, useT } from '../core/i18n';
 import type { StringKey } from '../core/i18n/en';
 import type { ObjId, StarGift } from '../core/types';
@@ -57,6 +57,8 @@ export function BuyStarScreen({ id }: { id: ObjId }) {
 
 export function GiftScreen({ gid }: { gid: string }) {
   const tt = useT(), g = useApp(s => s.gifts.find(x => x.gid === gid)), info = g ? objInfo(g.obj) : null;
+  const [editing, setEditing] = useState(false), [asking, setAsking] = useState(false);
+  const [name, setName] = useState(g?.name ?? ''), [from, setFrom] = useState(g?.from ?? ''), [message, setMessage] = useState(g?.message ?? '');
   if (!g || !info) return <div className="screen solid"><div className="screen-in"><div className="head"><BackButton onClick={pop} /></div></div></div>;
   const kind = info.obj.kind, isCon = kind === 'constellation', certKey: StringKey = isCon ? 'gift.certCon' : kind === 'planet' ? 'gift.certPlanet' : 'gift.cert';
   // kindLine here is "real name · kind · designation · constellation"; the certificate quotes the real name and catalogue details.
@@ -93,6 +95,27 @@ export function GiftScreen({ gid }: { gid: string }) {
           <button className="secondary" style={{ flex: 1 }} onClick={() => void save()}><Icon name="check" size={18} />{tt('gift.save')}</button>
         </div>
         <p className="credit" style={{ textAlign: 'center' }}>{t('gift.note')}</p>
+        {editing && <>
+          <label className="field"><span>{tt('buy.name')}</span><input type="text" maxLength={40} value={name} onChange={e => setName(e.target.value)} /></label>
+          <label className="field"><span>{tt('buy.from')}</span><input type="text" maxLength={40} value={from} onChange={e => setFrom(e.target.value)} /></label>
+          <label className="field"><span>{tt('buy.message')}</span><textarea rows={3} maxLength={140} value={message} onChange={e => setMessage(e.target.value)} /></label>
+          <p className="credit">{tt('gift.linkNote')}</p>
+          <div className="actions">
+            <button className="primary" disabled={!name.trim()} onClick={() => { updateGift(g.gid, { name: name.trim(), from: from.trim(), message: message.trim() }); setEditing(false); }}>{tt('gift.saveChanges')}</button>
+            <button className="secondary" onClick={() => { setName(g.name); setFrom(g.from); setMessage(g.message); setEditing(false); }}>{tt('common.cancel')}</button>
+          </div>
+        </>}
+        {asking && <div className="note" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <span>{tt('gift.removeAsk')}</span>
+          <div className="actions">
+            <button className="secondary danger" style={{ flex: 1 }} onClick={() => { removeGift(g.gid); pop(); }}>{tt('gift.remove')}</button>
+            <button className="secondary" style={{ flex: 1 }} onClick={() => setAsking(false)}>{tt('common.cancel')}</button>
+          </div>
+        </div>}
+        {!editing && !asking && <div className="actions" style={{ justifyContent: 'center' }}>
+          {!g.received && <button className="link" onClick={() => setEditing(true)}>{tt('gift.edit')}</button>}
+          <button className="link" onClick={() => setAsking(true)}>{tt('gift.remove')}</button>
+        </div>}
       </div>
     </div>
   );

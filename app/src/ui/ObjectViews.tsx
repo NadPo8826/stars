@@ -44,6 +44,7 @@ export function FavButton({ id, glass = false }: { id: ObjId; glass?: boolean })
 
 /** Compact card for the selected object, sitting above the dock. */
 export function ObjectSheet() {
+  const mine = useApp(s => s.gifts.find(g => g.obj === s.selected));
   const tt = useT(), id = useApp(s => s.selected), info = useObjInfo(id), rs = useRiseSet(info?.obj ?? null), facts = useStarFacts(id);
   if (!id || !info) return null;
   const { obj } = info, isSat = obj.kind === 'satellite', sat = isSat ? satInfo(id, new Date(simNow()), useApp.getState().location.lat, useApp.getState().location.lon) : null;
@@ -56,7 +57,11 @@ export function ObjectSheet() {
           <div className="eyebrow plain">{info.kindLine}</div>
           <h2>{info.name}</h2>
         </div>
-        <div className="row-gap">{!isSat && <FavButton id={id} />}
+        <div className="row-gap">
+          {canBuy(obj) && (mine
+            ? <button className="chip plain buy" onClick={() => push({ name: 'gift', gid: mine.gid })}><Icon name="sky" size={16} />{tt('gift.view')}</button>
+            : <button className="chip plain buy" onClick={() => push({ name: 'buy', id })}><Icon name="sky" size={16} />{tt('buy.short')}</button>)}
+          {!isSat && <FavButton id={id} />}
           <button className="round" aria-label={tt('common.close')} onClick={() => select(null)} style={{ background: 'var(--tile)' }}><Icon name="close" size={16} /></button></div>
       </div>
       <div className={'tiles' + (dist || sat ? '' : isCon ? ' three' : ' three')}>
@@ -135,6 +140,7 @@ const Paras = ({ text }: { text: string }) => <>{text.split(/\n{2,}/).map((p, i)
 
 /** Full page for one object: where it is now, key facts, and the article. */
 export function ObjectPage({ id }: { id: ObjId }) {
+  const mineP = useApp(s => s.gifts.find(g => g.obj === id));
   const tt = useT(), lang = useApp(s => s.lang), cat = useApp(s => s.catalog)!, info = useObjInfo(id), rs = useRiseSet(info?.obj ?? null), facts = useStarFacts(id);
   const [res, setRes] = useState<ArticleResult | null>(null), [open, setOpen] = useState(false), [tab, setTab] = useState(0);
   useEffect(() => { addRecent(id); }, [id]);
@@ -170,7 +176,8 @@ export function ObjectPage({ id }: { id: ObjId }) {
           {obj.kind === 'moon' && <div className="note">{moonPhaseName(new Date(simNow()))} · {tt('obj.lit', { pct: Math.round((useApp.getState().bodies.find(b => b.id === 'moon')?.phase ?? 0) * 100) })}</div>}
           {rs && !rs.alwaysUp && !rs.neverUp && <div className="times num"><span>{tt('obj.rises')} <b>{fmtTime(rs.rise)}</b></span><span>{tt('obj.highest')} <b>{fmtTime(rs.transit)}</b></span><span>{tt('obj.sets')} <b>{fmtTime(rs.set)}</b></span></div>}
 
-          {canBuy(obj) && <button className="secondary buy" onClick={() => push({ name: 'buy', id })}><Icon name="sky" size={18} />{tt(isCon ? 'buy.entryCon' : obj.kind === 'planet' ? 'buy.entryPlanet' : 'buy.entry')}</button>}
+          {canBuy(obj) && mineP && <button className="secondary buy" onClick={() => push({ name: 'gift', gid: mineP.gid })}><Icon name="sky" size={18} />{tt('gift.view')}</button>}
+          {canBuy(obj) && !mineP && <button className="secondary buy" onClick={() => push({ name: 'buy', id })}><Icon name="sky" size={18} />{tt(isCon ? 'buy.entryCon' : obj.kind === 'planet' ? 'buy.entryPlanet' : 'buy.entry')}</button>}
           {art?.summary && <><h2>{tt('obj.about')}</h2><div className="prose" dir={dirAttr}><Paras text={art.summary} /></div></>}
 
           {tabs && <>
