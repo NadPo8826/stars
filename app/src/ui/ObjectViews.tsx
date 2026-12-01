@@ -82,8 +82,9 @@ export function ObjectSheet() {
       {rs?.alwaysUp && <div className="times"><span>{tt('obj.alwaysUp')}</span></div>}
       {rs?.neverUp && <div className="times"><span>{tt('obj.neverUp')}</span></div>}
       {sat && <div className="times"><span>{sat.sunlit ? tt('sat.visible') : tt('sat.shadow')}</span></div>}
+      {hidden && <div className="times below"><span><Icon name="clock" size={14} /> {tt('obj.belowNow')}{hidden !== tt('obj.belowNow') && <> · {hidden}</>}</span></div>}
       <div className="actions">
-        {hidden ? <button className="primary" disabled><Icon name="clock" size={18} />{hidden}</button> : <button className="primary" onClick={() => showInSky(id)}><Icon name="go" size={18} />{tt('obj.guide')}</button>}
+        <button className="primary" onClick={() => showInSky(id)}><Icon name="go" size={18} />{tt('obj.guide')}</button>
         {!isSat && <button className="secondary" onClick={() => push({ name: 'object', id })}><Icon name="info" size={18} />{tt('obj.details')}</button>}
       </div>
     </section>
@@ -226,7 +227,7 @@ export function ObjectPage({ id }: { id: ObjId }) {
             {tt('art.source')} <a href={art.url} target="_blank" rel="noreferrer">{tt('art.readOn')}</a>
             {art.image && <><br />{tt('art.image', { credit: [art.image.artist, art.image.license].filter(Boolean).join(', ') })} · <a href={art.image.source} target="_blank" rel="noreferrer">Wikimedia Commons</a></>}
           </p>}
-          <div className="bar">{hidden ? <button className="primary" disabled><Icon name="clock" size={18} />{hidden}</button> : <button className="primary" onClick={() => showInSky(id)}><Icon name="go" size={18} />{tt('obj.show')}</button>}</div>
+          <div className="bar"><button className="primary" onClick={() => showInSky(id)}><Icon name="go" size={18} />{tt('obj.show')}</button></div>
         </div>
       </div>
     </div>

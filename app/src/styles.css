@@ -350,3 +350,4 @@ ol.steps { margin-block: 0; padding: 0; list-style: none; }
 .field > .row { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--muted); margin-inline: 4px; }
 .field .count { font-size: 12px; opacity: 0.8; } .field .count.full { color: var(--gold); opacity: 1; }
 .prose.own { margin-top: 6px; }
+.times.below span { display: inline-flex; align-items: center; gap: 6px; color: var(--gold-soft); }

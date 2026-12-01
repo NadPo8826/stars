@@ -94,9 +94,9 @@ export function hiddenHint(info: ObjInfo, rs?: RiseSet | null): string | null {
 
 export function showInSky(id: ObjId) {
   const s = useApp.getState();
-  // Things below the horizon cannot be navigated to: say when they will be visible instead.
-  const info = objInfo(id), hint = info ? hiddenHint(info) : null;
-  if (info && hint) { toast(`${info.name}: ${hint}`); return; }
+  // Something below the horizon can still be pointed at (it is under your feet): go there, and say that it cannot be seen now and when it will be.
+  const info = objInfo(id), hint = info ? hiddenHint(info) : null, below = t('obj.belowNow');
+  if (info && hint) toast(`${info.name}: ${hint === below ? below : `${below} · ${hint}`}`, 5200);
   if (s.mode === 'sensor') withFeature('guide', () => startGuide(id));
   else { select(id); goSky(); useApp.setState({ timePanel: false }); window.setTimeout(() => skyRef.current?.flyTo(id), 60); window.setTimeout(() => celebrateArrival(id), 1150); }
 }
