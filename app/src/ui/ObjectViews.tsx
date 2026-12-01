@@ -1,7 +1,7 @@
 // What you see when you tap something: a compact card over the sky, and the full encyclopedia page.
 import { useEffect, useMemo, useState } from 'react';
 import { getArticle, imageUrl, starFacts, type ArticleResult, type StarFacts } from '../core/content';
-import { getObj, nameOf } from '../core/catalog';
+import { assetUrl, getObj, nameOf } from '../core/catalog';
 import { bvToClass, moonPhaseAngle } from '../core/astro';
 import { pop, push, select, simNow, useApp } from '../core/store';
 import { fmtNum, fmtSmart, fmtTime, t, useT } from '../core/i18n';
@@ -134,13 +134,14 @@ export function ObjectPage({ id }: { id: ObjId }) {
     return Object.entries(cat.starNames).filter(([, s]) => s.c === abbr && s.n).map(([hip]) => getObj(cat, 'star:' + hip)!).sort((a, b) => a.mag - b.mag).slice(0, 6);
   }, [id, cat]);
   if (!info) return null;
+  const conArt = id.startsWith('con:') ? cat.conById.get(id.slice(4))?.art?.f ?? null : null;
   const { obj } = info, art = res?.article ?? null, st = statusText(info, rs), dist = distanceTile(obj, facts), rows = simpleRows(obj, facts), isCon = obj.kind === 'constellation';
   const dirAttr = art && art.lang !== lang ? (art.lang === 'he' ? 'rtl' : 'ltr') : undefined;
   return (
     <div className="screen solid">
       <div className="screen-in flush">
         <div className="hero">
-          {art?.image ? <img src={imageUrl(art.image)} alt="" /> : <div className="orb" style={orbStyle(obj.kind === 'star' ? obj.bv ?? 0.6 : FALLBACK_BV[obj.id] ?? (obj.kind === 'dso' ? 0.1 : 0.5))} />}
+          {art?.image ? <img src={imageUrl(art.image)} alt="" /> : conArt ? <img src={assetUrl('art/' + conArt)} alt="" className="figure" /> : <div className="orb" style={orbStyle(obj.kind === 'star' ? obj.bv ?? 0.6 : FALLBACK_BV[obj.id] ?? (obj.kind === 'dso' ? 0.1 : 0.5))} />}
           <div className="back"><BackButton onClick={pop} /></div>
           <div className="title"><div className="eyebrow plain">{info.kindLine}</div><h1 className="display">{info.name}</h1></div>
         </div>

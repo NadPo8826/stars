@@ -263,3 +263,6 @@ ol.steps { margin-block: 0; padding: 0; list-style: none; }
 .ov-pay .secondary { flex: 1; min-width: 0; text-align: center; }
 .ov-pay button:disabled { opacity: 0.55; cursor: default; }
 .ov-pay .ov-note:empty { margin-top: -14px; }
+
+/* Constellation pages use the figure drawing (white on black) as their header picture. */
+.hero img.figure { object-fit: contain; padding: 18px 18px 60px; filter: brightness(1.6) sepia(0.5) hue-rotate(180deg) saturate(1.6); opacity: 0.9; }
