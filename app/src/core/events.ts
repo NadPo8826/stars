@@ -1,0 +1,57 @@
+// Upcoming sky events, all computed on the device (Astronomy Engine) plus a small table of annual meteor showers.
+import * as A from 'astronomy-engine';
+import { fmtNum, fmtTime, t } from './i18n';
+import type { StringKey } from './i18n/en';
+import type { ObjId } from './types';
+
+export interface SkyEvent { key: string; at: Date; kind: 'solar' | 'lunar' | 'shower' | 'planet' | 'moon'; title: string; detail: string; target: ObjId | null; }
+
+/** Major annual showers: peak night (month, day), best-case meteors per hour under a dark sky, and the radiant's constellation. */
+const SHOWERS: [string, number, number, number, string][] = [
+  ['qua', 1, 3, 110, 'Boo'], ['lyr', 4, 22, 18, 'Lyr'], ['eta', 5, 6, 50, 'Aqr'], ['sda', 7, 30, 25, 'Aqr'], ['per', 8, 12, 100, 'Per'],
+  ['ori', 10, 21, 20, 'Ori'], ['leo', 11, 17, 15, 'Leo'], ['gem', 12, 14, 150, 'Gem'], ['urs', 12, 22, 10, 'UMi'],
+];
+const DAY = 86400e3;
+const safe = <T,>(f: () => T): T | null => { try { return f(); } catch { return null; } };
+
+export function upcomingEvents(from: Date, lat: number, lon: number, months = 12): SkyEvent[] {
+  const obs = new A.Observer(lat, lon, 0), start = A.MakeTime(from), end = from.getTime() + months * 30.44 * DAY, out: SkyEvent[] = [];
+  const within = (d: Date) => d.getTime() >= from.getTime() - DAY / 2 && d.getTime() <= end;
+
+  // Solar eclipses seen from here (rare for any one place, so the next one is listed even if it is years away).
+  let se = safe(() => A.SearchLocalSolarEclipse(start, obs));
+  for (let i = 0; se && i < 6; i++) {
+    if (se.peak.altitude > 0) {
+      out.push({ key: 'solar' + se.peak.time.ut, at: se.peak.time.date, kind: 'solar', target: 'sun', title: t(`ev.solar.${se.kind}` as StringKey),
+        detail: t('ev.solarDetail', { pct: Math.round(se.obscuration * 100), time: fmtTime(se.peak.time.date) }) });
+      break;
+    }
+    const prev = se.peak.time; se = safe(() => A.NextLocalSolarEclipse(prev, obs));
+  }
+  // Lunar eclipses with the Moon above this horizon at the deepest moment (penumbral ones are too subtle to list).
+  let le = safe(() => A.SearchLunarEclipse(start));
+  for (let i = 0; le && i < 5 && le.peak.date.getTime() <= end; i++) {
+    const peak = le.peak, kind = le.kind as string;
+    if (kind !== 'penumbral') {
+      const eq = A.Equator(A.Body.Moon, peak, obs, true, true), alt = A.Horizon(peak, obs, eq.ra, eq.dec, 'normal').altitude;
+      if (alt > 0) out.push({ key: 'lunar' + peak.ut, at: peak.date, kind: 'lunar', target: 'moon', title: t(`ev.lunar.${kind}` as StringKey), detail: t('ev.lunarDetail', { time: fmtTime(peak.date) }) });
+    }
+    le = safe(() => A.NextLunarEclipse(peak));
+  }
+  // Meteor showers
+  for (const year of [from.getFullYear(), from.getFullYear() + 1]) for (const [id, m, d, rate, con] of SHOWERS) {
+    const at = new Date(year, m - 1, d, 23, 0); if (!within(at)) continue;
+    const lit = safe(() => A.Illumination(A.Body.Moon, A.MakeTime(at)).phase_fraction) ?? 0;
+    out.push({ key: id + year, at, kind: 'shower', target: 'con:' + con, title: t('ev.shower', { name: t(`shower.${id}` as StringKey) }), detail: t('ev.showerDetail', { n: fmtNum(rate), pct: Math.round(lit * 100) }) });
+  }
+  // Outer planets at opposition: closest, brightest, up all night.
+  for (const [id, body] of [['planet:mars', A.Body.Mars], ['planet:jupiter', A.Body.Jupiter], ['planet:saturn', A.Body.Saturn]] as [ObjId, A.Body][]) {
+    const tm = safe(() => A.SearchRelativeLongitude(body, 0, start)); if (!tm || !within(tm.date)) continue;
+    out.push({ key: 'opp' + id, at: tm.date, kind: 'planet', target: id, title: t('ev.opposition', { name: t(`planetName.${id.slice(7)}` as StringKey) }), detail: t('ev.oppositionDetail') });
+  }
+  // Next full and new Moon
+  const full = safe(() => A.SearchMoonPhase(180, start, 40)), neu = safe(() => A.SearchMoonPhase(0, start, 40));
+  if (full) out.push({ key: 'full', at: full.date, kind: 'moon', target: 'moon', title: t('ev.fullMoon'), detail: t('ev.fullMoonDetail') });
+  if (neu) out.push({ key: 'new', at: neu.date, kind: 'moon', target: null, title: t('ev.newMoon'), detail: t('ev.newMoonDetail') });
+  return out.sort((a, b) => a.at.getTime() - b.at.getTime());
+}

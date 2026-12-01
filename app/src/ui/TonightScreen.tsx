@@ -8,6 +8,7 @@ import { ISS_ID, satCount, visiblePasses } from '../core/satellites';
 import type { ObjId } from '../core/types';
 import { Chevron, fmtMag, showInSky, useTick } from './common';
 import { moonPhaseName } from './ObjectViews';
+import { ComingUp } from './ComingUp';
 
 const HOUR = 3600e3, MIN = 60e3;
 const PLANETS: ObjId[] = ['planet:mercury', 'planet:venus', 'planet:mars', 'planet:jupiter', 'planet:saturn'];
@@ -132,6 +133,7 @@ export function TonightScreen() {
               <Chevron />
             </button>))}</div>
         )}
+        <ComingUp />
       </div>
     </div>
   );

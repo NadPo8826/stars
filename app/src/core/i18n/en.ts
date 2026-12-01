@@ -146,6 +146,17 @@ export const en = {
   'obj.visibleFrom': 'Visible from {time}',
   'nav.saved': 'Saved', 'saved.title': 'Saved', 'saved.recent': 'Recently viewed', 'sky.point': 'Point phone', 'sky.drag': 'Drag',
   'saved.empty': 'Nothing saved yet. Tap the heart on any star, planet or constellation to keep it here.',
+  'events.title': 'Coming up',
+  'ev.shower': '{name} meteor shower', 'ev.showerDetail': 'Up to {n} meteors an hour · Moon {pct}% lit',
+  'ev.solar.partial': 'Partial solar eclipse', 'ev.solar.total': 'Total solar eclipse', 'ev.solar.annular': 'Annular solar eclipse',
+  'ev.solarDetail': 'From here, {pct}% of the Sun is covered at {time}',
+  'ev.lunar.partial': 'Partial lunar eclipse', 'ev.lunar.total': 'Total lunar eclipse', 'ev.lunarDetail': 'Deepest at {time}, with the Moon above your horizon',
+  'ev.opposition': '{name} at its brightest', 'ev.oppositionDetail': 'Opposite the Sun, so it is up all night',
+  'ev.fullMoon': 'Full Moon', 'ev.fullMoonDetail': 'Rises around sunset', 'ev.newMoon': 'New Moon', 'ev.newMoonDetail': 'The darkest nights of the month',
+  'ev.jumped': 'Showing the sky on {date}. Tap the clock to come back to now.',
+  'planetName.mars': 'Mars', 'planetName.jupiter': 'Jupiter', 'planetName.saturn': 'Saturn',
+  'shower.qua': 'Quadrantids', 'shower.lyr': 'Lyrids', 'shower.eta': 'Eta Aquariids', 'shower.sda': 'Delta Aquariids', 'shower.per': 'Perseids',
+  'shower.ori': 'Orionids', 'shower.leo': 'Leonids', 'shower.gem': 'Geminids', 'shower.urs': 'Ursids',
 } as const;
 
 export type StringKey = keyof typeof en;
