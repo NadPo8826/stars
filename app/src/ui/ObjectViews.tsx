@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getArticle, imageUrl, starFacts, type ArticleResult, type StarFacts } from '../core/content';
 import { assetUrl, getObj, nameOf } from '../core/catalog';
-import { bvToClass, moonPhaseAngle } from '../core/astro';
+import { bvToClass, moonPhaseAngle, jupiterMoons } from '../core/astro';
 import { addRecent, pop, push, select, simNow, toggleFav, useApp } from '../core/store';
 import { fmtNum, fmtSmart, fmtTime, t, useT } from '../core/i18n';
 import type { StringKey } from '../core/i18n/en';
@@ -51,7 +51,8 @@ export function ObjectSheet() {
   const tt = useT(), id = useApp(s => s.selected), info = useObjInfo(id), rs = useRiseSet(info?.obj ?? null), facts = useStarFacts(id);
   if (!id || !info) return null;
   const { obj } = info, isSat = obj.kind === 'satellite', sat = isSat ? satInfo(id, new Date(simNow()), useApp.getState().location.lat, useApp.getState().location.lon) : null;
-  const dist = isSat ? null : distanceTile(obj, facts), isCon = obj.kind === 'constellation';
+  const isShower = obj.kind === 'shower', minor = isSat || isShower;
+  const dist = minor ? null : distanceTile(obj, facts), isCon = obj.kind === 'constellation';
   const hidden = hiddenHint(info, isSat ? undefined : rs);
   return (
     <section className="sheet glass" aria-label={info.name}>
@@ -64,11 +65,11 @@ export function ObjectSheet() {
           {canBuy(obj) && (mine
             ? <button className="chip plain buy" onClick={() => push({ name: 'gift', gid: mine.gid })}><Icon name="sky" size={16} />{tt('gift.view')}</button>
             : <button className="chip plain buy" onClick={() => push({ name: 'buy', id })}><Icon name="sky" size={16} />{tt('buy.short')}</button>)}
-          {!isSat && <FavButton id={id} />}
+          {!minor && <FavButton id={id} />}
           <button className="round" aria-label={tt('common.close')} onClick={() => select(null)} style={{ background: 'var(--tile)' }}><Icon name="close" size={16} /></button></div>
       </div>
       <div className={'tiles' + (dist || sat ? '' : isCon ? ' three' : ' three')}>
-        {!isCon && !isSat && <div className="tile"><b className="num">{fmtMag(obj.mag)}</b><span>{tt('obj.magnitude')}</span></div>}
+        {!isCon && !minor && <div className="tile"><b className="num">{fmtMag(obj.mag)}</b><span>{tt('obj.magnitude')}</span></div>}
         <div className="tile"><b className="num">{fmtAlt(info.alt)}</b><span>{tt('obj.altitude')}</span></div>
         <div className="tile"><b className="num">{fmtDir(info.az)}</b><span>{tt('obj.direction')}</span></div>
         {dist && <div className="tile"><b className="num">{dist.v}</b><span>{dist.k}</span></div>}
@@ -82,10 +83,12 @@ export function ObjectSheet() {
       {rs?.alwaysUp && <div className="times"><span>{tt('obj.alwaysUp')}</span></div>}
       {rs?.neverUp && <div className="times"><span>{tt('obj.neverUp')}</span></div>}
       {sat && <div className="times"><span>{sat.sunlit ? tt('sat.visible') : tt('sat.shadow')}</span></div>}
+      {isShower && <div className="times"><span style={{ whiteSpace: 'normal' }}>{tt('shower.tip')}</span></div>}
+      {id === 'planet:jupiter' && <JupiterMoonsStrip compact />}
       {hidden && <div className="times below"><span><Icon name="clock" size={14} /> {tt('obj.belowNow')}{hidden !== tt('obj.belowNow') && <> · {hidden}</>}</span></div>}
       <div className="actions">
         <button className="primary" onClick={() => showInSky(id)}><Icon name="go" size={18} />{tt('obj.guide')}</button>
-        {!isSat && <button className="secondary" onClick={() => push({ name: 'object', id })}><Icon name="info" size={18} />{tt('obj.details')}</button>}
+        {!minor && <button className="secondary" onClick={() => push({ name: 'object', id })}><Icon name="info" size={18} />{tt('obj.details')}</button>}
       </div>
     </section>
   );
@@ -142,6 +145,25 @@ function Rows({ rows }: { rows: Row[] }) {
 }
 const Paras = ({ text }: { text: string }) => <>{text.split(/\n{2,}/).map((p, i) => <p key={i}>{p}</p>)}</>;
 
+/** Jupiter with Io, Europa, Ganymede and Callisto where they are right now, laid out as a small telescope shows them. */
+function JupiterMoonsStrip({ compact }: { compact?: boolean }) {
+  const tt = useT(); useApp(s => s.bodies);
+  let moons: ReturnType<typeof jupiterMoons> = []; try { moons = jupiterMoons(new Date(simNow())); } catch { return null; }
+  const span = Math.max(14, ...moons.map(m => Math.abs(m.east))) * 1.12, W = 320, H = compact ? 46 : 64, cy = compact ? 16 : 24, k = (W / 2 - 14) / span, X = (east: number) => W / 2 - east * k;
+  return (
+    <div className={'jmoons' + (compact ? ' compact' : '')}>
+      {!compact && <b>{tt('moons.title')}</b>}
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={tt('moons.title')} style={{ direction: 'ltr' }}>
+        <line x1="6" y1={cy} x2={W - 6} y2={cy} stroke="rgba(170,195,255,0.18)" strokeWidth="1" />
+        <circle cx={W / 2} cy={cy} r={Math.max(4, k)} fill="#E6C99A" /><ellipse cx={W / 2} cy={cy - Math.max(4, k) * 0.28} rx={Math.max(4, k) * 0.92} ry={Math.max(4, k) * 0.12} fill="#B98E5E" opacity="0.7" />
+        {moons.map(m => <g key={m.id}><circle cx={X(m.east)} cy={cy - m.north * k} r="2.4" fill="#EEF2FF" /><text x={X(m.east)} y={cy + (compact ? 22 : 26)} textAnchor="middle" fontSize="10.5" fill="#B6C1E6">{tt(`moon.${m.id}` as StringKey)}</text></g>)}
+        {!compact && <><text x="6" y={H - 4} fontSize="9.5" fill="#7F8BB5">{tt('moons.east')}</text><text x={W - 6} y={H - 4} textAnchor="end" fontSize="9.5" fill="#7F8BB5">{tt('moons.west')}</text></>}
+      </svg>
+      {!compact && <span className="muted">{tt('moons.note')}</span>}
+    </div>
+  );
+}
+
 /** Full page for one object: where it is now, key facts, and the article. */
 export function ObjectPage({ id }: { id: ObjId }) {
   const mineP = useApp(s => s.gifts.find(g => g.obj === id));
@@ -185,6 +207,7 @@ export function ObjectPage({ id }: { id: ObjId }) {
           {obj.kind === 'moon' && <div className="note">{moonPhaseName(new Date(simNow()))} · {tt('obj.lit', { pct: Math.round((useApp.getState().bodies.find(b => b.id === 'moon')?.phase ?? 0) * 100) })}</div>}
           {rs && !rs.alwaysUp && !rs.neverUp && <div className="times num"><span>{tt('obj.rises')} <b>{fmtTime(rs.rise)}</b></span><span>{tt('obj.highest')} <b>{fmtTime(rs.transit)}</b></span><span>{tt('obj.sets')} <b>{fmtTime(rs.set)}</b></span></div>}
 
+          {id === 'planet:jupiter' && <JupiterMoonsStrip />}
           {canBuy(obj) && mineP && <button className="secondary buy" onClick={() => push({ name: 'gift', gid: mineP.gid })}><Icon name="sky" size={18} />{tt('gift.view')}</button>}
           {canBuy(obj) && !mineP && <button className="secondary buy" onClick={() => push({ name: 'buy', id })}><Icon name="sky" size={18} />{tt(isCon ? 'buy.entryCon' : obj.kind === 'planet' ? 'buy.entryPlanet' : 'buy.entry')}</button>}
           {about ? <><h2>{tt('obj.about')}</h2><div className="prose"><Paras text={about.summary} /></div></>

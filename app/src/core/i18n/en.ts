@@ -119,6 +119,8 @@ export const en = {
   'learn.minutes': '{n} min', 'learn.try': 'Try it in the sky now', 'learn.famous': 'Famous stars', 'learn.related': 'Related',
   'learn.solar': 'The Solar System', 'learn.cons': 'Famous constellations', 'learn.deepsky': 'Clusters, nebulae and galaxies', 'learn.myths': 'Myths and legends', 'learn.consSub': 'Drawn from the real positions of their stars', 'learn.deepSub': 'The showpieces beyond the stars', 'learn.mythsSub': 'The stories people have told about the sky', 'myth.read': 'Read the story', 'myth.about': 'More about {name}', 'obj.myths': 'Myths and legends', 'learn.lessons': 'Lessons',
   'learn.allLessons': 'All {n} lessons',
+  'kind.shower': 'Meteor shower', 'shower.peak': 'peak {date}', 'shower.radiant': 'Meteor shower · peak {date} · up to {n} an hour', 'shower.tip': 'The meteors seem to fan out from this point. Look about a hand-span away from it, late at night, from a dark place.',
+  'moon.io': 'Io', 'moon.europa': 'Europa', 'moon.ganymede': 'Ganymede', 'moon.callisto': 'Callisto', 'moons.title': 'The four big moons right now', 'moons.note': 'As binoculars or a small telescope show them: east is to the left.', 'moons.east': 'East', 'moons.west': 'West',
   'learn.tip': 'Tip', 'learn.galleryTitle': 'Famous stars', 'learn.gallerySub': 'Shown in their real colours, as astronomers have measured them',
 
   'time.title': 'Time travel', 'time.backToNow': 'Back to now', 'time.live': 'Live', 'time.ahead': '{d} ahead', 'time.behind': '{d} ago',

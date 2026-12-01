@@ -9,6 +9,7 @@ import { compassName, compassShort, fmtNum, fmtTime, isRtl, t } from '../core/i1
 import type { StringKey } from '../core/i18n/en';
 import type { ObjId, SkyObj } from '../core/types';
 import { nextVisiblePass, satInfo, satName, ISS_ID } from '../core/satellites';
+import { nearestPeak, showerById } from '../core/events';
 import { withFeature } from '../core/entitlements';
 import { Icon } from './icons';
 
@@ -32,6 +33,11 @@ export function objInfo(id: ObjId): ObjInfo | null {
     const l = satInfo(id, now, s.location.lat, s.location.lon); if (!l) return null;
     return { obj: { id, kind: 'satellite', ra: 0, dec: 0, mag: 0, names: { en: satLabel(id) } }, name: satLabel(id), realName: satLabel(id), kindLine: t('kind.satellite'), alt: l.alt, az: l.az, up: l.alt > 0 };
   }
+  if (id.startsWith('shower:')) {
+    const sh = showerById(id.slice(7)), dd = skyRef.current?.dirOf(id); if (!sh || !dd) return null;
+    const a2 = altAzOf([dd.x, dd.y, dd.z] as Vec3), name = t('ev.shower', { name: t(`shower.${sh.id}` as StringKey) }), date = new Intl.DateTimeFormat(s.lang, { day: 'numeric', month: 'long' }).format(nearestPeak(sh, now));
+    return { obj: { id, kind: 'shower', ra: sh.ra, dec: sh.dec, mag: 0, names: { en: name }, con: sh.con }, name, realName: name, kindLine: t('shower.radiant', { date, n: fmtNum(sh.zhr) }), alt: a2.alt, az: a2.az, up: a2.alt > 0 };
+  }
   const obj = getObj(cat, id, s.bodies); if (!obj) return null;
   const d = skyRef.current?.dirOf(id), aa = d ? altAzOf([d.x, d.y, d.z] as Vec3) : { alt: 0, az: 0 };
   const des = designationOf(cat, obj, s.lang), conName = obj.con && obj.kind !== 'constellation' ? nameOf(getObj(cat, 'con:' + obj.con), s.lang) : '';
@@ -51,7 +57,7 @@ export function useRiseSet(obj: SkyObj | null): RiseSet | null {
   const day = Math.floor(simNow() / 3600e3);   // recompute at most hourly
   return useMemo(() => {
     if (!obj || obj.kind === 'satellite') return null;
-    const target = obj.kind === 'star' || obj.kind === 'dso' || obj.kind === 'constellation' ? { ra: obj.ra, dec: obj.dec } : obj.id;
+    const target = obj.kind === 'star' || obj.kind === 'dso' || obj.kind === 'constellation' || obj.kind === 'shower' ? { ra: obj.ra, dec: obj.dec } : obj.id;
     try { return riseTransitSet(target, new Date(simNow()), loc.lat, loc.lon); } catch { return null; }
   }, [obj?.id, loc.lat, loc.lon, day]);
 }
@@ -83,7 +89,7 @@ export function hiddenHint(info: ObjInfo, rs?: RiseSet | null): string | null {
     if (!riseCache.has(key)) {
       if (riseCache.size > 400) riseCache.clear();
       let r: RiseSet | null = null;
-      try { r = riseTransitSet(o.kind === 'star' || o.kind === 'dso' || o.kind === 'constellation' ? { ra: o.ra, dec: o.dec } : o.id, new Date(simNow()), s.location.lat, s.location.lon); } catch { /* leave null */ }
+      try { r = riseTransitSet(o.kind === 'star' || o.kind === 'dso' || o.kind === 'constellation' || o.kind === 'shower' ? { ra: o.ra, dec: o.dec } : o.id, new Date(simNow()), s.location.lat, s.location.lon); } catch { /* leave null */ }
       riseCache.set(key, r);
     }
     rs = riseCache.get(key);

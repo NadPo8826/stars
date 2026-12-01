@@ -7,9 +7,11 @@ import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { assetUrl, getObj, nameOf, type Catalog } from '../core/catalog';
-import { bodyDir, bodyStates, bvToRgb, DEG, equToVec, mul, skyMatrix, worldFromAltAz, type BodyState, type Vec3 } from '../core/astro';
+import { bodyDir, bodyStates, bvToRgb, DEG, jupiterMoons, equToVec, mul, skyMatrix, worldFromAltAz, type BodyState, type Vec3 } from '../core/astro';
 import { satInfo } from '../core/satellites';
-import { fmtTime } from '../core/i18n';
+import { fmtTime, t } from '../core/i18n';
+import type { StringKey } from '../core/i18n/en';
+import { activeShowers, showerById } from '../core/events';
 import type { Layers, ObjId } from '../core/types';
 import { ART_FRAG, ART_VERT, BG_FRAG, DIR_VERT, DSO_FRAG, DSO_VERT, GROUND_FRAG, STAR_FRAG, STAR_VERT } from './shaders';
 
@@ -56,6 +58,9 @@ export class SkyRenderer {
   private lineMats: LineMaterial[] = [];
   private arts = new Map<string, Art>();
   private dsoPics = new Map<ObjId, DsoPic>();
+  /** Meteor showers active now (radiant in the star frame) and Jupiter's four big moons. */
+  private showers: { id: ObjId; v: THREE.Vector3; text: string }[] = [];
+  private jmoons: { v: THREE.Vector3; name: string }[] = [];
   /** Where the selected object was and will be in the sky (horizon frame), with the time of each point. */
   private track: { key: string; step: number; pts: { v: THREE.Vector3; t: number }[] } | null = null;
   /** Where a planet or the Sun moves among the stars over the months (star frame), one point every three days. */
@@ -290,6 +295,9 @@ export class SkyRenderer {
   }
   private updateBodies(date: Date) {
     this.bodies = bodyStates(date, this.lat, this.lon);
+    const day = new Intl.DateTimeFormat(document.documentElement.lang || undefined, { day: 'numeric', month: 'short' });
+    this.showers = activeShowers(date).map(({ s, peak }) => ({ id: 'shower:' + s.id, v: v3(equToVec(s.ra, s.dec)), text: `${t(`shower.${s.id}` as StringKey)} · ${t('shower.peak', { date: day.format(peak) })}` }));
+    try { this.jmoons = jupiterMoons(date).map(m => ({ v: v3(equToVec(m.ra, m.dec)), name: t(`moon.${m.id}` as StringKey) })); } catch { this.jmoons = []; }
     const pos = this.bodyGeo.getAttribute('position') as THREE.BufferAttribute, mag = this.bodyGeo.getAttribute('aMag') as THREE.BufferAttribute;
     Object.keys(PLANET_RGB).forEach((id, i) => { const b = this.bodies.find(x => x.id === id)!, e = equToVec(b.ra, b.dec); pos.setXYZ(i, e[0] * R, e[1] * R, e[2] * R); mag.setX(i, id === 'planet:pluto' ? 6.4 : Math.min(b.mag, 2.2) - 0.8); });   // Pluto is far too faint to see: a marker that appears only when zoomed in
     pos.needsUpdate = mag.needsUpdate = true;
@@ -332,6 +340,7 @@ export class SkyRenderer {
 
   /** World-frame unit direction of any object right now, or null if unknown. */
   dirOf(id: ObjId): THREE.Vector3 | null {
+    if (id.startsWith('shower:')) { const sh = showerById(id.slice(7)); return sh ? v3(equToVec(sh.ra, sh.dec)).applyMatrix4(this.skyM) : null; }
     if (id.startsWith('sat:')) { const s = this.sats.find(x => x.id === id); return s ? v3(s.dir) : null; }
     const o = getObj(this.cat, id, this.bodies); if (!o) return null;
     return v3(equToVec(o.ra, o.dec)).applyMatrix4(this.skyM);
@@ -579,6 +588,13 @@ export class SkyRenderer {
         const off = rPx ? Math.min(rPx * 0.75, 60) + 4 : 11; g.font = `500 11px ${this.fontBody}`; const tw = g.measureText(o.text).width;
         if (free(p.x + off - 1, p.y - 8, tw + 4, 16)) text(o.text, p.x + off, p.y, `500 11px ${this.fontBody}`, 'rgba(156,203,255,0.9)');
       }
+      // meteor shower radiants: a small burst where the meteors seem to come from
+      for (const sh of this.showers) { if (!vis(sh.v)) continue; g.save(); g.strokeStyle = 'rgba(186,244,214,0.9)'; g.lineWidth = 1.3; g.lineCap = 'round'; g.beginPath();
+        for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + 0.2, r1 = k % 2 ? 9 : 12; g.moveTo(p.x + Math.cos(a) * 4.5, p.y + Math.sin(a) * 4.5); g.lineTo(p.x + Math.cos(a) * r1, p.y + Math.sin(a) * r1); } g.stroke(); g.restore();
+        g.font = `500 11.5px ${this.fontBody}`; const tw = g.measureText(sh.text).width; if (free(p.x + 15, p.y - 8, tw + 4, 16)) text(sh.text, p.x + 16, p.y, `500 11.5px ${this.fontBody}`, 'rgba(186,244,214,0.95)'); }
+      // Jupiter's moons, once zoomed in far enough to separate them
+      if (this.layers.planets && this.fov < 12) for (const m of this.jmoons) { if (!vis(m.v)) continue; g.fillStyle = 'rgba(232,236,255,0.95)'; g.beginPath(); g.arc(p.x, p.y, 1.6, 0, 7); g.fill();
+        if (this.fov < 6) { g.font = `500 10px ${this.fontBody}`; const tw = g.measureText(m.name).width; for (const dy of [12, -12, 24, -24]) if (free(p.x - tw / 2 - 2, p.y + dy - 7, tw + 4, 13)) { text(m.name, p.x, p.y + dy, `500 10px ${this.fontBody}`, 'rgba(232,236,255,0.85)', 'center'); break; } } }
       // satellites: only the named headline ones get text
       if (this.layers.satellites) for (const s of this.sats) {
         if (!s.sunlit || !s.name) continue; w3.set(s.dir[0], s.dir[1], s.dir[2]); if (w3.y < 0 || w3.dot(fwd) < cosLim) continue; this.toScreen(w3, p); if (!p.front) continue;
@@ -643,6 +659,7 @@ export class SkyRenderer {
       if (hideLow && w3.y < -0.02) continue; consider('star:' + c.hip[i], w3, (6.5 - c.mag[i]) * 2.2);
     }
     if (this.layers.dsos) for (const o of this.dsoLabels) { w3.copy(o.v).applyMatrix4(this.skyM); consider(o.id, w3, 4, 22); }
+    for (const sh of this.showers) { w3.copy(sh.v).applyMatrix4(this.skyM); consider(sh.id, w3, 5, 26); }
     if (!best) for (const r of this.conRects) if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) return r.id;
     return best;
   }

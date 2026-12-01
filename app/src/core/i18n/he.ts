@@ -120,6 +120,8 @@ export const he: Strings = {
   'learn.minutes': '{n} דק׳', 'learn.try': 'נסו את זה עכשיו בשמיים', 'learn.famous': 'כוכבים מפורסמים', 'learn.related': 'קשור לנושא',
   'learn.solar': 'מערכת השמש', 'learn.cons': 'קבוצות כוכבים מפורסמות', 'learn.deepsky': 'צבירים, ערפיליות וגלקסיות', 'learn.myths': 'מיתוסים ואגדות', 'learn.consSub': 'מצוירות לפי המיקום האמיתי של הכוכבים', 'learn.deepSub': 'היפים ביותר שמעבר לכוכבים', 'learn.mythsSub': 'הסיפורים שסיפרו בני האדם על השמיים', 'myth.read': 'לקריאת הסיפור', 'myth.about': 'עוד על {name}', 'obj.myths': 'מיתוסים ואגדות', 'learn.lessons': 'שיעורים',
   'learn.allLessons': 'כל {n} השיעורים',
+  'kind.shower': 'מטר מטאורים', 'shower.peak': 'שיא ב־{date}', 'shower.radiant': 'מטר מטאורים · שיא ב־{date} · עד {n} בשעה', 'shower.tip': 'נדמה שהמטאורים יוצאים מהנקודה הזו. הביטו במרחק של כף יד פרושה ממנה, בשעת לילה מאוחרת וממקום חשוך.',
+  'moon.io': 'איו', 'moon.europa': 'אירופה', 'moon.ganymede': 'גנימד', 'moon.callisto': 'קליסטו', 'moons.title': 'ארבעת הירחים הגדולים עכשיו', 'moons.note': 'כפי שרואים במשקפת או בטלסקופ קטן: מזרח משמאל.', 'moons.east': 'מזרח', 'moons.west': 'מערב',
   'learn.tip': 'טיפ', 'learn.galleryTitle': 'כוכבים מפורסמים', 'learn.gallerySub': 'בצבעם האמיתי, לפי מדידות האסטרונומים',
 
   'time.title': 'מסע בזמן', 'time.backToNow': 'חזרה לעכשיו', 'time.live': 'זמן אמת', 'time.ahead': 'בעוד {d}', 'time.behind': 'לפני {d}',

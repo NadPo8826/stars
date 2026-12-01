@@ -6,11 +6,29 @@ import type { ObjId } from './types';
 
 export interface SkyEvent { key: string; at: Date; kind: 'solar' | 'lunar' | 'shower' | 'planet' | 'moon'; title: string; detail: string; target: ObjId | null; }
 
-/** Major annual showers: peak night (month, day), best-case meteors per hour under a dark sky, and the radiant's constellation. */
-const SHOWERS: [string, number, number, number, string][] = [
-  ['qua', 1, 3, 110, 'Boo'], ['lyr', 4, 22, 18, 'Lyr'], ['eta', 5, 6, 50, 'Aqr'], ['sda', 7, 30, 25, 'Aqr'], ['per', 8, 12, 100, 'Per'],
-  ['ori', 10, 21, 20, 'Ori'], ['leo', 11, 17, 15, 'Leo'], ['gem', 12, 14, 150, 'Gem'], ['urs', 12, 22, 10, 'UMi'],
+/** A major annual meteor shower: peak night, best-case meteors per hour under a dark sky, the radiant (the point the
+ *  meteors seem to come from: its constellation and J2000 position), and how many days before and after the peak the
+ *  radiant is marked on the map. */
+export interface Shower { id: string; month: number; day: number; zhr: number; con: string; ra: number; dec: number; before: number; after: number; }
+export const SHOWERS: Shower[] = [
+  { id: 'qua', month: 1, day: 3, zhr: 110, con: 'Boo', ra: 230, dec: 49, before: 5, after: 3 }, { id: 'lyr', month: 4, day: 22, zhr: 18, con: 'Lyr', ra: 271, dec: 34, before: 6, after: 4 },
+  { id: 'eta', month: 5, day: 6, zhr: 50, con: 'Aqr', ra: 338, dec: -1, before: 10, after: 10 }, { id: 'sda', month: 7, day: 30, zhr: 25, con: 'Aqr', ra: 340, dec: -16, before: 12, after: 10 },
+  { id: 'per', month: 8, day: 12, zhr: 100, con: 'Per', ra: 48, dec: 58, before: 14, after: 6 }, { id: 'ori', month: 10, day: 21, zhr: 20, con: 'Ori', ra: 95, dec: 16, before: 10, after: 8 },
+  { id: 'leo', month: 11, day: 17, zhr: 15, con: 'Leo', ra: 152, dec: 22, before: 6, after: 5 }, { id: 'gem', month: 12, day: 14, zhr: 150, con: 'Gem', ra: 112, dec: 33, before: 8, after: 3 },
+  { id: 'urs', month: 12, day: 22, zhr: 10, con: 'UMi', ra: 217, dec: 76, before: 4, after: 3 },
 ];
+export const showerById = (id: string) => SHOWERS.find(s => s.id === id) ?? null;
+/** Showers active on a date, with the peak they belong to. */
+export function activeShowers(date: Date): { s: Shower; peak: Date }[] {
+  const out: { s: Shower; peak: Date }[] = [], now = date.getTime();
+  for (const s of SHOWERS) for (const y of [date.getFullYear() - 1, date.getFullYear(), date.getFullYear() + 1]) {
+    const peak = new Date(y, s.month - 1, s.day, 23, 0); if (now >= peak.getTime() - s.before * 86400e3 && now <= peak.getTime() + s.after * 86400e3) out.push({ s, peak }); }
+  return out;
+}
+/** The peak nearest to a date (for describing a shower whenever it is looked at). */
+export function nearestPeak(s: Shower, date: Date): Date {
+  return [date.getFullYear() - 1, date.getFullYear(), date.getFullYear() + 1].map(y => new Date(y, s.month - 1, s.day, 23, 0)).sort((a, b) => Math.abs(a.getTime() - date.getTime()) - Math.abs(b.getTime() - date.getTime()))[0];
+}
 const DAY = 86400e3;
 const safe = <T,>(f: () => T): T | null => { try { return f(); } catch { return null; } };
 
@@ -39,10 +57,10 @@ export function upcomingEvents(from: Date, lat: number, lon: number, months = 12
     le = safe(() => A.NextLunarEclipse(peak));
   }
   // Meteor showers
-  for (const year of [from.getFullYear(), from.getFullYear() + 1]) for (const [id, m, d, rate, con] of SHOWERS) {
+  for (const year of [from.getFullYear(), from.getFullYear() + 1]) for (const { id, month: m, day: d, zhr: rate } of SHOWERS) {
     const at = new Date(year, m - 1, d, 23, 0); if (!within(at)) continue;
     const lit = safe(() => A.Illumination(A.Body.Moon, A.MakeTime(at)).phase_fraction) ?? 0;
-    out.push({ key: id + year, at, kind: 'shower', target: 'con:' + con, title: t('ev.shower', { name: t(`shower.${id}` as StringKey) }), detail: t('ev.showerDetail', { n: fmtNum(rate), pct: Math.round(lit * 100) }) });
+    out.push({ key: id + year, at, kind: 'shower', target: 'shower:' + id, title: t('ev.shower', { name: t(`shower.${id}` as StringKey) }), detail: t('ev.showerDetail', { n: fmtNum(rate), pct: Math.round(lit * 100) }) });
   }
   // Outer planets at opposition: closest, brightest, up all night.
   for (const [id, body] of [['planet:mars', A.Body.Mars], ['planet:jupiter', A.Body.Jupiter], ['planet:saturn', A.Body.Saturn]] as [ObjId, A.Body][]) {

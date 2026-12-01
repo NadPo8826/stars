@@ -62,6 +62,17 @@ export function bodyDir(id: ObjId, date: Date, lat: number, lon: number): Vec3 |
   const e = A.Equator(b, A.MakeTime(date), new A.Observer(lat, lon, 0), false, true); return equToVec(e.ra * 15, e.dec);
 }
 
+export interface JupiterMoon { id: 'io' | 'europa' | 'ganymede' | 'callisto'; ra: number; dec: number; /** Offset from Jupiter in Jupiter radii: east and north positive. */ east: number; north: number; }
+/** Where Jupiter's four big moons appear right now, allowing for the time their light takes to reach us. */
+export function jupiterMoons(date: Date): JupiterMoon[] {
+  const t = A.MakeTime(date), j = A.GeoVector(A.Body.Jupiter, t, true), dist = Math.hypot(j.x, j.y, j.z), jm = A.JupiterMoons(t.AddDays(-dist / A.C_AUDAY));
+  const je = vecToEqu([j.x / dist, j.y / dist, j.z / dist]), rad = Math.atan(71492 / (dist * 149597870.7)) / DEG;
+  return (['io', 'europa', 'ganymede', 'callisto'] as const).map(id => {
+    const m = jm[id], v: Vec3 = [j.x + m.x, j.y + m.y, j.z + m.z], n = Math.hypot(v[0], v[1], v[2]), e = vecToEqu([v[0] / n, v[1] / n, v[2] / n]);
+    return { id, ra: e.ra, dec: e.dec, east: (((e.ra - je.ra + 540) % 360) - 180) * Math.cos(je.dec * DEG) / rad, north: (e.dec - je.dec) / rad };
+  });
+}
+
 /** Moon age as an angle: 0 new, 90 first quarter, 180 full, 270 last quarter. */
 export const moonPhaseAngle = (date: Date) => A.MoonPhase(A.MakeTime(date));
 

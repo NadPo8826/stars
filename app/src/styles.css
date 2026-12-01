@@ -351,3 +351,6 @@ ol.steps { margin-block: 0; padding: 0; list-style: none; }
 .field .count { font-size: 12px; opacity: 0.8; } .field .count.full { color: var(--gold); opacity: 1; }
 .prose.own { margin-top: 6px; }
 .times.below span { display: inline-flex; align-items: center; gap: 6px; color: var(--gold-soft); }
+.jmoons { display: flex; flex-direction: column; gap: 6px; padding: 14px 14px 12px; border-radius: 20px; background: rgba(10, 16, 38, 0.8); border: 1px solid var(--line); }
+.jmoons b { font-size: 14px; } .jmoons svg { width: 100%; height: auto; display: block; } .jmoons .muted { font-size: 12px; }
+.jmoons.compact { padding: 6px 8px 2px; border-radius: 14px; background: var(--tile); border: none; }
