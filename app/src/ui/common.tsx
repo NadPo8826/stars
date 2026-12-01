@@ -1,0 +1,85 @@
+// Shared hooks and helpers for the screens.
+import { useEffect, useMemo, useState } from 'react';
+import { create } from 'zustand';
+import type { SkyRenderer, Hud } from '../sky/SkyRenderer';
+import { designationOf, getObj, nameOf } from '../core/catalog';
+import { altAzOf, bvToClass, bvToRgb, riseTransitSet, type RiseSet, type Vec3 } from '../core/astro';
+import { goSky, select, simNow, startGuide, useApp } from '../core/store';
+import { compassName, compassShort, fmtNum, fmtTime, isRtl, t } from '../core/i18n';
+import type { StringKey } from '../core/i18n/en';
+import type { ObjId, SkyObj } from '../core/types';
+import { satInfo, satName, ISS_ID } from '../core/satellites';
+import { withFeature } from '../core/entitlements';
+import { Icon } from './icons';
+
+/** The live renderer, for components that need to steer the view or ask where something is. */
+export const skyRef: { current: SkyRenderer | null } = { current: null };
+export const useHud = create<Hud>(() => ({ az: 180, alt: 35, fov: 65, focus: null, guide: null }));
+
+/** Re-renders the caller every `ms`. */
+export function useTick(ms: number) { const [n, set] = useState(0); useEffect(() => { const id = window.setInterval(() => set(x => x + 1), ms); return () => window.clearInterval(id); }, [ms]); return n; }
+
+export function satLabel(id: ObjId, raw = satName(id)) { return id === ISS_ID ? t('sat.iss') : raw.replace(/\s*\(.*\)$/, ''); }
+
+export interface ObjInfo { obj: SkyObj; name: string; kindLine: string; alt: number; az: number; up: boolean; }
+/** Everything the UI shows about an object right now (name in the current language, where it is in the sky). */
+export function objInfo(id: ObjId): ObjInfo | null {
+  const s = useApp.getState(), cat = s.catalog; if (!cat) return null;
+  const now = new Date(simNow());
+  if (id.startsWith('sat:')) {
+    const l = satInfo(id, now, s.location.lat, s.location.lon); if (!l) return null;
+    return { obj: { id, kind: 'satellite', ra: 0, dec: 0, mag: 0, names: { en: satLabel(id) } }, name: satLabel(id), kindLine: t('kind.satellite'), alt: l.alt, az: l.az, up: l.alt > 0 };
+  }
+  const obj = getObj(cat, id, s.bodies); if (!obj) return null;
+  const d = skyRef.current?.dirOf(id), aa = d ? altAzOf([d.x, d.y, d.z] as Vec3) : { alt: 0, az: 0 };
+  const des = designationOf(cat, obj, s.lang), conName = obj.con && obj.kind !== 'constellation' ? nameOf(getObj(cat, 'con:' + obj.con), s.lang) : '';
+  let kind = '';
+  if (obj.kind === 'star') kind = t(`star.class.${bvToClass(obj.bv ?? 0.6)}` as StringKey);
+  else if (obj.kind === 'dso') kind = t(`kind.${obj.dsoKind}` as StringKey);
+  else kind = t(`kind.${obj.kind}` as StringKey);
+  const kindLine = [kind, des, conName && obj.kind === 'star' ? t('obj.inCon', { con: conName }) : ''].filter(Boolean).join(' · ');
+  return { obj, name: nameOf(obj, s.lang), kindLine, alt: aa.alt, az: aa.az, up: aa.alt > 0 };
+}
+/** objInfo that refreshes once a second and when language or selection data change. */
+export function useObjInfo(id: ObjId | null) { useTick(1000); useApp(s => s.lang); useApp(s => s.bodies); return id ? objInfo(id) : null; }
+
+export function useRiseSet(obj: SkyObj | null): RiseSet | null {
+  const loc = useApp(s => s.location);
+  const day = Math.floor(simNow() / 3600e3);   // recompute at most hourly
+  return useMemo(() => {
+    if (!obj || obj.kind === 'satellite' || obj.kind === 'constellation') return null;
+    const target = obj.kind === 'star' || obj.kind === 'dso' ? { ra: obj.ra, dec: obj.dec } : obj.id;
+    try { return riseTransitSet(target, new Date(simNow()), loc.lat, loc.lon); } catch { return null; }
+  }, [obj?.id, loc.lat, loc.lon, day]);
+}
+
+/** "High in the south now" plus the next rise or set. */
+export function statusText(info: ObjInfo, rs: RiseSet | null): { main: string; sub: string } {
+  const dir = compassName(info.az);
+  const main = !info.up ? t('obj.status.below') : info.alt > 55 ? t('obj.status.high', { dir }) : info.alt < 20 ? t('obj.status.low', { dir }) : t('obj.status.mid', { dir });
+  let sub = '';
+  if (rs?.alwaysUp) sub = t('obj.alwaysUp'); else if (rs?.neverUp) sub = t('obj.neverUp');
+  else if (info.up && rs?.set) sub = t('obj.status.setsAt', { time: fmtTime(rs.set) }); else if (!info.up && rs?.rise) sub = t('obj.status.risesAt', { time: fmtTime(rs.rise) });
+  return { main, sub };
+}
+export const fmtMag = (m: number) => fmtNum(m, 1).replace('-', '−');
+export const fmtAlt = (alt: number) => `${fmtNum(Math.round(alt)).replace('-', '−')}°`;
+export const fmtDir = (az: number) => `${compassShort(az)} ${Math.round(az)}°`;
+
+/** Brings an object into view: flies there when dragging, or starts the guiding arrow when the phone is the pointer. */
+export function showInSky(id: ObjId) {
+  const s = useApp.getState();
+  if (s.mode === 'sensor') withFeature('guide', () => startGuide(id));
+  else { select(id); goSky(); useApp.setState({ timePanel: false }); window.setTimeout(() => skyRef.current?.flyTo(id), 60); }
+}
+
+/** CSS variables for a star "portrait" tinted by its colour index. */
+export function orbStyle(bv: number): React.CSSProperties {
+  const [r, g, b] = bvToRgb(bv), c = (k: number) => `rgb(${Math.round(r * 255 * k)},${Math.round(g * 255 * k)},${Math.round(b * 255 * k)})`;
+  return { ['--c1' as string]: '#fff', ['--c2' as string]: c(1), ['--c3' as string]: c(0.55) };
+}
+
+export function BackButton({ onClick, label }: { onClick: () => void; label?: string }) {
+  return <button className="round glass" aria-label={label ?? t('common.back')} onClick={onClick}><Icon name="back" size={18} flip={isRtl()} /></button>;
+}
+export const Chevron = () => <span className="muted" style={{ display: 'inline-flex' }}><Icon name="fwd" size={18} flip={isRtl()} /></span>;

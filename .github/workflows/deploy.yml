@@ -1,0 +1,54 @@
+# Builds the web app and publishes it to GitHub Pages.
+# Runs on every push to main, and once a day so the satellite orbits stay fresh.
+name: Deploy web app
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Install
+        working-directory: app
+        run: npm ci
+      - name: Refresh satellite orbits (CelesTrak)
+        run: |
+          for g in stations visual; do
+            curl -fsS --retry 3 --max-time 60 "https://celestrak.org/NORAD/elements/gp.php?GROUP=$g&FORMAT=tle" >> /tmp/tle.txt || echo "could not fetch $g"
+          done
+          if [ -s /tmp/tle.txt ]; then cp /tmp/tle.txt app/public/data/tle.txt; fi
+      - name: Build
+        working-directory: app
+        run: npm run build
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: app/dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

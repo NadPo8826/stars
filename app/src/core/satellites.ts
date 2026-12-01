@@ -1,0 +1,89 @@
+// Satellites: orbital elements from CelesTrak (free, refreshed daily), propagated on the device with satellite.js (SGP4).
+// Elements are cached, so the layer keeps working offline for about two weeks after the last refresh.
+import * as sat from 'satellite.js';
+import * as A from 'astronomy-engine';
+import type { Vec3 } from './astro';
+import { sunAltitude, worldFromAltAz } from './astro';
+import type { ObjId } from './types';
+import { assetUrl } from './catalog';
+
+// Preferred source: data/tle.txt on the app's own host, refreshed daily by the deploy workflow (no cross-site request,
+// and CelesTrak is asked once a day instead of once per user). Fallback: CelesTrak directly.
+const OWN = 'data/tle.txt';
+const SOURCES = ['https://celestrak.org/NORAD/elements/gp.php?GROUP=stations&FORMAT=tle', 'https://celestrak.org/NORAD/elements/gp.php?GROUP=visual&FORMAT=tle'];
+const KEY = 'nocturne.tle', MAX_AGE = 12 * 3600e3, STALE = 14 * 86400e3;
+export const ISS_ID: ObjId = 'sat:25544';
+
+interface Sat { id: ObjId; norad: string; name: string; rec: sat.SatRec; }
+let sats: Sat[] = [];
+let loadedAt = 0;
+
+function parse(tle: string) {
+  const lines = tle.split(/\r?\n/).map(l => l.trimEnd()).filter(Boolean), out = new Map<string, Sat>();
+  for (let i = 0; i + 2 < lines.length; i += 3) {
+    if (!lines[i + 1].startsWith('1 ') || !lines[i + 2].startsWith('2 ')) { i -= 2; continue; }
+    try { const rec = sat.twoline2satrec(lines[i + 1], lines[i + 2]), norad = lines[i + 1].slice(2, 7).trim(); out.set(norad, { id: 'sat:' + norad, norad, name: lines[i].trim(), rec }); } catch { /* skip a bad record */ }
+  }
+  return [...out.values()];
+}
+
+/** Loads orbits from cache and refreshes them from the network when they are old. Returns true if any are available. */
+export async function loadSatellites(): Promise<boolean> {
+  try { const c = JSON.parse(localStorage.getItem(KEY) || 'null'); if (c && Date.now() - c.at < STALE) { sats = parse(c.tle); loadedAt = c.at; } } catch { /* no cache */ }
+  if (Date.now() - loadedAt > MAX_AGE) {
+    try {
+      const get = async (u: string) => { const r = await fetch(u, { cache: 'no-cache' }); if (!r.ok) throw new Error(String(r.status)); return r.text(); };
+      let tle = await get(assetUrl(OWN)).catch(() => '');
+      if (parse(tle).length < 5) tle = (await Promise.all(SOURCES.map(get))).join('\n');
+      const parsed = parse(tle);
+      if (parsed.length) { sats = parsed; loadedAt = Date.now(); try { localStorage.setItem(KEY, JSON.stringify({ at: loadedAt, tle })); } catch { /* storage full or blocked */ } }
+    } catch { /* offline or blocked: keep whatever the cache had */ }
+  }
+  return sats.length > 0;
+}
+export const satCount = () => sats.length;
+export const satName = (id: ObjId) => sats.find(s => s.id === id)?.name ?? '';
+
+interface Look { alt: number; az: number; rangeKm: number; heightKm: number; speedKms: number; sunlit: boolean; }
+function look(s: Sat, date: Date, obs: sat.GeodeticLocation, sunEci: Vec3): Look | null {
+  const pv = sat.propagate(s.rec, date); const p = pv.position;
+  if (!p || typeof p === 'boolean') return null;
+  const gmst = sat.gstime(date), la = sat.ecfToLookAngles(obs, sat.eciToEcf(p, gmst));
+  // Cylindrical Earth-shadow test: behind the Earth as seen from the Sun and within one Earth radius of the axis.
+  const d = p.x * sunEci[0] + p.y * sunEci[1] + p.z * sunEci[2];
+  const perp = Math.hypot(p.x - d * sunEci[0], p.y - d * sunEci[1], p.z - d * sunEci[2]);
+  const v = pv.velocity && typeof pv.velocity !== 'boolean' ? Math.hypot(pv.velocity.x, pv.velocity.y, pv.velocity.z) : 0;
+  return { alt: la.elevation * 180 / Math.PI, az: (la.azimuth * 180 / Math.PI + 360) % 360, rangeKm: la.rangeSat, heightKm: Math.hypot(p.x, p.y, p.z) - 6371, speedKms: v, sunlit: !(d < 0 && perp < 6371) };
+}
+function sunDir(date: Date): Vec3 {
+  const v = A.GeoVector(A.Body.Sun, A.MakeTime(date), false), n = Math.hypot(v.x, v.y, v.z);
+  return [v.x / n, v.y / n, v.z / n];   // J2000 vs the TEME frame of SGP4 differ by well under a degree: fine for a shadow test
+}
+const observer = (lat: number, lon: number): sat.GeodeticLocation => ({ latitude: lat * Math.PI / 180, longitude: lon * Math.PI / 180, height: 0 });
+
+export interface SatNow { id: ObjId; name: string; dir: Vec3; sunlit: boolean; alt: number; }
+/** Directions of every satellite above the horizon. `label` decides which ones carry a name on the map. */
+export function satellitesNow(date: Date, lat: number, lon: number, label: (id: ObjId, rawName: string) => string): SatNow[] {
+  if (!sats.length) return [];
+  const obs = observer(lat, lon), sun = sunDir(date), out: SatNow[] = [];
+  for (const s of sats) { const l = look(s, date, obs, sun); if (!l || l.alt < 0) continue; out.push({ id: s.id, name: label(s.id, s.name), dir: worldFromAltAz(l.alt, l.az), sunlit: l.sunlit, alt: l.alt }); }
+  return out;
+}
+export function satInfo(id: ObjId, date: Date, lat: number, lon: number): Look | null {
+  const s = sats.find(x => x.id === id); return s ? look(s, date, observer(lat, lon), sunDir(date)) : null;
+}
+
+export interface Pass { id: ObjId; start: Date; end: Date; peak: Date; maxAlt: number; azAtPeak: number; }
+/** Visible passes: satellite at least 10° up and sunlit while the observer is in twilight or darkness. */
+export function visiblePasses(id: ObjId, from: Date, hours: number, lat: number, lon: number): Pass[] {
+  const s = sats.find(x => x.id === id); if (!s) return [];
+  const obs = observer(lat, lon), out: Pass[] = []; let cur: Pass | null = null;
+  for (let t = from.getTime(), end = t + hours * 3600e3; t < end; t += 20e3) {
+    const d = new Date(t), l = look(s, d, obs, sunDir(d));
+    const ok = !!l && l.alt > 10 && l.sunlit && sunAltitude(d, lat, lon) < -6;
+    if (ok && l) { if (!cur) cur = { id, start: d, end: d, peak: d, maxAlt: l.alt, azAtPeak: l.az }; cur.end = d; if (l.alt > cur.maxAlt) { cur.maxAlt = l.alt; cur.peak = d; cur.azAtPeak = l.az; } }
+    else if (cur) { out.push(cur); cur = null; }
+  }
+  if (cur) out.push(cur);
+  return out;
+}

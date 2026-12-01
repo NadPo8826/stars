@@ -73,7 +73,8 @@ export function getObj(cat: Catalog, id: ObjId, bodies: BodyState[] = []): SkyOb
   }
   if (id.startsWith('con:')) {
     const c = cat.conById.get(id.slice(4)); if (!c) return null;
-    return { id, kind: 'constellation', ra: c.c[0], dec: c.c[1], mag: 0, names: { en: c.n.en || c.n.la, ...c.n }, con: c.id };
+    // English uses the official Latin names (Orion, Ursa Major); the everyday English name is the designation line.
+    return { id, kind: 'constellation', ra: c.c[0], dec: c.c[1], mag: 0, names: { ...c.n, en: c.n.la }, con: c.id };
   }
   if (id.startsWith('dso:')) {
     const o = cat.dsoById.get(id.slice(4)); if (!o) return null;
@@ -91,7 +92,7 @@ export function nameOf(o: SkyObj | null, lang: string): string {
 export function designationOf(cat: Catalog, o: SkyObj, lang: string): string {
   if (o.kind === 'star') return o.bayer ? `${o.bayer} ${o.con}` : o.flam ? `${o.flam} ${o.con}` : `HIP ${o.id.slice(5)}`;
   if (o.kind === 'dso') return o.id.slice(4);
-  if (o.kind === 'constellation') { const la = o.names.la; return la && la !== nameOf(o, lang) ? la : ''; }
+  if (o.kind === 'constellation') { const la = o.names.la, common = cat.conById.get(o.id.slice(4))?.n.en ?? ''; return lang === 'en' ? (common && common !== la ? common : '') : (la && la !== nameOf(o, lang) ? la : ''); }
   return '';
 }
 

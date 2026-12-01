@@ -11,6 +11,7 @@ import { bodyStates, bvToRgb, DEG, equToVec, skyMatrix, type BodyState, type Vec
 import type { Layers, ObjId } from '../core/types';
 import { BG_FRAG, DIR_VERT, GROUND_FRAG, STAR_FRAG, STAR_VERT } from './shaders';
 
+const MW_OPACITY = 0.42;             // Milky Way strength (0 hidden … 1 full photo)
 const R = 800;                       // radius of the celestial sphere in scene units
 const GOLD = '#F2C879', GOLD_SOFT = '#F6D696', ICE = '#9CCBFF', TEXT = '#EEF2FF';
 const PLANET_RGB: Record<string, Vec3> = {
@@ -68,6 +69,8 @@ export class SkyRenderer {
   private conRects: { id: ObjId; x: number; y: number; w: number; h: number }[] = [];
   private skyM = new THREE.Matrix4(); private lastBodies = -1e15; private time = 0; private lat = 0; private lon = 0;
   private hudTimer = 0; private focusTimer = 0; private frameNo = 0;
+  /** Height in CSS px of the top and bottom chrome that sky labels must avoid, or null when the sky is uncovered. */
+  hudInsets: [number, number] | null = [118, 92];
   onHud: ((h: Hud) => void) | null = null;
   onBodies: ((b: BodyState[]) => void) | null = null;
 
@@ -98,9 +101,10 @@ export class SkyRenderer {
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
-    const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthTest: false, depthWrite: false });
+    // Tinted cool and kept faint so it reads as a backdrop: the stars and figures must stay the loudest thing on screen.
+    const mat = new THREE.MeshBasicMaterial({ color: 0x8fa6e6, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthTest: false, depthWrite: false });
     this.mw = new THREE.Mesh(g, mat); this.mw.renderOrder = 1; this.mw.frustumCulled = false; this.sky.add(this.mw);
-    new THREE.TextureLoader().load(assetUrl('data/milkyway.jpg'), tex => { tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; mat.map = tex; mat.needsUpdate = true; mat.opacity = 0.9; });
+    new THREE.TextureLoader().load(assetUrl('data/milkyway.jpg'), tex => { tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; mat.map = tex; mat.needsUpdate = true; mat.opacity = MW_OPACITY; });
   }
 
   private buildStars() {
@@ -338,7 +342,7 @@ export class SkyRenderer {
     u.uPx.value = this.dpr; u.uZoom.value = clamp(zoom, 0.7, 3); u.uTime.value = performance.now() / 1000;
     u.uLimMag.value = clamp(5.6 + Math.log2(zoom) * 1.3, 4.6, 6.6); u.uGround.value = L.ground && !this.ar ? 1 : 0; u.uDim.value = this.ar ? 0.35 + 0.65 * this.arMix : 1;
     this.bg.visible = !this.ar; this.ground.visible = L.ground && !this.ar;
-    this.mw.visible = L.milkyway; if ((this.mw.material as THREE.MeshBasicMaterial).map) (this.mw.material as THREE.MeshBasicMaterial).opacity = this.ar ? 0.55 * this.arMix : 0.9;
+    this.mw.visible = L.milkyway; if ((this.mw.material as THREE.MeshBasicMaterial).map) (this.mw.material as THREE.MeshBasicMaterial).opacity = this.ar ? 0.6 * MW_OPACITY * this.arMix : MW_OPACITY;
     this.linesAll.visible = L.lines; if (this.linesFocus) this.linesFocus.visible = this.linesGlow!.visible = L.lines;
     this.sun.visible = this.moon.visible = L.planets; this.satPts.visible = L.satellites;
 
@@ -350,9 +354,9 @@ export class SkyRenderer {
       this.setFocus(best);
     }
     // Constellation figures: fade toward their target opacity, load textures only when near the view.
-    const near = Math.cos(Math.min(170, this.fov * 0.75 + 34) * DEG), k = 1 - Math.exp(-dt / 260);
+    const near = Math.cos(Math.min(150, this.fov * 0.55 + 24) * DEG), k = 1 - Math.exp(-dt / 260);
     for (const a of this.arts.values()) {
-      const inView = a.center.dot(fwdSky) > near, target = !L.art || !inView ? 0 : (a.id === this.focus ? 0.5 : 0.13) * (this.ar ? 0.6 + 0.6 * this.arMix : 1);
+      const inView = a.center.dot(fwdSky) > near, target = !L.art || !inView ? 0 : (a.id === this.focus ? 0.6 : 0.2) * (this.ar ? 0.6 + 0.6 * this.arMix : 1);
       if (inView && L.art && a.state === 'none') this.loadArt(a);
       if (inView) a.used = this.frameNo;
       a.mat.opacity += (target - a.mat.opacity) * k; a.mesh.visible = a.state === 'ready' && a.mat.opacity > 0.004;
@@ -369,8 +373,9 @@ export class SkyRenderer {
   }
   /** Keeps GPU memory bounded: drops the textures that have been off-screen the longest. */
   private trimArt() {
-    const ready = [...this.arts.values()].filter(a => a.state === 'ready'); if (ready.length <= 18) return;
-    ready.sort((x, y) => x.used - y.used).slice(0, ready.length - 18).forEach(a => { a.mat.map?.dispose(); a.mat.map = null; a.mat.opacity = 0; a.mesh.visible = false; a.state = 'none'; });
+    const ready = [...this.arts.values()].filter(a => a.state === 'ready'); if (ready.length <= 36) return;
+    // Never drop a figure that is in view right now, or it would reload and be dropped again every frame.
+    ready.filter(a => a.used < this.frameNo - 60).sort((x, y) => x.used - y.used).slice(0, ready.length - 36).forEach(a => { a.mat.map?.dispose(); a.mat.map = null; a.mat.opacity = 0; a.mesh.visible = false; a.state = 'none'; });
   }
 
   private guideInfo(fwd: THREE.Vector3): Hud['guide'] {
@@ -389,7 +394,8 @@ export class SkyRenderer {
     g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); g.clearRect(0, 0, W, H);
     this.conRects.length = 0;
     const cosLim = Math.cos(Math.min(89, this.fov * 0.5 * Math.hypot(1, W / H) + 6) * DEG);
-    const taken: number[][] = [];
+    // Keep names out from under the top bar / heading and the dock.
+    const taken: number[][] = this.hudInsets ? [[0, 0, W, this.hudInsets[0]], [0, H - this.hudInsets[1], W, this.hudInsets[1]]] : [];
     const free = (x: number, y: number, bw: number, bh: number) => { for (const r of taken) if (x < r[0] + r[2] && x + bw > r[0] && y < r[1] + r[3] && y + bh > r[1]) return false; taken.push([x, y, bw, bh]); return true; };
     const vis = (v: THREE.Vector3) => { w3.copy(v).applyMatrix4(this.skyM); if (w3.dot(fwd) < cosLim) return false; if (this.layers.ground && !this.ar && w3.y < -0.02) return false; this.toScreen(w3, p); return p.front && p.x > -40 && p.x < W + 40 && p.y > -20 && p.y < H + 20; };
     const text = (s: string, x: number, y: number, font: string, color: string, align: CanvasTextAlign = 'left', shadow = true) => {

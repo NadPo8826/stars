@@ -40,11 +40,12 @@ for (const f of stars) {
 fs.writeFileSync(path.join(OUT, 'starnames.json'), JSON.stringify(names));
 
 // ---- constellations: names, label position, stick figure, artwork anchors
+// `la` holds the official IAU spelling ("Canis Major"), not classical Latin ("Canis Maior").
 const stel = Object.fromEntries(J('stel.json').constellations.map(c => [c.id.split(' ').pop(), c]));
 const cons = {};
 for (const f of J('constellations.json').features) {
   const p = f.properties, c = cons[f.id] || (cons[f.id] = { id: f.id, n: {}, rank: +p.rank || 3, c: [ra360(f.geometry.coordinates[0]), r(f.geometry.coordinates[1], 3)], lines: [], art: null });
-  if (!Object.keys(c.n).length) { c.n.la = clean(p.la || p.name); for (const [k, v] of Object.entries(p)) if (!NOT_LANG.has(k) && k !== 'la' && clean(v)) c.n[k] = clean(v).replace(/ (Caput|Cauda)$/, ''); }
+  if (!Object.keys(c.n).length) { c.n.la = clean(p.name || p.la); for (const [k, v] of Object.entries(p)) if (!NOT_LANG.has(k) && k !== 'la' && clean(v)) c.n[k] = clean(v).replace(/ (Caput|Cauda)$/, ''); }
 }
 for (const f of J('constellations.lines.json').features) {
   const c = cons[f.id]; if (!c) continue;

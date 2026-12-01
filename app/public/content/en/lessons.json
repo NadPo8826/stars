@@ -1,0 +1,618 @@
+[
+  {
+    "id": "find-north-star",
+    "cat": "basics",
+    "minutes": 2,
+    "title": "How to find the North Star",
+    "subtitle": "The Big Dipper is your signpost",
+    "intro": "Polaris, the North Star, always marks north. It is not the brightest star in the sky, but it is easy to find once you know the trick.",
+    "steps": [
+      {
+        "title": "Find the Big Dipper",
+        "text": "Face north and look for seven bright stars shaped like a ladle: four in the bowl and three in the handle. On spring evenings it is high overhead. On autumn evenings it sits low, close to the horizon."
+      },
+      {
+        "title": "Pick the two front stars of the bowl",
+        "text": "These are the two stars on the side of the bowl farthest from the handle. Merak is at the base of the bowl and Dubhe is at the rim. Stargazers call them the Pointers."
+      },
+      {
+        "title": "Follow their line five steps",
+        "text": "Draw a line from Merak through Dubhe and keep going, about five times the gap between them. The first fairly bright star you reach is Polaris."
+      },
+      {
+        "title": "Check with the Little Dipper",
+        "text": "Polaris is the last star in the handle of the Little Dipper. The rest of the Little Dipper is faint, so do not worry if you cannot see it from a town."
+      }
+    ],
+    "body": [
+      {
+        "h": "Why it stays in place",
+        "text": "Earth’s axis points almost exactly at Polaris. As Earth spins, every other star seems to circle around it once a day, while Polaris hardly moves. That is why travellers and sailors have steered by it for centuries."
+      },
+      {
+        "h": "Its height tells you where you are",
+        "text": "Polaris is as many degrees above the horizon as your latitude. At the North Pole it is straight overhead. At the equator it sits on the horizon. From Israel or the southern USA, at about 32° north, it is roughly a third of the way up the sky.\n\nSouth of the equator Polaris cannot be seen at all."
+      }
+    ],
+    "tip": "A fist held at arm’s length covers about 10° of sky. From Tel Aviv or Los Angeles, Polaris is a little more than three fists above the northern horizon.",
+    "target": "star:11767",
+    "related": ["con:UMa", "con:UMi", "star:54061", "star:53910"]
+  },
+  {
+    "id": "big-dipper-when",
+    "cat": "basics",
+    "minutes": 2,
+    "title": "When can you see the Big Dipper?",
+    "subtitle": "Highest on spring evenings",
+    "intro": "From mid-northern latitudes, roughly 30° to 45° north, the Big Dipper can be seen in the northern sky on any night of the year. What changes with the seasons is how high it stands in the evening and which way it is turned.",
+    "steps": [],
+    "body": [
+      {
+        "h": "Seven stars in the north",
+        "text": "The Big Dipper is seven bright stars shaped like a ladle: four make the bowl and three make the handle. It is the brightest part of the constellation Ursa Major, the Great Bear. In Britain the same stars are called the Plough, and in many languages, Hebrew among them, they are a wagon."
+      },
+      {
+        "h": "It circles the pole",
+        "text": "The Dipper turns around the North Star once a day, anticlockwise. It also reaches the same spot about four minutes earlier each night. Over the months those minutes add up, so at the same hour of the evening you find it in a different place each season."
+      },
+      {
+        "h": "Season by season",
+        "text": "On spring evenings the Dipper is high overhead with its bowl upside down. This is the best time to see it. On summer evenings it comes down in the north-west with the handle pointing up.\n\nOn autumn evenings it lies low over the northern horizon, the right way up. On winter evenings it climbs in the north-east, standing on its handle. A short way to remember it: spring up, fall down."
+      },
+      {
+        "h": "How low it gets depends on where you are",
+        "text": "North of about 41° latitude the Dipper never sets. Farther south, part of it dips below the northern horizon on autumn evenings. From about 32° north, which includes Israel and the southern USA, most of its stars are hidden for a few hours and the rest are lost in the haze near the horizon."
+      }
+    ],
+    "tip": "If the Dipper is too low to find, look for Cassiopeia. Its five stars form a W on the opposite side of the North Star, so when the Dipper is low, Cassiopeia is high.",
+    "target": "con:UMa",
+    "related": ["star:11767", "con:UMi", "con:Cas", "star:65378"]
+  },
+  {
+    "id": "star-or-planet",
+    "cat": "basics",
+    "minutes": 2,
+    "title": "Is it a star or a planet?",
+    "subtitle": "Planets shine steadily, stars twinkle",
+    "intro": "Five planets are bright enough to see without a telescope, and at first glance they look just like stars. A few simple checks will tell you which is which.",
+    "steps": [],
+    "body": [
+      {
+        "h": "Does it twinkle?",
+        "text": "Stars twinkle. Planets usually shine with a calm, steady light. This is the quickest test, and it works best when the object is well above the horizon. Close to the horizon even a planet can flicker."
+      },
+      {
+        "h": "Where is it in the sky?",
+        "text": "Planets never stray far from one line across the sky, called the ecliptic. It is the path the Sun follows through the year, and the Moon keeps close to it too. A bright point of light far from that line, for example near the North Star, must be a star.\n\nFrom mid-northern latitudes the ecliptic arcs across the southern half of the sky, from east to west."
+      },
+      {
+        "h": "Is it very bright?",
+        "text": "Venus and Jupiter outshine every star in the night sky. If you see a dazzling point of light that does not twinkle, it is almost certainly one of those two. Mars also turns very bright for a few months about every two years. Saturn and Mercury look like bright stars."
+      },
+      {
+        "h": "Does it move?",
+        "text": "Stars keep their patterns for a lifetime. Planets slowly drift against the background stars from week to week. The word planet comes from the Greek for wanderer.\n\nA light that crosses the sky in a few minutes is neither a star nor a planet. It is a satellite or an aircraft."
+      }
+    ],
+    "tip": "Still not sure? Find it on the map. The planets are shown where they are tonight.",
+    "target": null,
+    "related": ["planet:venus", "planet:jupiter", "planet:mars", "planet:saturn"]
+  },
+  {
+    "id": "why-stars-twinkle",
+    "cat": "basics",
+    "minutes": 2,
+    "title": "Why do stars twinkle?",
+    "subtitle": "The air is doing it, not the star",
+    "intro": "Stars themselves shine steadily. The flicker is added at the very end of the light’s journey, as it passes through the air above us.",
+    "steps": [],
+    "body": [
+      {
+        "h": "Moving air bends the light",
+        "text": "The air above you is never still. Warm and cool pockets drift through it, and each one bends light slightly, like the shimmer over a hot road. A star is so far away that it appears as a single point of light. As the air shifts, that point is nudged and dimmed many times a second. We see this as twinkling."
+      },
+      {
+        "h": "Why planets stay calm",
+        "text": "Planets are far closer, so they are not points but tiny discs, even if your eye cannot make out the shape. Light from different parts of the disc flickers at different moments, and the flickers cancel out. The result is a steady glow."
+      },
+      {
+        "h": "Lower means livelier",
+        "text": "Near the horizon, starlight crosses much more air on its way to you, so stars there twinkle the most. They can even flash red, blue and green, because air bends each colour by a slightly different amount. Sirius, the brightest star in the night sky, is famous for this when it is low."
+      },
+      {
+        "h": "A headache for astronomers",
+        "text": "Twinkling blurs the view through a telescope. That is why large observatories are built on high mountains, above much of the air, and why some telescopes are sent into space. Out there, stars do not twinkle at all."
+      }
+    ],
+    "tip": "A night of strong twinkling means unsteady air. That is no problem for the naked eye, but details on the Moon and planets will look blurred in a telescope.",
+    "target": "star:32349",
+    "related": ["planet:jupiter", "planet:saturn"]
+  },
+  {
+    "id": "magnitude",
+    "cat": "basics",
+    "minutes": 2,
+    "title": "How bright is a star?",
+    "subtitle": "The magnitude scale: lower is brighter",
+    "intro": "Astronomers measure the brightness of stars with a number called magnitude. The scale runs backwards: the smaller the number, the brighter the star.",
+    "steps": [],
+    "body": [
+      {
+        "h": "A scale that runs backwards",
+        "text": "The idea is about 2,000 years old. Greek astronomers sorted the stars into six classes. The brightest were stars of the first magnitude, and the faintest the eye could see were of the sixth. Think of it as a race: first place beats sixth.\n\nModern instruments made the scale exact and stretched it in both directions. Very bright objects now have magnitudes below zero."
+      },
+      {
+        "h": "How big is one step?",
+        "text": "One step of magnitude is a change of about 2.5 times in brightness. Five steps are exactly 100 times. So a star of magnitude 1 is 100 times brighter than a star of magnitude 6."
+      },
+      {
+        "h": "Some landmarks",
+        "text": "Sirius, the brightest star in the night sky, is magnitude −1.4. Vega is 0 and Polaris, the North Star, is 2. Under a dark sky the faintest stars you can see are about magnitude 6. In a city the limit is often only 3 or 4.\n\nThe planets and the Moon are brighter still. Venus reaches about −4, the full Moon about −13 and the Sun about −27."
+      },
+      {
+        "h": "Bright is not the same as powerful",
+        "text": "Magnitude tells you how bright a star looks from Earth, not how much light it really gives off. A modest star nearby can outshine a giant far away. Sirius looks brightest mainly because it is close, less than 9 light-years from us."
+      }
+    ],
+    "tip": "Count how many stars of the Little Dipper you can see. They range from magnitude 2 to 5, so they are a handy gauge of how dark your sky is.",
+    "target": "star:32349",
+    "related": ["star:91262", "star:11767", "planet:venus", "con:UMi"]
+  },
+  {
+    "id": "light-year",
+    "cat": "basics",
+    "minutes": 1,
+    "title": "What is a light-year?",
+    "subtitle": "A distance, not a time",
+    "intro": "Space is too big for kilometres. Astronomers measure it by how long light takes to cross it.",
+    "steps": [],
+    "body": [
+      {
+        "h": "How far is that?",
+        "text": "Nothing travels faster than light. It covers about 300,000 kilometres every second, enough to circle Earth more than seven times. In one year it travels about 9.5 trillion kilometres. That distance is one light-year.\n\nDespite the word year, a light-year is a unit of distance, like a kilometre. It does not measure time."
+      },
+      {
+        "h": "A ladder of distances",
+        "text": "The Moon is a little over one light-second away. Sunlight takes about 8 minutes to reach us. The nearest stars beyond the Sun are about 4 light-years away. Sirius is less than 9 light-years away and Vega about 25. The centre of our galaxy is about 26,000 light-years away, and the Andromeda Galaxy about 2.5 million."
+      },
+      {
+        "h": "Looking far is looking back",
+        "text": "Light takes time to arrive, so you never see the sky as it is now. You see Vega as it was 25 years ago. The light of the Andromeda Galaxy set out 2.5 million years ago, long before there were people like us."
+      }
+    ],
+    "tip": "On a dark autumn night, look for the Andromeda Galaxy. At 2.5 million light-years it is the most distant thing most people can see without a telescope.",
+    "target": "dso:M31",
+    "related": ["star:32349", "star:91262", "sun", "moon"]
+  },
+  {
+    "id": "dark-adaptation",
+    "cat": "basics",
+    "minutes": 2,
+    "title": "How to see more stars",
+    "subtitle": "Give your eyes time in the dark",
+    "intro": "You do not need a telescope to see thousands of stars. You need a dark place, a little patience and no bright lights.",
+    "steps": [
+      {
+        "title": "Pick a night without the Moon",
+        "text": "A bright Moon lights up the whole sky and hides the faint stars. The darkest nights are around new moon. You can also observe before the Moon rises or after it sets."
+      },
+      {
+        "title": "Get away from city lights",
+        "text": "City glow hides all but the brightest stars. Even a short drive out of town makes a big difference. Deserts, mountains and open countryside are best. At home, pick the darkest corner you can and keep street lamps out of your line of sight."
+      },
+      {
+        "title": "Give your eyes 20 to 30 minutes",
+        "text": "In the dark your pupils widen within seconds, but the important change is slower. The light-sensitive cells in your eyes need 20 to 30 minutes to reach full sensitivity. The longer you wait, the more faint stars appear."
+      },
+      {
+        "title": "Use red light only",
+        "text": "One glance at a white torch or a bright screen undoes the wait. Dim red light disturbs night vision far less. Use a red torch, turn your screen brightness down and switch on the night vision mode in this app."
+      },
+      {
+        "title": "Look slightly to one side",
+        "text": "To catch a very faint object, do not stare straight at it. Look a little to one side. The edge of your vision is more sensitive to dim light than the centre."
+      }
+    ],
+    "body": [
+      {
+        "h": "What a dark sky gives you",
+        "text": "From a city centre you may count a few dozen stars. From a truly dark place you can see a few thousand at once, along with the Milky Way."
+      }
+    ],
+    "tip": "Lie back on a mat or a reclining chair. It is easier on the neck, and you take in more of the sky at once.",
+    "target": null,
+    "related": ["dso:M45", "dso:M31", "con:Sgr", "moon"]
+  },
+  {
+    "id": "moon-phases",
+    "cat": "basics",
+    "minutes": 2,
+    "title": "Why the Moon changes shape",
+    "subtitle": "One cycle every 29.5 days",
+    "intro": "The Moon has no light of its own. It shines because the Sun lights it, and the shape we see depends on where the Moon is on its path around Earth.",
+    "steps": [],
+    "body": [
+      {
+        "h": "Always half lit",
+        "text": "The Sun always lights one half of the Moon, the half that faces the Sun. As the Moon circles Earth, we see that lit half from an angle that changes day by day. Sometimes we see all of it, sometimes a thin sliver and sometimes none.\n\nThe phases are not caused by Earth’s shadow. That shadow falls on the Moon only during a lunar eclipse."
+      },
+      {
+        "h": "The cycle",
+        "text": "At new moon the Moon lies in the direction of the Sun, and its lit side faces away from us. A day or two later a thin crescent appears low in the west after sunset. It grows evening by evening. After about a week we see half a disc, the phase called first quarter. After about two weeks comes the full moon, which rises around sunset and shines all night. Then the Moon shrinks again, passes last quarter and ends as a thin crescent before dawn.\n\nThe whole cycle takes about 29.5 days."
+      },
+      {
+        "h": "When to look",
+        "text": "The Moon rises about 50 minutes later each day. A growing Moon is an evening sight. A shrinking Moon rises late at night and is still up in the morning, when you can often see it in daylight."
+      },
+      {
+        "h": "Growing or shrinking?",
+        "text": "In the Northern Hemisphere, a Moon lit on its right-hand side is growing. Lit on the left, it is shrinking. South of the equator it is the other way round."
+      },
+      {
+        "h": "Months and moons",
+        "text": "Many traditional calendars follow the Moon. In the Hebrew and Islamic calendars each month begins around the new moon, so the full moon always falls in the middle of the month."
+      }
+    ],
+    "tip": "For stargazing, choose the nights around new moon. For looking at the Moon itself through binoculars, choose first quarter: long shadows along the line between light and dark make the craters stand out.",
+    "target": "moon",
+    "related": ["sun"]
+  },
+  {
+    "id": "red-giant",
+    "cat": "stars",
+    "minutes": 3,
+    "title": "What is a red giant?",
+    "subtitle": "An old star, swollen and cooled",
+    "intro": "A red giant is a star near the end of its life. It has used up the fuel at its centre, swollen to an enormous size and cooled to an orange-red glow.",
+    "steps": [],
+    "body": [
+      {
+        "h": "The long, steady middle of a star’s life",
+        "text": "For most of its life a star shines by turning hydrogen into helium deep in its core. The energy pushing outward balances the gravity pulling inward, so the star keeps a steady size. Our Sun has been doing this for about 4.6 billion years."
+      },
+      {
+        "h": "Why it swells",
+        "text": "In the end the hydrogen in the core runs out. The core shrinks and heats up, and hydrogen begins to fuse in a layer around it. The star now produces more energy than before. That extra energy pushes the outer layers outward, and the star grows to tens or even hundreds of times its former width."
+      },
+      {
+        "h": "Why it turns red",
+        "text": "As the outer layers spread out, the surface cools, from about 5,500°C for a star like the Sun to about 4,000°C or less. A cooler surface glows orange and red, like hot metal as it cools. Yet the star is now so large that in total it shines far more brightly than before."
+      },
+      {
+        "h": "Two you can see",
+        "text": "Aldebaran, the orange eye of Taurus the Bull, is about 65 light-years away and about 45 times as wide as the Sun. Arcturus, in Boötes, is the brightest star in the northern half of the sky. It is about 37 light-years away and about 25 times as wide as the Sun. Both show a clear orange tint to the naked eye."
+      },
+      {
+        "h": "The Sun’s future",
+        "text": "The Sun is about halfway through its life. In about 5 billion years it too will become a red giant. It will swell until it swallows Mercury and probably Venus, and Earth will be scorched even if it survives. In the end the Sun will shed its outer layers into space and shrink to a white dwarf: a dense star about the size of Earth that slowly cools."
+      },
+      {
+        "h": "The heavier cousins: red supergiants",
+        "text": "Betelgeuse in Orion and Antares in Scorpius are red supergiants. They were born with more than ten times the Sun’s mass and are hundreds of times its width. If either stood in the Sun’s place, it would reach out past the orbit of Mars. Stars this heavy do not fade quietly. They end their lives in a supernova explosion."
+      }
+    ],
+    "tip": "To find Arcturus, follow the curve of the Big Dipper’s handle away from the bowl. The first bright star along that arc is Arcturus.",
+    "target": "star:21421",
+    "related": ["star:69673", "star:27989", "star:80763", "sun"]
+  },
+  {
+    "id": "star-colors",
+    "cat": "stars",
+    "minutes": 2,
+    "title": "Why stars have different colours",
+    "subtitle": "Colour is a thermometer",
+    "intro": "Look closely and the stars are not all white. Some are bluish, some yellow, some orange. The colour tells you how hot the surface of the star is.",
+    "steps": [],
+    "body": [
+      {
+        "h": "Blue is hot, red is cool",
+        "text": "Heat a piece of metal and it glows red, then orange, then yellow-white. If it got hotter still it would turn blue-white. Stars follow the same rule. It is the opposite of the marks on a tap: in the sky red means cool and blue means hot."
+      },
+      {
+        "h": "The scale",
+        "text": "Red and orange stars are the coolest, at roughly 3,000 to 4,500°C. Yellow stars like the Sun are about 5,500°C. White stars such as Sirius and Vega are close to 10,000°C. Blue-white stars are hotter still: Rigel is about 12,000°C, and some stars pass 30,000°C."
+      },
+      {
+        "h": "See it for yourself",
+        "text": "Orion is the best place to compare. Betelgeuse, at the hunter’s shoulder, is clearly orange-red. Rigel, at his foot, is blue-white. Other easy ones are orange Arcturus and Aldebaran, golden-yellow Capella and blue-white Vega."
+      },
+      {
+        "h": "Why most stars look white",
+        "text": "The colour sensors in our eyes need plenty of light. Faint stars are too dim to trigger them, so they look white or grey. Only the brighter stars show their colours."
+      },
+      {
+        "h": "Why there are no green stars",
+        "text": "A star gives off a mixture of all colours. A star whose light peaks in green also sends out plenty of red and blue, and the eye blends it all into white. The Sun is a star of this kind."
+      }
+    ],
+    "tip": "Colours show up better in binoculars. Turn the focus slightly so the star becomes a small blur, and the colour is easier to see.",
+    "target": "con:Ori",
+    "related": ["star:27989", "star:24436", "star:69673", "star:24608"]
+  },
+  {
+    "id": "star-life",
+    "cat": "stars",
+    "minutes": 3,
+    "title": "The life of a star",
+    "subtitle": "From a cloud of gas to a white dwarf",
+    "intro": "Stars are born, shine for millions or billions of years, and die. How long a star lives and how it ends depend mostly on one thing: the mass it is born with.",
+    "steps": [],
+    "body": [
+      {
+        "h": "Birth in a cloud",
+        "text": "Stars form inside huge, cold clouds of gas and dust called nebulae. Gravity pulls a clump of the cloud together, and as it shrinks its centre grows hotter. When the core reaches millions of degrees, hydrogen begins to fuse into helium and the star switches on.\n\nYou can see a place where stars are being born with your own eyes. The Orion Nebula, the fuzzy patch in Orion’s Sword, is about 1,300 light-years away, and stars are forming in it right now."
+      },
+      {
+        "h": "The long quiet years",
+        "text": "A star spends about 90 per cent of its life steadily turning hydrogen into helium. Astronomers call this stage the main sequence. The Sun is in it now, about halfway through a life of roughly 10 billion years.\n\nHeavy stars burn their fuel much faster. A star with ten times the Sun’s mass lasts only tens of millions of years. Red dwarfs, which are small and dim, use their fuel so sparingly that they can shine for far longer than the universe has existed so far."
+      },
+      {
+        "h": "Old age",
+        "text": "When the hydrogen in the core runs out, the star swells into a red giant. Aldebaran and Arcturus are at this stage. The heaviest stars become red supergiants, like Betelgeuse."
+      },
+      {
+        "h": "Two endings",
+        "text": "A star like the Sun ends gently. It blows its outer layers into space as a glowing shell of gas and leaves its hot core behind: a white dwarf. A white dwarf is about the size of Earth but holds about half the Sun’s mass or more. It makes no new energy and slowly cools.\n\nA star born with more than about eight times the Sun’s mass ends violently. Its core collapses and the star explodes as a supernova, which for a few weeks can shine like billions of suns. What remains is a neutron star or a black hole."
+      },
+      {
+        "h": "Made of stars",
+        "text": "Almost every element heavier than hydrogen and helium was made inside stars or in their explosions, and then scattered into space. New stars and planets form from that enriched gas. The oxygen you breathe and the iron in your blood were made in stars that died before the Sun was born."
+      }
+    ],
+    "tip": "The Pleiades are a family of young stars, about 100 million years old, that were born together from one cloud. Look for them near Taurus on autumn and winter evenings.",
+    "target": "dso:M42",
+    "related": ["dso:M45", "sun", "star:27989", "star:21421"]
+  },
+  {
+    "id": "double-stars",
+    "cat": "stars",
+    "minutes": 2,
+    "title": "Double stars",
+    "subtitle": "Stars that come in pairs",
+    "intro": "The Sun travels through space alone, but many stars do not. About half of the stars like the Sun have at least one partner, and the two circle each other for billions of years.",
+    "steps": [],
+    "body": [
+      {
+        "h": "Mizar and Alcor: test your eyes",
+        "text": "Find the Big Dipper and look at the middle star of its handle. That is Mizar. Look closely and you may see a fainter star right beside it. That is Alcor. The pair is sometimes called the Horse and Rider, and according to tradition it once served as a test of eyesight.\n\nThe gap between them in the sky is a little more than a third of the Moon’s width. Most people with normal eyesight can split them under a reasonably dark sky."
+      },
+      {
+        "h": "More than meets the eye",
+        "text": "A small telescope shows that Mizar itself is two stars. Finer measurements show that each of those is a close pair, and that Alcor is a pair too. What looks like one star in the Dipper’s handle is really six, about 80 light-years away."
+      },
+      {
+        "h": "Algol, the Demon Star",
+        "text": "Algol, in Perseus, is a double star you can detect without seeing its two stars apart. Every 2 days and 21 hours it fades to about a third of its usual brightness, then recovers. The whole event lasts about 10 hours.\n\nThe cause is an eclipse. Algol’s two stars orbit each other, and we see the orbit almost edge-on. When the dimmer star passes in front of the brighter one, it blocks part of its light.\n\nThe name comes from Arabic and means the demon’s head. In the sky Algol marks the head of Medusa, held by the hero Perseus."
+      },
+      {
+        "h": "True pairs and chance pairs",
+        "text": "Not every close pair of stars is a real couple. Some only appear close because they lie in the same direction, one far behind the other."
+      }
+    ],
+    "tip": "To catch Algol fading, compare it with the stars around it on several different nights. On most nights it is the second brightest star in Perseus. During an eclipse it is clearly fainter.",
+    "target": "star:65378",
+    "related": ["star:14576", "con:UMa", "con:Per"]
+  },
+  {
+    "id": "what-is-constellation",
+    "cat": "constellations",
+    "minutes": 2,
+    "title": "What is a constellation?",
+    "subtitle": "88 pictures that map the whole sky",
+    "intro": "A constellation is a pattern of stars that people joined into a picture and gave a name. Today the word also means an official region of the sky, like a country on a map.",
+    "steps": [],
+    "body": [
+      {
+        "h": "Pictures in the sky",
+        "text": "People everywhere have joined the stars into figures: hunters, animals, heroes and tools. The pictures helped them remember the sky, follow the seasons and find their way. Many of the names in use today come from the ancient Greeks, who inherited some of them from Mesopotamia."
+      },
+      {
+        "h": "The official 88",
+        "text": "In 1922 the International Astronomical Union agreed on a list of 88 constellations, and by 1930 it had drawn exact borders around each one. Together they cover the whole sky with no gaps, so every star belongs to exactly one constellation. About half of them were already known in ancient Greece. The rest were added between the 1500s and the 1700s, many of them in southern skies that the Greeks never saw."
+      },
+      {
+        "h": "Close together only from here",
+        "text": "The stars of a constellation usually have nothing to do with each other. They lie at very different distances and only look like neighbours from where we stand. From elsewhere in the galaxy the same stars would make a completely different pattern."
+      },
+      {
+        "h": "Patterns that are not constellations",
+        "text": "Some of the best-known shapes are not on the official list. They are called asterisms. The Big Dipper is only the brightest part of Ursa Major, the Great Bear. The Summer Triangle joins three stars from three different constellations. Orion’s Belt is three stars inside Orion."
+      },
+      {
+        "h": "One sky, many stories",
+        "text": "Different cultures drew different pictures with the same stars. The Big Dipper of North America is the Plough in Britain and a wagon in much of Europe and in Hebrew."
+      }
+    ],
+    "tip": "Start with the shapes, not the borders. Learn three or four bright patterns, such as the Big Dipper, Orion and the W of Cassiopeia, and use them as signposts to everything else.",
+    "target": "con:UMa",
+    "related": ["con:Ori", "con:Cas", "con:Cyg"]
+  },
+  {
+    "id": "winter-sky",
+    "cat": "constellations",
+    "minutes": 2,
+    "title": "A tour of the winter sky",
+    "subtitle": "Start at Orion’s Belt",
+    "intro": "Winter evenings have more bright stars than any other season, and one pattern leads you to the rest. These directions are for mid-northern latitudes, facing south.",
+    "steps": [
+      {
+        "title": "Find Orion’s Belt",
+        "text": "On a winter evening, face south and look for three bright stars close together in a short, straight row. Nothing else in the sky looks like it. This is the belt of Orion the Hunter."
+      },
+      {
+        "title": "Meet Betelgeuse and Rigel",
+        "text": "Above the belt and to the left is orange-red Betelgeuse, the hunter’s shoulder. Below it and to the right is blue-white Rigel, his foot. With two more stars they make a tall box around the belt."
+      },
+      {
+        "title": "Follow the belt down to Sirius",
+        "text": "Extend the line of the belt down and to the left, about two fists at arm’s length. You arrive at Sirius, the brightest star in the night sky. It belongs to Canis Major, the Great Dog."
+      },
+      {
+        "title": "Follow the belt up to Aldebaran",
+        "text": "Now go the other way, up and to the right, for about the same distance. The orange star you reach is Aldebaran, the eye of Taurus the Bull. It sits at one tip of a V of fainter stars."
+      },
+      {
+        "title": "Carry on to the Pleiades",
+        "text": "Keep going along the same line past Aldebaran, a little more than one fist. You reach a small, tight cluster of stars, the Pleiades. Most people see six stars in it. Binoculars show dozens."
+      },
+      {
+        "title": "Look below the belt",
+        "text": "Hanging below the belt is a short line of fainter stars, Orion’s Sword. The middle one looks slightly fuzzy. It is the Orion Nebula, a cloud of gas where new stars are being born."
+      }
+    ],
+    "body": [
+      {
+        "h": "When to look",
+        "text": "On December evenings Orion rises in the east. In late January and February it is at its highest, due south, at about nine in the evening. By April it is already setting in the west as darkness falls."
+      },
+      {
+        "h": "The Winter Triangle",
+        "text": "Betelgeuse, Sirius and Procyon, a bright star to the left of Orion, form a large triangle with nearly equal sides. It is called the Winter Triangle."
+      }
+    ],
+    "tip": "South of the equator Orion appears upside down: Sirius is above the belt and Aldebaran below it.",
+    "target": "con:Ori",
+    "related": ["star:32349", "star:21421", "dso:M45", "dso:M42"]
+  },
+  {
+    "id": "summer-triangle",
+    "cat": "constellations",
+    "minutes": 2,
+    "title": "Find the Summer Triangle",
+    "subtitle": "Vega, Deneb and Altair",
+    "intro": "Three bright stars form a huge triangle that dominates summer nights. Once you know it, the summer sky is easy to read. These directions are for mid-northern latitudes.",
+    "steps": [
+      {
+        "title": "Start with Vega",
+        "text": "On a summer evening, look high in the east for a brilliant blue-white star. That is Vega. By late summer it is almost straight overhead as darkness falls. Do not confuse it with orange Arcturus, which shines in the west at the same hour."
+      },
+      {
+        "title": "Find Deneb",
+        "text": "From Vega, look down and to the left, toward the north-east, about two and a half fists at arm’s length. The bright star there is Deneb, the faintest of the three."
+      },
+      {
+        "title": "Find Altair",
+        "text": "Now look well below Vega and to the right, toward the south-east, about three and a half fists away. The bright star there is Altair. You can recognise it by the two fainter stars that stand on either side of it in a short line."
+      },
+      {
+        "title": "Join the dots",
+        "text": "The three stars make a long, narrow triangle with Altair at the sharp end. It is very large: your outstretched hand at arm’s length will not cover it."
+      }
+    ],
+    "body": [
+      {
+        "h": "Three stars, three constellations",
+        "text": "The Summer Triangle is not a constellation. Each corner belongs to a different one. Vega is in Lyra, the Lyre. Deneb is the tail of Cygnus, the Swan, whose long neck stretches into the triangle. Altair is in Aquila, the Eagle.\n\nThe distances are very different too. Vega is about 25 light-years away and Altair about 17. Deneb is well over a thousand light-years away. It looks almost as bright as the others only because it is a supergiant that gives off tens of thousands of times more light than the Sun."
+      },
+      {
+        "h": "When to look",
+        "text": "In June and July the triangle is high in the east after dark. In August and September it is overhead. On autumn evenings you can still see it in the west."
+      }
+    ],
+    "tip": "From a dark place, look for the Milky Way. It runs through the triangle, passing Deneb and continuing between Vega and Altair.",
+    "target": "star:91262",
+    "related": ["star:102098", "star:97649", "con:Cyg", "con:Aql"]
+  },
+  {
+    "id": "milky-way",
+    "cat": "constellations",
+    "minutes": 2,
+    "title": "The Milky Way",
+    "subtitle": "Our galaxy, seen from the inside",
+    "intro": "On a dark night a pale, cloudy band stretches across the sky. It is the combined light of billions of distant stars in our own galaxy.",
+    "steps": [],
+    "body": [
+      {
+        "h": "What it is",
+        "text": "The Milky Way is the galaxy we live in. It is a vast, flat disc of stars, gas and dust, with a bright bulge at the centre and spiral arms around it. It holds at least 100 billion stars and is about 100,000 light-years across. The Sun is one of those stars, roughly halfway between the centre and the edge."
+      },
+      {
+        "h": "Why it looks like a band",
+        "text": "We are inside the disc. When we look along it we see so many distant stars that their light merges into a glowing band. When we look out of the disc, above or below it, we see far fewer stars and a darker sky.\n\nEvery star you can see with the naked eye belongs to the Milky Way. The dark lanes inside the band are not gaps. They are clouds of dust that hide the light behind them."
+      },
+      {
+        "h": "When and where to look",
+        "text": "From mid-northern latitudes the best time is a summer evening. The brightest part lies low in the south, toward Sagittarius and Scorpius. That is the direction of the centre of the galaxy, about 26,000 light-years away. From there the band climbs through Aquila and Cygnus, passes high overhead and comes down in the north-east through Cassiopeia.\n\nIn winter we face the other way, toward the outer edge of the galaxy. The band is still there, running past Orion, but it is much fainter."
+      },
+      {
+        "h": "You need a dark sky",
+        "text": "The Milky Way is faint. City lights and moonlight wipe it out completely. Choose a night without the Moon, get well away from town and give your eyes time to adjust to the dark."
+      }
+    ],
+    "tip": "In Sagittarius, look for eight stars in the shape of a teapot. The centre of the galaxy lies just beyond the spout, and the Milky Way looks like steam rising from it.",
+    "target": "con:Sgr",
+    "related": ["con:Sco", "con:Aql", "con:Cyg", "con:Cas"]
+  },
+  {
+    "id": "spot-planets",
+    "cat": "planets",
+    "minutes": 3,
+    "title": "How to spot the planets",
+    "subtitle": "Five worlds you can see without a telescope",
+    "intro": "Five planets are bright enough to see with your eyes alone: Mercury, Venus, Mars, Jupiter and Saturn. Each has its own look, and once you know it you can pick them out at a glance.",
+    "steps": [],
+    "body": [
+      {
+        "h": "Where to look",
+        "text": "All the planets keep close to one line across the sky, the ecliptic, which is also the path of the Sun and the Moon. Unlike stars, they shine with a steady light and hardly twinkle. Because they move, they are not marked on printed star charts. The map in this app shows where each one is tonight.\n\nUranus and Neptune are up there too, but they are too faint to find without binoculars or a telescope."
+      },
+      {
+        "h": "Venus: the dazzling one",
+        "text": "Venus is the brightest object in the sky after the Sun and the Moon. Its light is a brilliant white and it is impossible to miss. You only ever see it in the west after sunset or in the east before sunrise, never in the middle of the night. That is why it is known as both the evening star and the morning star."
+      },
+      {
+        "h": "Jupiter: bright and steady",
+        "text": "Jupiter is a bright, creamy-white light, brighter than any star. Unlike Venus it can appear at any hour, and for part of the year it shines all night. Hold binoculars steady and you may see up to four of its moons beside it, tiny dots in a row."
+      },
+      {
+        "h": "Mars: the orange one",
+        "text": "Mars is easy to recognise by its orange-red colour. Its brightness changes a great deal. About every two years Earth passes close to it, and for a few months Mars is one of the brightest lights in the sky. The rest of the time it looks like an ordinary orange star."
+      },
+      {
+        "h": "Saturn: calm and golden",
+        "text": "Saturn looks like a bright star with a steady, pale yellow light. It moves slowly and stays in the same part of the sky for a year or more. Its rings cannot be seen with the eye or with ordinary binoculars, but a small telescope shows them."
+      },
+      {
+        "h": "Mercury: the hardest",
+        "text": "Mercury never strays far from the Sun, so you can only see it low in the twilight, for about two weeks at a time. Look just above the horizon, 30 to 45 minutes after sunset or before sunrise, from a place with a clear, open horizon. It looks like a fairly bright star in the glow of dusk or dawn."
+      }
+    ],
+    "tip": "When the Moon is in the sky, use it as a guide. It follows almost the same path as the planets, so a bright, steady light near the Moon is often a planet.",
+    "target": "planet:jupiter",
+    "related": ["planet:venus", "planet:mars", "planet:saturn", "planet:mercury"]
+  },
+  {
+    "id": "orion-myth",
+    "cat": "myths",
+    "minutes": 2,
+    "title": "Orion and the Scorpion",
+    "subtitle": "Why the hunter flees across the sky",
+    "intro": "The ancient Greeks saw a giant hunter in the stars of Orion. The stories they told about him explain, in their own way, why he and the Scorpion are never seen side by side.",
+    "steps": [],
+    "body": [
+      {
+        "h": "The hunter",
+        "text": "In Greek myth Orion was a giant and the greatest hunter in the world. As usual with myths, the story has many versions and they do not agree. In one of the best known, he boasted that he could kill every animal on Earth."
+      },
+      {
+        "h": "The scorpion",
+        "text": "The boast angered Gaia, the goddess of the Earth. She sent a giant scorpion against him, and its sting killed the hunter. Afterwards the gods placed both of them among the stars, but on opposite sides of the sky, so that they would never meet again."
+      },
+      {
+        "h": "What the sky shows",
+        "text": "This part you can check for yourself. Orion and Scorpius lie on nearly opposite sides of the sky. Orion rules the evenings of winter and Scorpius those of summer. From mid-northern latitudes, as the first stars of the Scorpion rise in the south-east, Orion is already sinking in the west. You never see the two whole figures in the sky at the same time.\n\nThis is a myth, of course, not an explanation. But it has helped people remember how the sky is arranged for more than two thousand years."
+      },
+      {
+        "h": "Orion’s companions",
+        "text": "The sky around Orion is full of his story. His two dogs follow at his heels: Canis Major, with brilliant Sirius, and Canis Minor. Facing him, Taurus the Bull lowers its horns. Beyond the bull are the Pleiades, seven sisters whom Orion chased, in another tale, until the gods turned them into stars. He still follows them across the sky every night."
+      },
+      {
+        "h": "Other names, other stories",
+        "text": "Orion is so striking that almost every culture told a story about it. The ancient Egyptians linked it with the god Osiris. In the Hebrew Bible, the Book of Job mentions Kesil and Kimah, which are usually identified with Orion and the Pleiades."
+      }
+    ],
+    "tip": "The Scorpion has a red heart, the star Antares. Look for it low in the south on summer evenings, half a year after Orion’s season.",
+    "target": "con:Ori",
+    "related": ["con:Sco", "con:CMa", "con:Tau", "dso:M45"]
+  }
+]

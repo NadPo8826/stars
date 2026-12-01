@@ -1,0 +1,192 @@
+// What you see when you tap something: a compact card over the sky, and the full encyclopedia page.
+import { useEffect, useMemo, useState } from 'react';
+import { getArticle, imageUrl, starFacts, type ArticleResult, type StarFacts } from '../core/content';
+import { getObj, nameOf } from '../core/catalog';
+import { bvToClass, moonPhaseAngle } from '../core/astro';
+import { pop, push, select, simNow, useApp } from '../core/store';
+import { fmtNum, fmtSmart, fmtTime, t, useT } from '../core/i18n';
+import type { StringKey } from '../core/i18n/en';
+import { PLANETS, SUN } from '../data/planets';
+import { satInfo } from '../core/satellites';
+import { can, withFeature } from '../core/entitlements';
+import type { ObjId, SkyObj } from '../core/types';
+import { BackButton, Chevron, fmtAlt, fmtDir, fmtMag, orbStyle, showInSky, statusText, useObjInfo, useRiseSet } from './common';
+import { Icon } from './icons';
+
+const LIGHT_MIN_PER_AU = 8.3168;
+const MOON_KEYS = ['new', 'waxingCrescent', 'firstQuarter', 'waxingGibbous', 'full', 'waningGibbous', 'lastQuarter', 'waningCrescent'] as const;
+export const moonPhaseName = (date: Date) => t(`moon.${MOON_KEYS[Math.round(moonPhaseAngle(date) / 45) % 8]}` as StringKey);
+
+function useStarFacts(id: ObjId | null) {
+  const [f, set] = useState<StarFacts | null>(null);
+  useEffect(() => { set(null); if (id?.startsWith('star:')) { let live = true; void starFacts(id).then(x => live && set(x)); return () => { live = false; }; } }, [id]);
+  return f;
+}
+
+/** The fourth tile: how far away the object is, in the most natural unit. */
+function distanceTile(obj: SkyObj, facts: StarFacts | null): { v: string; k: string } | null {
+  const b = useApp.getState().bodies.find(x => x.id === obj.id);
+  if (obj.kind === 'moon' && b) return { v: t('u.km', { n: fmtNum(Math.round(b.distAu * 149597870.7 / 1000) * 1000) }), k: t('obj.distance') };
+  if (b) { const m = b.distAu * LIGHT_MIN_PER_AU; return { v: t('u.min', { n: fmtNum(m, m < 10 ? 1 : 0) }), k: t('obj.lightTime') }; }
+  if (facts?.distLy) return { v: fmtSmart(facts.distLy), k: t('u.ly', { n: '' }).trim() };
+  return null;
+}
+
+/** Compact card for the selected object, sitting above the dock. */
+export function ObjectSheet() {
+  const tt = useT(), id = useApp(s => s.selected), info = useObjInfo(id), rs = useRiseSet(info?.obj ?? null), facts = useStarFacts(id);
+  if (!id || !info) return null;
+  const { obj } = info, isSat = obj.kind === 'satellite', sat = isSat ? satInfo(id, new Date(simNow()), useApp.getState().location.lat, useApp.getState().location.lon) : null;
+  const dist = isSat ? null : distanceTile(obj, facts), isCon = obj.kind === 'constellation';
+  return (
+    <section className="sheet glass" aria-label={info.name}>
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
+        <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 5 }}>
+          <div className="eyebrow plain">{info.kindLine}</div>
+          <h2>{info.name}</h2>
+        </div>
+        <button className="round" aria-label={tt('common.close')} onClick={() => select(null)} style={{ background: 'var(--tile)' }}><Icon name="close" size={16} /></button>
+      </div>
+      <div className={'tiles' + (dist || sat ? '' : isCon ? ' three' : ' three')}>
+        {!isCon && !isSat && <div className="tile"><b className="num">{fmtMag(obj.mag)}</b><span>{tt('obj.magnitude')}</span></div>}
+        <div className="tile"><b className="num">{fmtAlt(info.alt)}</b><span>{tt('obj.altitude')}</span></div>
+        <div className="tile"><b className="num">{fmtDir(info.az)}</b><span>{tt('obj.direction')}</span></div>
+        {dist && <div className="tile"><b className="num">{dist.v}</b><span>{dist.k}</span></div>}
+        {sat && <div className="tile"><b className="num">{tt('u.km', { n: fmtNum(Math.round(sat.heightKm)) })}</b><span>{tt('sat.height')}</span></div>}
+        {sat && <div className="tile"><b className="num">{tt('u.kms', { n: fmtNum(sat.speedKms, 1) })}</b><span>{tt('sat.speed')}</span></div>}
+        {isCon && <div className="tile"><b>{info.up ? tt('obj.upNow') : tt('obj.belowNow')}</b><span>{obj.names.la}</span></div>}
+      </div>
+      {rs && !rs.alwaysUp && !rs.neverUp && (
+        <div className="times num"><span>{tt('obj.rises')} <b>{fmtTime(rs.rise)}</b></span><span>{tt('obj.highest')} <b>{fmtTime(rs.transit)}</b></span><span>{tt('obj.sets')} <b>{fmtTime(rs.set)}</b></span></div>
+      )}
+      {rs?.alwaysUp && <div className="times"><span>{tt('obj.alwaysUp')}</span></div>}
+      {rs?.neverUp && <div className="times"><span>{tt('obj.neverUp')}</span></div>}
+      {sat && <div className="times"><span>{sat.sunlit ? tt('sat.visible') : tt('sat.shadow')}</span></div>}
+      <div className="actions">
+        <button className="primary" onClick={() => showInSky(id)}><Icon name="go" size={18} />{tt('obj.guide')}</button>
+        {!isSat && <button className="secondary" onClick={() => push({ name: 'object', id })}><Icon name="info" size={18} />{tt('obj.details')}</button>}
+      </div>
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+type Row = { k: string; v: string; sub?: string };
+const days = (d: number) => d < 800 ? t('u.days', { n: fmtSmart(d) }) : t('u.years', { n: fmtNum(d / 365.25, 2) });
+const hours = (h: number) => h < 100 ? t('u.hours', { n: fmtSmart(h) }) : t('u.days', { n: fmtSmart(h / 24) });
+const mkm = (m: number) => m < 1 ? t('u.km', { n: fmtNum(m * 1e6) }) : m < 1000 ? t('u.mkm', { n: fmtSmart(m) }) : t('u.bkm', { n: fmtNum(m / 1000, 2) });
+const gases = (g: [string, number][]) => g.map(([k, p]) => `${t(`gas.${k}` as StringKey)} ${fmtSmart(p)}%`).join(' · ');
+
+function planetTabs(id: ObjId): { key: StringKey; rows: Row[] }[] | null {
+  const p = PLANETS[id]; if (!p) return null; const moon = id === 'moon';
+  return [
+    { key: 'tab.orbit', rows: [
+      { k: moon ? t('obj.distance') : t('p.distSun'), v: mkm(p.orbit.aMkm), sub: moon ? undefined : t('u.au', { n: fmtNum(p.orbit.au, 2) }) },
+      { k: t('p.perihelion'), v: mkm(p.orbit.periMkm) }, { k: t('p.aphelion'), v: mkm(p.orbit.aphMkm) },
+      { k: t('p.period'), v: days(p.orbit.periodDays) }, { k: t('p.ecc'), v: fmtNum(p.orbit.ecc, 3) }, { k: t('p.incl'), v: t('u.deg', { n: fmtNum(p.orbit.incl, 2) }) }].filter(r => !(moon && (r.k === t('p.perihelion') || r.k === t('p.aphelion')))) },
+    { key: 'tab.body', rows: [
+      { k: t('p.diameter'), v: t('u.km', { n: fmtNum(p.body.diameterKm) }), sub: t('u.earths', { n: fmtNum(p.body.diameterKm / 12756, 2) }) },
+      { k: t('p.mass'), v: t('u.earths', { n: fmtSmart(p.body.massE) }) }, { k: t('p.gravity'), v: t('u.earths', { n: fmtNum(p.body.gravityG, 2) }) },
+      { k: t('p.day'), v: hours(p.body.dayHours) }, { k: t('p.tilt'), v: t('u.deg', { n: fmtNum(p.body.tilt, 1) }) },
+      ...(moon ? [] : [{ k: t('p.moons'), v: fmtNum(p.body.moons) }]),
+      { k: t('p.temp'), v: t('u.c', { n: fmtNum(p.body.tempC).replace('-', '−') }) }, { k: t('p.escape'), v: t('u.kms', { n: fmtNum(p.body.escape, 1) }) }, { k: t('p.density'), v: t('u.gcm3', { n: fmtNum(p.body.density, 2) }) }] },
+    { key: 'tab.atmo', rows: p.atmo.gases.length ? [
+      { k: t('p.composition'), v: gases(p.atmo.gases) },
+      ...(p.atmo.pressure != null ? [{ k: t('p.pressure'), v: t('p.bar', { n: fmtSmart(p.atmo.pressure) }) }] : [])] : [{ k: t('tab.atmo'), v: t('gas.none') }] },
+  ];
+}
+function simpleRows(obj: SkyObj, facts: StarFacts | null): Row[] {
+  if (obj.kind === 'sun') return [
+    { k: t('p.diameter'), v: t('u.km', { n: fmtNum(SUN.diameterKm) }), sub: t('u.earths', { n: fmtNum(SUN.diameterEarths) }) }, { k: t('p.mass'), v: t('u.earths', { n: fmtNum(SUN.massE) }) },
+    { k: t('f.temp'), v: t('u.K', { n: fmtNum(SUN.tempK) }) }, { k: t('f.spectral'), v: SUN.spectral }, { k: t('p.day'), v: t('u.days', { n: fmtNum(SUN.rotationDays) }) },
+    { k: t('p.composition'), v: gases(SUN.gases) }, { k: t('p.escape'), v: t('u.kms', { n: fmtNum(SUN.escape, 1) }) }];
+  if (obj.kind === 'star') {
+    const rows: Row[] = [{ k: t('f.colour'), v: t(`star.class.${bvToClass(obj.bv ?? 0.6)}` as StringKey) }];
+    if (facts?.spectral) rows.push({ k: t('f.spectral'), v: facts.spectral });
+    if (facts?.distLy) rows.push({ k: t('f.dist'), v: t('u.ly', { n: fmtSmart(facts.distLy) }) });
+    if (facts?.tempK) rows.push({ k: t('f.temp'), v: t('u.K', { n: fmtNum(facts.tempK) }) });
+    if (facts?.radiusSun) rows.push({ k: t('f.radius'), v: t('u.sunR', { n: fmtSmart(facts.radiusSun) }) });
+    if (facts?.massSun) rows.push({ k: t('f.mass'), v: t('u.sunR', { n: fmtSmart(facts.massSun) }) });
+    if (facts?.lumSun) rows.push({ k: t('f.lum'), v: t('u.sunR', { n: fmtSmart(facts.lumSun) }) });
+    return rows;
+  }
+  if (obj.kind === 'dso') return [
+    { k: t('obj.catalogue'), v: [obj.id.slice(4), obj.ngc].filter(Boolean).join(' · ') }, ...(obj.dim ? [{ k: t('obj.size'), v: t('obj.arcmin', { n: obj.dim.replace('x', ' × ') }) }] : []),
+    { k: t('obj.magnitude'), v: fmtMag(obj.mag), sub: obj.mag < 4.5 ? t('obj.nakedEye') : obj.mag < 6.2 ? t('obj.darkSky') : obj.mag < 9 ? t('obj.binoculars') : t('obj.telescope') }];
+  return [];
+}
+
+function Rows({ rows }: { rows: Row[] }) {
+  return <div className="card" style={{ padding: '2px 16px' }}>{rows.map(r => <div className="kv" key={r.k}><span className="k">{r.k}</span><span className="v num">{r.v}{r.sub && <small>{r.sub}</small>}</span></div>)}</div>;
+}
+const Paras = ({ text }: { text: string }) => <>{text.split(/\n{2,}/).map((p, i) => <p key={i}>{p}</p>)}</>;
+
+/** Full page for one object: where it is now, key facts, and the article. */
+export function ObjectPage({ id }: { id: ObjId }) {
+  const tt = useT(), lang = useApp(s => s.lang), cat = useApp(s => s.catalog)!, info = useObjInfo(id), rs = useRiseSet(info?.obj ?? null), facts = useStarFacts(id);
+  const [res, setRes] = useState<ArticleResult | null>(null), [open, setOpen] = useState(false), [tab, setTab] = useState(0);
+  useEffect(() => { let live = true; setRes(null); setOpen(false); setTab(0); void getArticle(id, lang).then(r => live && setRes(r)); return () => { live = false; }; }, [id, lang]);
+  const tabs = useMemo(() => planetTabs(id), [id, lang]);
+  const conStars = useMemo(() => {
+    if (!id.startsWith('con:')) return []; const abbr = id.slice(4);
+    return Object.entries(cat.starNames).filter(([, s]) => s.c === abbr && s.n).map(([hip]) => getObj(cat, 'star:' + hip)!).sort((a, b) => a.mag - b.mag).slice(0, 6);
+  }, [id, cat]);
+  if (!info) return null;
+  const { obj } = info, art = res?.article ?? null, st = statusText(info, rs), dist = distanceTile(obj, facts), rows = simpleRows(obj, facts), isCon = obj.kind === 'constellation';
+  const dirAttr = art && art.lang !== lang ? (art.lang === 'he' ? 'rtl' : 'ltr') : undefined;
+  return (
+    <div className="screen solid">
+      <div className="screen-in flush">
+        <div className="hero">
+          {art?.image ? <img src={imageUrl(art.image)} alt="" /> : obj.kind === 'star' ? <div className="orb" style={orbStyle(obj.bv ?? 0.6)} /> : null}
+          <div className="back"><BackButton onClick={pop} /></div>
+          <div className="title"><div className="eyebrow plain">{info.kindLine}</div><h1 className="display">{info.name}</h1></div>
+        </div>
+        <div className="pad" style={{ flex: 1, paddingBottom: 'calc(16px + var(--sb))' }}>
+          <div className="status"><b>{st.main}</b>{st.sub && <span className="num">{st.sub}</span>}</div>
+          <div className={'tiles' + (dist && !isCon ? '' : ' three')}>
+            {!isCon && <div className="tile"><b className="num">{fmtMag(obj.mag)}</b><span>{tt('obj.magnitude')}</span></div>}
+            <div className="tile"><b className="num">{fmtAlt(info.alt)}</b><span>{tt('obj.altitude')}</span></div>
+            <div className="tile"><b className="num">{fmtDir(info.az)}</b><span>{tt('obj.direction')}</span></div>
+            {dist && <div className="tile"><b className="num">{dist.v}</b><span>{dist.k}</span></div>}
+            {isCon && <div className="tile"><b>{obj.names.la}</b><span>{id.slice(4)}</span></div>}
+          </div>
+          {obj.kind === 'moon' && <div className="note">{moonPhaseName(new Date(simNow()))} · {tt('obj.lit', { pct: Math.round((useApp.getState().bodies.find(b => b.id === 'moon')?.phase ?? 0) * 100) })}</div>}
+          {rs && !rs.alwaysUp && !rs.neverUp && <div className="times num"><span>{tt('obj.rises')} <b>{fmtTime(rs.rise)}</b></span><span>{tt('obj.highest')} <b>{fmtTime(rs.transit)}</b></span><span>{tt('obj.sets')} <b>{fmtTime(rs.set)}</b></span></div>}
+
+          {art?.summary && <><h2>{tt('obj.about')}</h2><div className="prose" dir={dirAttr}><Paras text={art.summary} /></div></>}
+
+          {tabs && <>
+            <div className="chips">{tabs.map((tb, i) => <button key={tb.key} className={'chip ' + (i === tab ? 'on' : 'plain')} onClick={() => setTab(i)}>{tt(tb.key)}</button>)}</div>
+            <Rows rows={tabs[tab].rows} />
+          </>}
+          {!tabs && rows.length > 0 && <><h2>{tt('obj.atAGlance')}</h2><Rows rows={rows} /></>}
+          {conStars.length > 0 && <>
+            <h2>{tt('obj.stars')}</h2>
+            <div className="card list">{conStars.map(s => (
+              <button className="item" key={s.id} onClick={() => push({ name: 'object', id: s.id })}>
+                <span className="orb" style={{ ...orbStyle(s.bv ?? 0.6), width: 36, height: 36, borderRadius: 18, flex: 'none' }} />
+                <span className="grow"><span className="t">{nameOf(s, lang)}</span><span className="s num">{tt('obj.magnitude')} {fmtMag(s.mag)}</span></span><Chevron />
+              </button>))}</div>
+          </>}
+
+          {res === null && <p className="muted">{tt('art.loading')}</p>}
+          {res && !art && <p className="muted">{res.state === 'offline' ? tt('art.offline') : tt('art.none')}</p>}
+          {art && art.sections.length > 0 && <>
+            <h2>{tt('art.title')}</h2>
+            {res?.state === 'fallback' && <div className="note">{tt('art.fallback')}</div>}
+            {open
+              ? <div className="prose" dir={dirAttr}>{art.sections.map((s, i) => <div key={i}>{s.level <= 2 ? <h3>{s.h}</h3> : <h4>{s.h}</h4>}<Paras text={s.text} /></div>)}</div>
+              : <button className="secondary" onClick={() => withFeature('fullArticles', () => setOpen(true))}>{tt('art.expand')}<Icon name="arrow" size={16} flip={document.documentElement.dir === 'rtl'} /></button>}
+          </>}
+          {art && <p className="credit">
+            {tt('art.source')} <a href={art.url} target="_blank" rel="noreferrer">{tt('art.readOn')}</a>
+            {art.image && <><br />{tt('art.image', { credit: [art.image.artist, art.image.license].filter(Boolean).join(', ') })} · <a href={art.image.source} target="_blank" rel="noreferrer">Wikimedia Commons</a></>}
+          </p>}
+          <div className="bar"><button className="primary" onClick={() => showInSky(id)}><Icon name="go" size={18} />{tt('obj.show')}</button></div>
+        </div>
+      </div>
+    </div>
+  );
+}
+export const articleUnlocked = () => can('fullArticles');

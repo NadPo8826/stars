@@ -1,0 +1,38 @@
+// Small stroke icons, drawn inline so they take the current text colour.
+const P: Record<string, string[]> = {
+  sky: ['M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z', 'M19 16v4M17 18h4'],
+  find: ['M11 4.5a6.5 6.5 0 1 0 0 13a6.5 6.5 0 0 0 0-13z', 'M16 16l4.5 4.5'],
+  moon: ['M20 14.5A8.5 8.5 0 0 1 9.5 4A8.5 8.5 0 1 0 20 14.5z'],
+  book: ['M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5c2-1.500 5-2 8-1.500V5c-3-.5-6 0-8 1.500z', 'M12 6.500v13'],
+  compass: ['M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z', 'M15.5 8.5l-2 5l-5 2l2-5z'],
+  hand: ['M9 11V5.500a1.500 1.500 0 0 1 3 0V10m0-.5V4.500a1.500 1.500 0 0 1 3 0V10m0-3a1.500 1.500 0 0 1 3 0v6.500c0 4-2.500 6.500-6 6.500c-3 0-4.500-1.500-6-4l-2-3.500a1.400 1.400 0 0 1 2.300-1.600L9 14'],
+  layers: ['M12 3l9 5l-9 5l-9-5z', 'M3 13l9 5l9-5'],
+  eye: ['M2 12s3.6-6.500 10-6.500S22 12 22 12s-3.600 6.500-10 6.500S2 12 2 12z', 'M12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6z'],
+  pin: ['M12 21s-7-6.200-7-11a7 7 0 0 1 14 0c0 4.800-7 11-7 11z', 'M12 7.500a2.500 2.500 0 1 0 0 5a2.500 2.500 0 0 0 0-5z'],
+  clock: ['M12 3.500a8.500 8.500 0 1 0 0 17a8.500 8.500 0 0 0 0-17z', 'M12 7v5l3.500 2'],
+  back: ['M15 5l-7 7l7 7'],
+  fwd: ['M9 5l7 7l-7 7'],
+  close: ['M6 6l12 12M18 6L6 18'],
+  go: ['M21 3L10 14', 'M21 3l-7 18l-4-7l-7-4z'],
+  camera: ['M4 8h3l1.500-2h7L17 8h3v11H4z', 'M12 10.500a3 3 0 1 0 0 6a3 3 0 0 0 0-6z'],
+  play: ['M8 5v14l11-7z'],
+  pause: ['M8 5v14M16 5v14'],
+  ff: ['M13 6v12l8-6zM3 6v12l8-6z'],
+  rw: ['M11 6v12l-8-6zM21 6v12l-8-6z'],
+  reset: ['M4 12a8 8 0 1 0 2.500-5.800', 'M4 4v5h5'],
+  info: ['M12 3.500a8.500 8.500 0 1 0 0 17a8.500 8.500 0 0 0 0-17z', 'M12 11v5M12 8v.500'],
+  sat: ['M8 12h8M13 7l4 4-4 4-4-4z', 'M4 9l3 3-3 3M20 9l-3 3 3 3'],
+  check: ['M5 12l5 5l9-10'],
+  arrow: ['M5 12h14M13 6l6 6l-6 6'],
+};
+const FILLED = new Set(['play', 'ff', 'rw']);
+
+export function Icon({ name, size = 20, flip = false }: { name: keyof typeof P | string; size?: number; flip?: boolean }) {
+  const filled = FILLED.has(name);
+  return (
+    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill={filled ? 'currentColor' : 'none'} stroke={filled ? 'none' : 'currentColor'}
+      strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" style={flip ? { transform: 'scaleX(-1)' } : undefined}>
+      {(P[name] ?? []).map((d, i) => <path key={i} d={d} />)}
+    </svg>
+  );
+}

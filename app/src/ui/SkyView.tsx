@@ -1,0 +1,130 @@
+// The live sky: mounts the renderer, turns touches into look/zoom/tap, and draws the chrome around it.
+import { useEffect, useRef } from 'react';
+import { SkyRenderer } from '../sky/SkyRenderer';
+import { goSky, isLive, openTab, push, select, simNow, stopGuide, toast, useApp } from '../core/store';
+import { compassShort, fmtDateShort, fmtTime, isRtl, langDef, t, useT } from '../core/i18n';
+import type { StringKey } from '../core/i18n/en';
+import { satellitesNow } from '../core/satellites';
+import { headingIsAbsolute, startSensors, stopSensors } from '../core/sensors';
+import { withFeature } from '../core/entitlements';
+import { satLabel, skyRef, useHud, useTick } from './common';
+import { Icon } from './icons';
+
+const DIRS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+
+export function SkyView() {
+  const wrap = useRef<HTMLDivElement>(null), glRef = useRef<HTMLCanvasElement>(null), lblRef = useRef<HTMLCanvasElement>(null);
+  const catalog = useApp(s => s.catalog)!, lang = useApp(s => s.lang);
+
+  useEffect(() => {
+    const r = new SkyRenderer(glRef.current!, lblRef.current!, catalog); skyRef.current = r;
+    r.onHud = h => useHud.setState(h); r.onBodies = b => useApp.setState({ bodies: b });
+    const el = wrap.current!, fit = () => r.resize(el.clientWidth || 1, el.clientHeight || 1);
+    const ro = new ResizeObserver(fit); ro.observe(el); fit();
+    const apply = (s = useApp.getState()) => { r.layers = s.layers; r.selected = s.selected; r.guide = s.guide; r.ar = s.ar; r.arMix = s.arMix; r.mode = s.mode; if (s.ar) r.fov = 62; };
+    apply(); const unsub = useApp.subscribe(apply);
+    let raf = 0, last = performance.now();
+    const loop = (now: number) => { const dt = Math.min(100, now - last); last = now; const s = useApp.getState(); r.setTime(simNow(), s.location.lat, s.location.lon); r.frame(dt); raf = requestAnimationFrame(loop); };
+    raf = requestAnimationFrame(loop);
+    const sat = window.setInterval(() => {
+      const s = useApp.getState();
+      r.setSatellites(s.layers.satellites ? satellitesNow(new Date(simNow()), s.location.lat, s.location.lon, (id, raw) => id === 'sat:25544' || id === s.selected ? satLabel(id, raw) : '') : []);
+    }, 1000);
+    return () => { cancelAnimationFrame(raf); window.clearInterval(sat); unsub(); ro.disconnect(); r.dispose(); skyRef.current = null; };
+  }, [catalog]);
+
+  useEffect(() => { const d = langDef(lang); skyRef.current?.setLanguage(lang, d.display, d.body, d.dir === 'rtl', DIRS.map(k => t(`dir.${k}` as StringKey))); }, [lang, catalog]);
+
+  // ---- touch: one finger looks around, two fingers zoom, a quick tap selects
+  const ptrs = useRef(new Map<number, { x: number; y: number }>()), gesture = useRef({ moved: 0, t0: 0, pinch: 0, vx: 0, vy: 0, lt: 0 });
+  const onDown = (e: React.PointerEvent) => {
+    (e.target as Element).setPointerCapture?.(e.pointerId); ptrs.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const g = gesture.current; if (ptrs.current.size === 1) { g.moved = 0; g.t0 = performance.now(); g.vx = g.vy = 0; g.lt = g.t0; } g.pinch = 0;
+    skyRef.current?.fling(0, 0);
+  };
+  const onMove = (e: React.PointerEvent) => {
+    const p = ptrs.current.get(e.pointerId), r = skyRef.current; if (!p || !r) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; const g = gesture.current;
+    if (ptrs.current.size === 1) {
+      g.moved += Math.abs(dx) + Math.abs(dy); if (g.moved < 6) return;
+      r.drag(dx, dy); const now = performance.now(), dt = Math.max(1, now - g.lt); g.lt = now; g.vx = g.vx * 0.6 + (dx / dt) * 0.4; g.vy = g.vy * 0.6 + (dy / dt) * 0.4;
+    } else if (ptrs.current.size === 2) {
+      const [a, b] = [...ptrs.current.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (g.pinch) r.zoomBy(d / g.pinch); g.pinch = d; g.moved = 99;
+    }
+  };
+  const onUp = (e: React.PointerEvent) => {
+    const g = gesture.current, r = skyRef.current, was = ptrs.current.size; ptrs.current.delete(e.pointerId); g.pinch = 0; if (!r || was !== 1) return;
+    if (g.moved < 6 && performance.now() - g.t0 < 450) {
+      const box = wrap.current!.getBoundingClientRect(), id = r.pick(e.clientX - box.left, e.clientY - box.top);
+      select(id); if (useApp.getState().guide && id !== useApp.getState().guide) stopGuide();
+    } else if (performance.now() - g.lt < 60) r.fling(g.vx, g.vy);
+  };
+  const onWheel = (e: React.WheelEvent) => skyRef.current?.zoomBy(Math.exp(-e.deltaY * 0.0015));
+
+  return (
+    <div className="sky" ref={wrap}>
+      <canvas className="gl" ref={glRef} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onWheel={onWheel} />
+      <canvas className="labels" ref={lblRef} />
+    </div>
+  );
+}
+
+/** Switches between dragging and pointing the phone. Must run from a tap so iOS can show its permission prompt. */
+export async function toggleSensors() {
+  const s = useApp.getState();
+  if (s.mode === 'sensor') { stopSensors(); useApp.setState({ mode: 'touch', ar: false, guide: null }); return; }
+  const status = await startSensors(q => skyRef.current?.setSensorQuaternion(q));
+  if (status === 'granted') { useApp.setState({ mode: 'sensor', sensor: 'granted' }); toast(headingIsAbsolute ? t('sky.sensorOn') : t('sky.calibrate'), 4200); }
+  else { useApp.setState({ sensor: status, mode: 'touch' }); toast(t('sky.sensorDenied'), 4200); }
+}
+
+/** Top bar, heading read-out and dock shown over the sky. */
+export function Chrome() {
+  const tt = useT(); useTick(1000);
+  const s = useApp(), hud = useHud(), top = s.stack[s.stack.length - 1], tab = top && (top.name === 'find' || top.name === 'tonight' || top.name === 'learn') ? top.name : null;
+  const onSky = s.stack.length === 0, live = isLive(), now = new Date(simNow());
+  const locName = s.location.source === 'default' ? tt('loc.choose') : s.location.source === 'gps' ? tt('loc.current') : s.location.name;
+  const showDock = (onSky || !!tab) && !s.timePanel && !(s.guide && s.mode === 'sensor');
+  return (
+    <>
+      {onSky && <>
+        <div className="fade-top" /><div className="fade-bottom" />
+        <div className="topbar">
+          <div className="row-gap" style={{ minWidth: 0 }}>
+            <button className="chip glass" onClick={() => push({ name: 'location' })} style={{ minWidth: 0 }}>
+              <span className="gold" style={{ display: 'inline-flex' }}><Icon name="pin" size={16} /></span>
+              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{locName}</span>
+            </button>
+            <button className={'chip glass num' + (live ? '' : ' on')} aria-label={tt('time.title')} onClick={() => withFeature('timeTravel', () => useApp.setState({ timePanel: !s.timePanel, selected: null }))}>
+              <Icon name="clock" size={16} />{fmtTime(now)}
+            </button>
+          </div>
+          <div className="row-gap">
+            <button className={'round glass' + (s.night ? ' on' : '')} aria-label={tt('settings.night')} aria-pressed={s.night} onClick={() => withFeature('nightVision', () => useApp.setState({ night: !s.night }))}><Icon name="eye" size={18} /></button>
+            <button className="round glass" aria-label={tt('settings.title')} onClick={() => push({ name: 'settings' })}><Icon name="layers" size={18} /></button>
+          </div>
+        </div>
+        <div className="heading">
+          <b className="num">{compassShort(hud.az)} {Math.round(hud.az)}°</b>
+          <span className="num">{hud.alt >= 0 ? tt('sky.up', { alt: Math.round(hud.alt) }) : tt('sky.below')}{live ? '' : ' · ' + fmtDateShort(now)}</span>
+        </div>
+      </>}
+      {showDock && (
+        <nav className="dock glass">
+          <button className={onSky ? 'on' : ''} onClick={goSky}><Icon name="sky" size={22} />{tt('nav.sky')}</button>
+          <button className={tab === 'find' ? 'on' : ''} onClick={() => openTab('find')}><Icon name="find" size={22} />{tt('nav.find')}</button>
+          <button className={'main' + (s.mode === 'sensor' ? ' active' : '')} aria-label={s.mode === 'sensor' ? tt('sky.dragMode') : tt('sky.pointPhone')} aria-pressed={s.mode === 'sensor'}
+            onClick={() => { goSky(); void toggleSensors(); }}><Icon name={s.mode === 'sensor' ? 'hand' : 'compass'} size={26} /></button>
+          <button className={tab === 'tonight' ? 'on' : ''} onClick={() => openTab('tonight')}><Icon name="moon" size={22} />{tt('nav.tonight')}</button>
+          <button className={tab === 'learn' ? 'on' : ''} onClick={() => withFeature('lessons', () => openTab('learn'))}><Icon name="book" size={22} />{tt('nav.learn')}</button>
+        </nav>
+      )}
+      {onSky && s.mode === 'sensor' && !s.guide && !s.selected && !s.timePanel && (
+        <div className="hint" style={{ pointerEvents: 'auto' }}>
+          <button className={'chip glass' + (s.ar ? ' on' : '')} aria-pressed={s.ar} onClick={() => withFeature('ar', () => useApp.setState({ ar: !s.ar }))}><Icon name="camera" size={16} />{tt('nav.ar')}</button>
+        </div>
+      )}
+    </>
+  );
+}
+export const rtlFlip = () => isRtl();

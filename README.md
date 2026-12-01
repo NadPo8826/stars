@@ -1,0 +1,67 @@
+# Star map app (working title: Nocturne)
+
+A sky map for phones: point the phone at the sky and see the stars, constellations (lines and drawn figures), planets, the Moon, satellites and the Milky Way for your place and time. Tap anything for details and a full article, search, get guided to an object, travel in time, and learn the sky with short lessons. English and Hebrew today; built so more languages and paid tiers can be added later.
+
+It is a web app (Vite + React + three.js). The same code runs in a browser, as a home-screen app, and inside native iOS/Android shells made with Capacitor for the App Store and Google Play.
+
+## Layout
+
+| Path | What it is |
+|---|---|
+| `app/` | The app. `src/core` (astronomy, state, languages, purchases, content), `src/sky` (WebGL renderer), `src/ui` (screens) |
+| `app/public/data`, `app/public/art` | Built catalogues, Milky Way texture and constellation figures the app loads |
+| `app/public/content` | Articles, photos and lessons per language |
+| `app/scripts` | `build-data.mjs` (catalogues), `exr2raw.mjs` (Milky Way texture), `make-icons.cjs` |
+| `tools/fetch-content.mjs` | Downloads Wikipedia articles and photos for the bundled objects |
+| `data/`, `art/` | Source catalogues and artwork the scripts read |
+| `design/` | Mock-up sources |
+| `.github/workflows/deploy.yml` | Builds and publishes the web app to GitHub Pages; refreshes satellite orbits daily |
+
+## Run it
+
+```
+cd app
+npm install
+npm run dev        # open the printed address; /dev-sky.html shows only the sky
+npm run build      # type-check and build into app/dist
+```
+
+Compass, gyroscope, GPS and camera need a secure (https) page or the installed app. On a desktop browser the app falls back to dragging and a city list.
+
+## Put it on a phone
+
+**Home-screen app (fastest):** after a push to `main`, GitHub Pages serves the build (enable it once under repository Settings → Pages → Source: GitHub Actions). Open the address in Safari or Chrome and choose "Add to Home Screen".
+
+**Store apps:** on a Mac with Xcode (or a cloud build service) and Android Studio:
+
+```
+cd app
+npm run build
+npx cap add ios && npx cap add android     # first time only
+npx cap sync
+npx cap open ios                           # or: npx cap open android
+```
+
+Before the first upload set your own `appId` in `app/capacitor.config.ts`, and add the usage texts iOS requires for location, motion and camera (`NSLocationWhenInUseUsageDescription`, `NSMotionUsageDescription`, `NSCameraUsageDescription`) plus the matching Android permissions.
+
+## Add a language
+
+1. Copy `app/src/core/i18n/en.ts` to `<code>.ts` and translate the values. TypeScript reports any missing key.
+2. Register it in `LANGS` in `app/src/core/i18n/index.ts` (name, direction, fonts).
+3. Fetch articles for it: `node tools/fetch-content.mjs --langs en,he,<code>`, and add `app/public/content/<code>/lessons.json`.
+
+Star, constellation and planet names for about twenty languages already ship in `app/public/data`. Anything missing falls back to English, and articles that are not bundled are read live from Wikipedia in the user's language.
+
+## Paid tiers
+
+Everything is free today. Every sellable feature is named in `app/src/core/entitlements.ts` and checked through `can()` / `withFeature()`. To start selling: move feature names from the `free` tier to `plus`, implement the `PurchaseProvider` interface for the stores, and fill in the product ids. The paywall screen already exists.
+
+## Data and licences
+
+- Stars, constellation lines, Messier objects, names: Hipparcos via [d3-celestial](https://github.com/ofrohn/d3-celestial) (BSD-3-Clause).
+- Constellation figures: Johan Meuris, from [Stellarium](https://stellarium.org) (Free Art License). Credit is required, and modified versions stay under the same licence.
+- Milky Way panorama: NASA Scientific Visualization Studio, Deep Star Maps 2020.
+- Articles and photos: Wikipedia and Wikimedia Commons contributors (CC BY-SA 4.0 for text; each photo's licence is in `app/public/content/credits.json`).
+- Satellite orbits: [CelesTrak](https://celestrak.org). Calculations: [Astronomy Engine](https://github.com/cosinekitty/astronomy) and satellite.js (MIT).
+
+The in-app credits text lives in the `credits.text` string.
