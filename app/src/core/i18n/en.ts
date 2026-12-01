@@ -175,6 +175,7 @@ export const en = {
   'buy.short': 'Buy', 'gift.view': 'My star', 'gift.edit': 'Edit the name or message', 'gift.remove': 'Remove from my sky', 'gift.saveChanges': 'Save changes',
   'gift.removeAsk': 'Remove this name from your app? This cannot be undone.',
   'gift.linkNote': 'Links you already shared keep the old name. Share the link again after a change.',
+  'cert.pre.star': 'This certifies that the star', 'cert.pre.con': 'This certifies that the constellation', 'cert.pre.planet': 'This certifies that the planet', 'cert.verb.star': 'is now called, in the Starloom sky,', 'cert.verb.con': 'is now called, in the Starloom sky,', 'cert.verb.planet': 'is now called, in the Starloom sky,', 'cert.f.con': 'Constellation', 'cert.f.ra': 'Right ascension', 'cert.f.dec': 'Declination', 'cert.f.mag': 'Brightness', 'cert.f.latin': 'Latin name', 'cert.f.type': 'Type', 'cert.magValue': '{m} mag', 'cert.note': 'This name appears in the Starloom app only. It is not an official astronomical name.', 'cert.design': 'Certificate design', 'cert.style.midnight': 'Midnight', 'cert.style.charter': 'Classic', 'cert.style.atlas': 'Antique', 'cert.making': 'Preparing the certificate…',
   'cert.title': 'Star certificate', 'cert.titleCon': 'Constellation certificate', 'cert.titlePlanet': 'Planet certificate',
   'cert.date': 'Date', 'cert.no': 'Certificate no.', 'cert.coords': 'Right ascension {ra} · Declination {dec}', 'gift.found': 'You found {name}!',
 } as const;

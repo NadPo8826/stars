@@ -343,3 +343,6 @@ ol.steps { margin-block: 0; padding: 0; list-style: none; }
 .prose.story p:first-child::first-letter { font-family: var(--font-display); font-size: 1.9em; line-height: 1; color: var(--gold-soft); }
 [dir="rtl"] .prose.story p:first-child::first-letter { font-size: 1.5em; }
 .more { align-self: center; min-height: 44px; padding-inline: 14px; font-size: 13px; font-weight: 600; color: var(--gold); margin-block: -8px; }
+.cert.making { aspect-ratio: 4 / 5; justify-content: center; }
+.swatch { width: 14px; height: 14px; border-radius: 7px; border: 1.5px solid #d9b866; flex: none; }
+.swatch.midnight { background: #101a45; } .swatch.charter { background: #f6efdc; border-color: #17224d; } .swatch.atlas { background: #e6d3a6; border-color: #a3271c; }

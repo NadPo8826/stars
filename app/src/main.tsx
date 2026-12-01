@@ -12,6 +12,15 @@ import '@fontsource/frank-ruhl-libre/hebrew-400.css';
 import '@fontsource/frank-ruhl-libre/hebrew-500.css';
 import '@fontsource/frank-ruhl-libre/latin-400.css';
 import '@fontsource/frank-ruhl-libre/latin-500.css';
+// certificate faces (the font files themselves are only fetched when a certificate is drawn)
+import '@fontsource/frank-ruhl-libre/hebrew-700.css';
+import '@fontsource/frank-ruhl-libre/latin-700.css';
+import '@fontsource/cormorant-garamond/latin-400.css';
+import '@fontsource/cormorant-garamond/latin-500.css';
+import '@fontsource/cormorant-garamond/latin-600.css';
+import '@fontsource/cormorant-garamond/latin-400-italic.css';
+import '@fontsource/cormorant-garamond/latin-500-italic.css';
+import '@fontsource/cormorant-garamond/latin-600-italic.css';
 import './styles.css';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
