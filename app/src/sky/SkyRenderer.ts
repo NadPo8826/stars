@@ -24,7 +24,9 @@ export interface Hud {
   az: number; alt: number; fov: number; focus: string | null;
   guide: { sep: number; dAz: number; dAlt: number; onScreen: boolean; x: number; y: number; angle: number; alt: number } | null;
 }
-interface Label { id: ObjId; v: THREE.Vector3; mag: number; text: string; }
+interface Label { id: ObjId; v: THREE.Vector3; mag: number; text: string; kind?: string; }
+/** A deep-sky object's photo placed on the sky. `deg` is the angle the picture's long side covers; `px` is the radius it is drawn at now (0 = hidden). */
+interface DsoPic { id: ObjId; file: string; dir: THREE.Vector3; deg: number; mag: number; mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial; aspect: number; state: 'none' | 'loading' | 'ready'; op: number; px: number; }
 interface Art { id: string; mesh: THREE.Mesh; mat: THREE.ShaderMaterial; center: THREE.Vector3; file: string; style: number; state: 'none' | 'loading' | 'ready'; used: number; reveal: number; }
 interface Highlight { line: LineSegments2; glow: LineSegments2; total: number; t: number; }
 
@@ -51,6 +53,7 @@ export class SkyRenderer {
   private cand: string | null = null; private candMs = 0;
   private lineMats: LineMaterial[] = [];
   private arts = new Map<string, Art>();
+  private dsoPics = new Map<ObjId, DsoPic>();
   private satGeo = new THREE.BufferGeometry(); private satPts!: THREE.Points;
 
   // view
@@ -88,7 +91,7 @@ export class SkyRenderer {
     this.ctx = overlay.getContext('2d')!;
     this.sky.matrixAutoUpdate = false;
     this.scene.add(this.sky);
-    this.buildBackdrop(); this.buildMilkyWay(); this.buildArt(); this.buildLines(); this.buildStars(); this.buildBodies(); this.buildSats(); this.buildGround();
+    this.buildBackdrop(); this.buildMilkyWay(); this.buildArt(); this.buildLines(); this.buildStars(); this.buildBodies(); this.buildSats(); this.buildGround(); this.buildDsoPics();
   }
 
   // ---------------------------------------------------------------- scene construction
@@ -268,7 +271,7 @@ export class SkyRenderer {
     const c = this.cat;
     this.conLabels = c.constellations.map(k => ({ id: 'con:' + k.id, v: v3(equToVec(k.c[0], k.c[1])), mag: k.rank, text: nameOf(getObj(c, 'con:' + k.id), lang) }));
     this.starLabels = Object.entries(c.starNames).filter(([, s]) => s.n).map(([hip]) => { const i = c.hipIndex.get(+hip)!; return { id: 'star:' + hip, v: v3(equToVec(c.ra[i], c.dec[i])), mag: c.mag[i], text: nameOf(getObj(c, 'star:' + hip), lang) }; }).sort((a, b) => a.mag - b.mag);
-    this.dsoLabels = c.dsos.map(o => ({ id: 'dso:' + o.id, v: v3(equToVec(o.ra, o.dec)), mag: o.mag, text: o.alt ? nameOf(getObj(c, 'dso:' + o.id), lang) : o.id })).sort((a, b) => a.mag - b.mag);
+    this.dsoLabels = c.dsos.map(o => ({ id: 'dso:' + o.id, kind: o.kind, v: v3(equToVec(o.ra, o.dec)), mag: o.mag, text: o.alt ? nameOf(getObj(c, 'dso:' + o.id), lang) : o.id })).sort((a, b) => a.mag - b.mag);
   }
 
   /** Sets the simulated time and observer; recomputes the sky rotation and (every few minutes of sim time) the planets. */
@@ -319,7 +322,7 @@ export class SkyRenderer {
     this.vAz = this.vAlt = 0;
   }
   fling(vx: number, vy: number) { if (this.mode !== 'touch') return; const k = this.degPerPx(); this.vAz = -vx * k / Math.max(0.25, Math.cos(this.alt * DEG)); this.vAlt = vy * k; }
-  zoomBy(factor: number) { if (this.ar) return; this.fov = clamp(this.fov / factor, 8, 110); }
+  zoomBy(factor: number) { if (this.ar) return; this.fov = clamp(this.fov / factor, 2.5, 110); }
 
   /** World-frame unit direction of any object right now, or null if unknown. */
   dirOf(id: ObjId): THREE.Vector3 | null {
@@ -332,7 +335,8 @@ export class SkyRenderer {
     const d = this.dirOf(id); if (!d || this.mode !== 'touch') return;
     const toAlt = Math.asin(clamp(d.y, -1, 1)) / DEG, toAz = (Math.atan2(d.x, -d.z) / DEG + 360) % 360;
     this.fly = { fromAz: this.az, fromAlt: this.alt, toAz, toAlt, t: 0, dur: 900 }; this.vAz = this.vAlt = 0;
-    if (zoomTo) this.fov = clamp(zoomTo, 8, 110);
+    const pic = this.dsoPics.get(id); if (!zoomTo && pic && !this.ar) zoomTo = Math.min(this.fov, clamp(pic.deg * 4.5, 4, 40));   // close enough for the photo to fill a good part of the view
+    if (zoomTo) this.fov = clamp(zoomTo, 2.5, 110);
   }
 
   /** True while the view is moving by itself (fly-to or a flick still coasting). */
@@ -402,10 +406,57 @@ export class SkyRenderer {
       a.mat.uniforms.uReveal.value = a.reveal; a.mat.uniforms.uOpacity.value = this.ar ? 0.7 + 0.5 * this.arMix : 1;
       a.mesh.visible = a.state === 'ready' && a.reveal > 0.002;
     }
+    this.updateDsoPics(fwdSky, dt);
     this.gl.render(this.scene, this.cam);
     this.drawOverlay(fwd, zoom);
     this.hudTimer -= dt;
     if (this.hudTimer <= 0 && this.onHud) { this.hudTimer = 110; this.onHud({ az: this.az, alt: this.alt, fov: this.fov, focus: this.focus, guide: this.guideInfo(fwd) }); }
+  }
+
+  /** Photos of the showpiece clusters, nebulae and galaxies, placed on the sky where the objects are. */
+  private buildDsoPics() {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d')!, gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, '#fff'); gr.addColorStop(0.55, '#fff'); gr.addColorStop(0.8, '#666'); gr.addColorStop(1, '#000'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    const mask = new THREE.CanvasTexture(cv), geo = new THREE.PlaneGeometry(1, 1);
+    void fetch(assetUrl('content/credits.json')).then(r => r.ok ? r.json() : []).then((rows: { id: string; file: string }[]) => {
+      for (const row of rows) { const o = row.id.startsWith('dso:') ? this.cat.dsoById.get(row.id.slice(4)) : null; if (!o) continue;
+        const major = Math.max(...String(o.dim).split('x').map(Number).filter(n => n > 0), 4);
+        const mat = new THREE.MeshBasicMaterial({ alphaMap: mask, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, side: THREE.DoubleSide });
+        const mesh = new THREE.Mesh(geo, mat); mesh.renderOrder = 3; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.visible = false; this.sky.add(mesh);
+        // The photos are framed a little wider than the catalogue size of the object.
+        this.dsoPics.set(row.id, { id: row.id, file: row.file, dir: v3(equToVec(o.ra, o.dec)), deg: major / 60 * 1.35, mag: o.mag, mesh, mat, aspect: 1, state: 'none', op: 0, px: 0 }); }
+    }).catch(() => undefined);
+  }
+  private readonly pole = v3(equToVec(0, 90));
+  /** Shows each photo once it is big enough to see: the brightest objects always (as small pictures when zoomed out),
+   *  the rest when zoomed in. Zoomed far in, a photo covers its real area of sky. */
+  private updateDsoPics(fwdSky: THREE.Vector3, dt: number) {
+    const pxPerDeg = this.h / this.vfov(), lim = Math.cos(Math.min(170, this.fov * 0.8 + 12) * DEG), D = R * 0.96;
+    for (const d of this.dsoPics.values()) {
+      const show = d.mag < 5.2, inView = d.dir.dot(fwdSky) > lim, realPx = d.deg * pxPerDeg, px = Math.max(realPx, show ? 30 : 24);
+      const want = this.layers.dsos && inView && (show || this.fov < 36) ? (show ? 1 : clamp((36 - this.fov) / 8, 0, 1)) : 0;
+      if (want > 0 && d.state === 'none') { d.state = 'loading';
+        new THREE.TextureLoader().load(assetUrl('content/' + d.file), tex => { tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; d.mat.map = tex; d.mat.needsUpdate = true; d.aspect = tex.image.width / tex.image.height; d.state = 'ready'; }, undefined, () => { d.state = 'none'; }); }
+      d.op = d.state === 'ready' ? (want > d.op ? Math.min(want, d.op + dt / 500) : Math.max(want, d.op - dt / 300)) : 0;
+      d.mesh.visible = d.op > 0.01; d.px = d.mesh.visible ? px / 2 : 0; if (!d.mesh.visible) continue;
+      // exaggerated thumbnails are a touch dimmer than a photo at its true size
+      d.mat.opacity = d.op * (realPx >= px ? 1 : 0.9) * (this.ar ? 0.5 + 0.5 * this.arMix : 1);
+      const size = 2 * D * Math.tan(px / pxPerDeg * DEG / 2), w = d.aspect >= 1 ? size : size * d.aspect, h = d.aspect >= 1 ? size / d.aspect : size;
+      const c = d.dir, n = this.pole.clone().addScaledVector(c, -this.pole.dot(c)).normalize(), west = c.clone().cross(n), back = c.clone().negate();
+      d.mesh.matrix.makeBasis(west.multiplyScalar(w), n.multiplyScalar(h), back).setPosition(c.x * D, c.y * D, c.z * D); d.mesh.matrixWorldNeedsUpdate = true;
+    }
+  }
+
+  /** Star-atlas symbols: ellipse = galaxy, dotted circle = open cluster, crossed circle = globular cluster,
+   *  square = nebula, circle with four ticks = planetary nebula. */
+  private dsoGlyph(g: CanvasRenderingContext2D, kind: string, x: number, y: number) {
+    g.save(); g.strokeStyle = 'rgba(156,203,255,0.85)'; g.fillStyle = 'rgba(156,203,255,0.85)'; g.lineWidth = 1.2; g.beginPath();
+    if (kind === 'galaxy') { g.ellipse(x, y, 7.5, 3.6, -0.5, 0, 7); g.stroke(); g.beginPath(); g.arc(x, y, 1.1, 0, 7); g.fill(); }
+    else if (kind === 'openCluster') { g.setLineDash([2.2, 2.4]); g.arc(x, y, 6.2, 0, 7); g.stroke(); }
+    else if (kind === 'globular') { g.arc(x, y, 6, 0, 7); g.moveTo(x - 6, y); g.lineTo(x + 6, y); g.moveTo(x, y - 6); g.lineTo(x, y + 6); g.stroke(); }
+    else if (kind === 'planetaryNebula') { g.arc(x, y, 3.8, 0, 7); for (let q = 0; q < 4; q++) { const a = q * Math.PI / 2; g.moveTo(x + Math.cos(a) * 5.2, y + Math.sin(a) * 5.2); g.lineTo(x + Math.cos(a) * 8, y + Math.sin(a) * 8); } g.stroke(); }
+    else { g.roundRect(x - 5.5, y - 5.5, 11, 11, 2.5); g.stroke(); }
+    g.restore();
   }
 
   private loadArt(a: Art) {
@@ -484,12 +535,13 @@ export class SkyRenderer {
         const bright = s.mag < 1.2, font = `${bright ? 600 : 500} ${bright ? 12.5 : 11.5}px ${this.fontBody}`; g.font = font; const tw = g.measureText(s.text).width;
         if (free(p.x + 8, p.y - 8, tw + 4, 16)) text(s.text, p.x + 9, p.y, font, bright ? TEXT : 'rgba(205,214,240,0.86)');
       }
-      // deep-sky objects: a small marker and, when zoomed or bright, the name
+      // deep-sky objects: the atlas symbol for the type (or the photo, where one is showing) and, when zoomed or bright, the name
       if (this.layers.dsos) for (const o of this.dsoLabels) {
-        if (o.mag > 4.6 + Math.log2(Math.max(zoom, 0.6)) * 2.2 && o.id !== this.selected) break; if (!vis(o.v)) continue;
-        g.strokeStyle = 'rgba(156,203,255,0.75)'; g.lineWidth = 1; g.beginPath(); g.ellipse(p.x, p.y, 5, 3.4, -0.5, 0, 7); g.stroke();
-        g.font = `500 11px ${this.fontBody}`; const tw = g.measureText(o.text).width;
-        if (free(p.x + 9, p.y - 8, tw + 4, 16)) text(o.text, p.x + 10, p.y, `500 11px ${this.fontBody}`, 'rgba(156,203,255,0.9)');
+        const pic = this.dsoPics.get(o.id), rPx = pic?.px ?? 0;
+        if (o.mag > 4.6 + Math.log2(Math.max(zoom, 0.6)) * 2.2 && o.id !== this.selected && !rPx) continue; if (!vis(o.v)) continue;
+        if (!rPx) this.dsoGlyph(g, o.kind ?? '', p.x, p.y);
+        const off = rPx ? Math.min(rPx * 0.75, 60) + 4 : 11; g.font = `500 11px ${this.fontBody}`; const tw = g.measureText(o.text).width;
+        if (free(p.x + off - 1, p.y - 8, tw + 4, 16)) text(o.text, p.x + off, p.y, `500 11px ${this.fontBody}`, 'rgba(156,203,255,0.9)');
       }
       // satellites: only the named headline ones get text
       if (this.layers.satellites) for (const s of this.sats) {
