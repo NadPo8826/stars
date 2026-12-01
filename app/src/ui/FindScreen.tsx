@@ -25,7 +25,7 @@ function namedStars(cat: Catalog): ObjId[] {
 /** Sun, Moon, planets and the Space Station first, then the brightest stars and three deep-sky showpieces: only what is above the horizon. */
 function upNow(stars: ObjId[]): ObjInfo[] {
   const s = useApp.getState(), out: { info: ObjInfo; group: number; mag: number }[] = [];
-  for (const info of infos(BODY_IDS)) if (info.up) out.push({ info, group: 0, mag: info.obj.mag });
+  for (const info of infos(BODY_IDS)) if (info.up && info.obj.id !== 'planet:pluto') out.push({ info, group: 0, mag: info.obj.mag });
   const iss = satCount() > 0 ? satInfo(ISS_ID, new Date(simNow()), s.location.lat, s.location.lon) : null, issInfo = iss && iss.alt > 0 ? objInfo(ISS_ID) : null;
   if (iss && issInfo) out.push({ info: issInfo, group: 0, mag: iss.sunlit ? -3.5 : 6 });   // about as bright as Venus while the Sun is on it
   let n = 0;
@@ -139,7 +139,7 @@ export function FindScreen() {
     return {
       stars,
       constellations: cons.sort((a, b) => a.name.localeCompare(b.name, lang)).map(c => c.id),
-      deepsky: cat.dsos.filter(o => /^M\d/.test(o.id)).sort((a, b) => a.mag - b.mag).slice(0, 40).map(o => 'dso:' + o.id),
+      deepsky: [...cat.dsos].sort((a, b) => a.mag - b.mag).slice(0, 50).map(o => 'dso:' + o.id),
     };
   }, [cat, lang]);
   const rows = useMemo(() => {

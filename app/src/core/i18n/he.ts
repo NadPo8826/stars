@@ -45,7 +45,7 @@ export const he: Strings = {
   'settings.credits': 'קרדיטים ורישיונות',
   'credits.text': 'נתוני כוכבים וקבוצות כוכבים: היפרכוס / d3-celestial. איורי קבוצות הכוכבים: יוהאן מאוריס, Stellarium (רישיון Free Art). שביל החלב: NASA Scientific Visualization Studio. ערכים ותמונות: כותבי ויקיפדיה וויקישיתוף (CC BY-SA וכמצוין). מסלולי לוויינים: CelesTrak. חישובים: Astronomy Engine.',
 
-  'kind.star': 'כוכב', 'kind.planet': 'כוכב לכת', 'kind.sun': 'הכוכב שלנו', 'kind.moon': 'הירח של כדור הארץ', 'kind.constellation': 'קבוצת כוכבים',
+  'kind.star': 'כוכב', 'kind.planet': 'כוכב לכת', 'kind.dwarf': 'כוכב לכת ננסי', 'kind.sun': 'הכוכב שלנו', 'kind.moon': 'הירח של כדור הארץ', 'kind.constellation': 'קבוצת כוכבים',
   'kind.galaxy': 'גלקסיה', 'kind.openCluster': 'צביר כוכבים פתוח', 'kind.globular': 'צביר כדורי', 'kind.nebula': 'ערפילית',
   'kind.planetaryNebula': 'ערפילית פלנטרית', 'kind.supernovaRemnant': 'שארית סופרנובה', 'kind.satellite': 'לוויין',
   'star.class.O/B': 'כוכב כחול לוהט', 'star.class.B': 'כוכב כחול־לבן', 'star.class.A': 'כוכב לבן', 'star.class.F': 'כוכב צהוב־לבן',

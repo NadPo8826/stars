@@ -18,7 +18,7 @@ const R = 800;                       // radius of the celestial sphere in scene 
 const GOLD = '#F2C879', GOLD_SOFT = '#F6D696', ICE = '#9CCBFF', TEXT = '#EEF2FF';
 const PLANET_RGB: Record<string, Vec3> = {
   'planet:mercury': [0.82, 0.80, 0.76], 'planet:venus': [1.0, 0.97, 0.84], 'planet:mars': [1.0, 0.60, 0.40],
-  'planet:jupiter': [1.0, 0.93, 0.80], 'planet:saturn': [0.98, 0.88, 0.62], 'planet:uranus': [0.66, 0.92, 0.95], 'planet:neptune': [0.55, 0.68, 1.0],
+  'planet:jupiter': [1.0, 0.93, 0.80], 'planet:saturn': [0.98, 0.88, 0.62], 'planet:uranus': [0.66, 0.92, 0.95], 'planet:neptune': [0.55, 0.68, 1.0], 'planet:pluto': [0.86, 0.76, 0.66],
 };
 
 export interface SatPoint { id: ObjId; name: string; dir: Vec3; sunlit: boolean; }
@@ -291,7 +291,7 @@ export class SkyRenderer {
   private updateBodies(date: Date) {
     this.bodies = bodyStates(date, this.lat, this.lon);
     const pos = this.bodyGeo.getAttribute('position') as THREE.BufferAttribute, mag = this.bodyGeo.getAttribute('aMag') as THREE.BufferAttribute;
-    Object.keys(PLANET_RGB).forEach((id, i) => { const b = this.bodies.find(x => x.id === id)!, e = equToVec(b.ra, b.dec); pos.setXYZ(i, e[0] * R, e[1] * R, e[2] * R); mag.setX(i, Math.min(b.mag, 2.2) - 0.8); });
+    Object.keys(PLANET_RGB).forEach((id, i) => { const b = this.bodies.find(x => x.id === id)!, e = equToVec(b.ra, b.dec); pos.setXYZ(i, e[0] * R, e[1] * R, e[2] * R); mag.setX(i, id === 'planet:pluto' ? 6.4 : Math.min(b.mag, 2.2) - 0.8); });   // Pluto is far too faint to see: a marker that appears only when zoomed in
     pos.needsUpdate = mag.needsUpdate = true;
     const s = this.bodies.find(b => b.id === 'sun')!, mo = this.bodies.find(b => b.id === 'moon')!;
     const sv = v3(equToVec(s.ra, s.dec)), mv = v3(equToVec(mo.ra, mo.dec));
@@ -543,6 +543,7 @@ export class SkyRenderer {
     if (this.layers.labels) {
       // Sun, Moon, planets first: they always get a label.
       if (this.layers.planets) for (const b of this.bodies) {
+        if (b.id === 'planet:pluto' && this.fov > 30 && this.selected !== b.id) continue;
         if (!vis(v3(equToVec(b.ra, b.dec)))) continue;
         const name = nameOf(getObj(this.cat, b.id, this.bodies), this.lang), off = b.id === 'sun' ? 22 : b.id === 'moon' ? 20 : 11;
         g.font = `600 13px ${this.fontBody}`; const tw = g.measureText(name).width; free(p.x + off, p.y - 9, tw, 18);
@@ -633,7 +634,7 @@ export class SkyRenderer {
   pick(x: number, y: number): ObjId | null {
     const p = { x: 0, y: 0, front: true }, w3 = new THREE.Vector3(), fwd = this.forward(); let best: ObjId | null = null, bs = 30;
     const consider = (id: ObjId, world: THREE.Vector3, bonus: number, reach = 30) => { if (world.dot(fwd) < 0.1) return; this.toScreen(world, p); if (!p.front) return; const d = Math.hypot(p.x - x, p.y - y); if (d > reach) return; const s = d - bonus; if (s < bs) { bs = s; best = id; } };
-    if (this.layers.planets) for (const b of this.bodies) consider(b.id, v3(equToVec(b.ra, b.dec)).applyMatrix4(this.skyM), 16, b.id === 'sun' || b.id === 'moon' ? 40 : 32);
+    if (this.layers.planets) for (const b of this.bodies) if (b.id !== 'planet:pluto' || this.fov <= 30 || this.selected === b.id) consider(b.id, v3(equToVec(b.ra, b.dec)).applyMatrix4(this.skyM), 16, b.id === 'sun' || b.id === 'moon' ? 40 : 32);
     if (this.layers.satellites) for (const s of this.sats) if (s.sunlit && s.dir[1] > 0) consider(s.id, v3(s.dir), s.name ? 10 : 2);
     const c = this.cat, lim = this.starMat.uniforms.uLimMag.value as number, e = this.skyM.elements, hideLow = this.layers.ground && !this.ar;
     for (let i = 0; i < c.count; i++) {

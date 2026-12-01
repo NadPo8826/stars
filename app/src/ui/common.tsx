@@ -38,7 +38,7 @@ export function objInfo(id: ObjId): ObjInfo | null {
   let kind = '';
   if (obj.kind === 'star') kind = t(`star.class.${bvToClass(obj.bv ?? 0.6)}` as StringKey);
   else if (obj.kind === 'dso') kind = t(`kind.${obj.dsoKind}` as StringKey);
-  else kind = t(`kind.${obj.kind}` as StringKey);
+  else kind = id === 'planet:pluto' ? t('kind.dwarf') : t(`kind.${obj.kind}` as StringKey);
   const kindLine = [kind, des, conName && obj.kind === 'star' ? t('obj.inCon', { con: conName }) : ''].filter(Boolean).join(' · ');
   const realName = nameOf(obj, s.lang), given = s.gifts.find(g => g.obj === id)?.name;
   return { obj, name: given ?? realName, realName, kindLine: given ? `${realName} · ${kindLine}` : kindLine, alt: aa.alt, az: aa.az, up: aa.alt > 0 };

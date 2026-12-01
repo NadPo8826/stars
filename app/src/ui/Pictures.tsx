@@ -9,9 +9,10 @@ import type { ObjId } from '../core/types';
 // ---------------------------------------------------------------------------------------------------------------
 // photos
 
-let photoMap: Record<string, string> | null = null, photoP: Promise<Record<string, string>> | null = null;
+export interface PhotoCredit { id: string; file: string; artist: string; license: string; source: string; }
+let photoMap: Record<string, string> | null = null, photoP: Promise<Record<string, string>> | null = null, photoRows: Record<string, PhotoCredit> = {};
 function loadPhotos() {
-  photoP ??= fetch(assetUrl('content/credits.json')).then(r => r.ok ? r.json() : []).then((rows: { id: string; file: string }[]) => (photoMap = Object.fromEntries(rows.map(r => [r.id, r.file]))), () => (photoMap = {}));
+  photoP ??= fetch(assetUrl('content/credits.json')).then(r => r.ok ? r.json() : []).then((rows: PhotoCredit[]) => { photoRows = Object.fromEntries(rows.map(r => [r.id, r])); return (photoMap = Object.fromEntries(rows.map(r => [r.id, r.file]))); }, () => (photoMap = {}));
   return photoP;
 }
 /** Object id → photo file, once the list has been read (empty before that). */
@@ -20,6 +21,9 @@ export function usePhotos(): Record<string, string> {
   useEffect(() => { if (!photoMap) void loadPhotos().then(() => bump(n => n + 1)); }, []);
   return photoMap ?? {};
 }
+
+/** Who made an object's photo, once the list has been read. */
+export const photoCredit = (id: string): PhotoCredit | null => photoRows[id] ?? null;
 
 // ---------------------------------------------------------------------------------------------------------------
 // star portrait

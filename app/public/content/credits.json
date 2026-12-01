@@ -63,6 +63,13 @@
   "source": "https://commons.wikimedia.org/wiki/File:Neptune_Voyager2_color_calibrated.png"
  },
  {
+  "id": "planet:pluto",
+  "file": "img/planet-pluto.jpg",
+  "artist": "NASA / Johns Hopkins University Applied Physics Laboratory / Southwest Research Institute",
+  "license": "Public domain",
+  "source": "https://images.nasa.gov/details/PIA19952"
+ },
+ {
   "id": "star:10826",
   "file": "img/star-10826.jpg",
   "artist": "Digitized Sky Survey 2. Acknowledgment: Davide De Martin.",

@@ -113,10 +113,10 @@ function buildSearch(cat: Catalog, lang: string) {
     const name = nameOf(o, lang);
     rows.push({ id, name, weight, keys: [name, o.names.en, o.names.la, designationOf(cat, o, lang), ...extra].filter(Boolean).map(norm) });
   };
-  ['sun', 'moon', 'planet:mercury', 'planet:venus', 'planet:mars', 'planet:jupiter', 'planet:saturn', 'planet:uranus', 'planet:neptune'].forEach(id => add(id, 100));
+  ['sun', 'moon', 'planet:mercury', 'planet:venus', 'planet:mars', 'planet:jupiter', 'planet:saturn', 'planet:uranus', 'planet:neptune', 'planet:pluto'].forEach(id => add(id, 100));
   cat.constellations.forEach(c => add('con:' + c.id, 60 - c.rank * 5, [c.id, c.common?.en ?? '']));
   for (const [hip, sn] of Object.entries(cat.starNames)) if (sn.n) { const i = cat.hipIndex.get(+hip)!; add('star:' + hip, 50 - cat.mag[i] * 5); }
-  cat.dsos.forEach(o => add('dso:' + o.id, 30 - o.mag * 2, [o.ngc, o.id.replace('M', 'messier ')]));
+  cat.dsos.forEach(o => add('dso:' + o.id, 30 - o.mag * 2, [o.ngc, /^M\d/.test(o.id) ? o.id.replace('M', 'messier ') : o.id]));
   searchCache = { lang, rows };
 }
 

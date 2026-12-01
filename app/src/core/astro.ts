@@ -9,7 +9,7 @@ export type Mat3 = [number, number, number, number, number, number, number, numb
 
 export const BODIES: Record<string, A.Body> = {
   sun: A.Body.Sun, moon: A.Body.Moon, 'planet:mercury': A.Body.Mercury, 'planet:venus': A.Body.Venus, 'planet:mars': A.Body.Mars,
-  'planet:jupiter': A.Body.Jupiter, 'planet:saturn': A.Body.Saturn, 'planet:uranus': A.Body.Uranus, 'planet:neptune': A.Body.Neptune,
+  'planet:jupiter': A.Body.Jupiter, 'planet:saturn': A.Body.Saturn, 'planet:uranus': A.Body.Uranus, 'planet:neptune': A.Body.Neptune, 'planet:pluto': A.Body.Pluto,
 };
 export const BODY_IDS = Object.keys(BODIES);
 

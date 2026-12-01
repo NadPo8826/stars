@@ -107,3 +107,12 @@ export function getMyths(lang: string): Promise<Myth[]> {
   if (!mythP.has(lang)) mythP.set(lang, load(lang).then(ms => ms.length || lang === 'en' ? ms : load('en')));
   return mythP.get(lang)!;
 }
+
+/** The app's own text about an object: a lead paragraph and a few titled sections. */
+export interface About { summary: string; sections: { h: string; text: string }[]; }
+const aboutP = new Map<string, Promise<Record<string, About>>>();
+/** Our own texts in one language (empty when that language has none). Objects without one fall back to the encyclopedia article. */
+export function getAbout(lang: string): Promise<Record<string, About>> {
+  if (!aboutP.has(lang)) aboutP.set(lang, fetch(assetUrl(`content/${lang}/about.json`)).then(r => r.ok ? r.json() : {}).then(o => (o && typeof o === 'object' ? o : {}) as Record<string, About>, () => ({} as Record<string, About>)));
+  return aboutP.get(lang)!;
+}

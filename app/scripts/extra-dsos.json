@@ -1,0 +1,292 @@
+[
+{
+"id": "LMC",
+"ngc": "",
+"alt": "Large Magellanic Cloud",
+"kind": "galaxy",
+"mag": 0.4,
+"dim": "550x170",
+"ra": 80.895,
+"dec": -69.75
+},
+{
+"id": "SMC",
+"ngc": "NGC 292",
+"alt": "Small Magellanic Cloud",
+"kind": "galaxy",
+"mag": 2.3,
+"dim": "319x205",
+"ra": 13.155,
+"dec": -72.8
+},
+{
+"id": "NGC5139",
+"ngc": "NGC 5139",
+"alt": "Omega Centauri",
+"kind": "globular",
+"mag": 3.9,
+"dim": "36.3",
+"ra": 201.705,
+"dec": -47.483
+},
+{
+"id": "NGC104",
+"ngc": "NGC 104",
+"alt": "47 Tucanae",
+"kind": "globular",
+"mag": 4,
+"dim": "30.9",
+"ra": 6.03,
+"dec": -72.08
+},
+{
+"id": "NGC3372",
+"ngc": "NGC 3372",
+"alt": "Carina Nebula",
+"kind": "nebula",
+"mag": 1,
+"dim": "120x120",
+"ra": 161.28,
+"dec": -59.867
+},
+{
+"id": "NGC869",
+"ngc": "NGC 869",
+"alt": "Double Cluster",
+"kind": "openCluster",
+"mag": 3.8,
+"dim": "60",
+"ra": 34.75,
+"dec": 57.128
+},
+{
+"id": "Mel25",
+"ngc": "",
+"alt": "Hyades",
+"kind": "openCluster",
+"mag": 0.5,
+"dim": "330",
+"ra": 66.75,
+"dec": 16
+},
+{
+"id": "Mel20",
+"ngc": "",
+"alt": "Alpha Persei Cluster",
+"kind": "openCluster",
+"mag": 1.2,
+"dim": "185",
+"ra": 51.075,
+"dec": 48.167
+},
+{
+"id": "Mel111",
+"ngc": "",
+"alt": "Coma Star Cluster",
+"kind": "openCluster",
+"mag": 1.8,
+"dim": "275",
+"ra": 186.27,
+"dec": 26.117
+},
+{
+"id": "Cr399",
+"ngc": "",
+"alt": "Coathanger",
+"kind": "openCluster",
+"mag": 3.6,
+"dim": "60",
+"ra": 291.555,
+"dec": 20.1
+},
+{
+"id": "IC2602",
+"ngc": "IC 2602",
+"alt": "Southern Pleiades",
+"kind": "openCluster",
+"mag": 1.9,
+"dim": "100",
+"ra": 160.725,
+"dec": -64.4
+},
+{
+"id": "IC2391",
+"ngc": "IC 2391",
+"alt": "Omicron Velorum Cluster",
+"kind": "openCluster",
+"mag": "2.5",
+"dim": "60",
+"ra": 130.133,
+"dec": -53.033
+},
+{
+"id": "NGC2244",
+"ngc": "NGC 2244",
+"alt": "Rosette Nebula",
+"kind": "openCluster",
+"mag": 4.8,
+"dim": "24",
+"ra": 97.98,
+"dec": 4.95
+},
+{
+"id": "NGC2264",
+"ngc": "NGC 2264",
+"alt": "Christmas Tree Cluster",
+"kind": "nebula",
+"mag": 3.9,
+"dim": "20",
+"ra": 100.245,
+"dec": 9.9
+},
+{
+"id": "NGC2362",
+"ngc": "NGC 2362",
+"alt": "Tau Canis Majoris Cluster",
+"kind": "openCluster",
+"mag": 4.1,
+"dim": "8",
+"ra": 109.68,
+"dec": -24.95
+},
+{
+"id": "NGC2516",
+"ngc": "NGC 2516",
+"alt": "Southern Beehive",
+"kind": "openCluster",
+"mag": 3.8,
+"dim": "21",
+"ra": 119.52,
+"dec": -60.75
+},
+{
+"id": "NGC3532",
+"ngc": "NGC 3532",
+"alt": "Wishing Well Cluster",
+"kind": "openCluster",
+"mag": "3",
+"dim": "50",
+"ra": 166.413,
+"dec": -58.753
+},
+{
+"id": "NGC6231",
+"ngc": "NGC 6231",
+"alt": "Northern Jewel Box",
+"kind": "openCluster",
+"mag": 2.6,
+"dim": "15",
+"ra": 253.545,
+"dec": -41.817
+},
+{
+"id": "NGC2451",
+"ngc": "NGC 2451",
+"alt": "",
+"kind": "openCluster",
+"mag": 2.8,
+"dim": "50",
+"ra": 116.325,
+"dec": -37.967
+},
+{
+"id": "Cr140",
+"ngc": "Cr 140",
+"alt": "",
+"kind": "openCluster",
+"mag": 3.5,
+"dim": "60",
+"ra": 111.12,
+"dec": -31.85
+},
+{
+"id": "NGC4755",
+"ngc": "NGC 4755",
+"alt": "Jewel Box",
+"kind": "openCluster",
+"mag": 4.2,
+"dim": "10",
+"ra": 193.42,
+"dec": -60.37
+},
+{
+"id": "NGC7293",
+"ngc": "NGC 7293",
+"alt": "Helix Nebula",
+"kind": "planetaryNebula",
+"mag": 7.6,
+"dim": "16x12",
+"ra": 337.41,
+"dec": -20.84
+},
+{
+"id": "NGC7000",
+"ngc": "NGC 7000",
+"alt": "North America Nebula",
+"kind": "nebula",
+"mag": 4.0,
+"dim": "120x100",
+"ra": 314.8,
+"dec": 44.5
+},
+{
+"id": "NGC253",
+"ngc": "NGC 253",
+"alt": "Sculptor Galaxy",
+"kind": "galaxy",
+"mag": 7.1,
+"dim": "27x7",
+"ra": 11.89,
+"dec": -25.29
+},
+{
+"id": "NGC5128",
+"ngc": "NGC 5128",
+"alt": "Centaurus A",
+"kind": "galaxy",
+"mag": 6.8,
+"dim": "26x20",
+"ra": 201.37,
+"dec": -43.02
+},
+{
+"id": "NGC2070",
+"ngc": "NGC 2070",
+"alt": "Tarantula Nebula",
+"kind": "nebula",
+"mag": 5.0,
+"dim": "40x25",
+"ra": 84.66,
+"dec": -69.1
+},
+{
+"id": "IC434",
+"ngc": "IC 434",
+"alt": "Horsehead Nebula",
+"kind": "nebula",
+"mag": 7.3,
+"dim": "60x10",
+"ra": 85.25,
+"dec": -2.46
+},
+{
+"id": "NGC6960",
+"ngc": "NGC 6960",
+"alt": "Veil Nebula",
+"kind": "supernovaRemnant",
+"mag": 7.0,
+"dim": "70x6",
+"ra": 311.41,
+"dec": 30.72
+},
+{
+"id": "NGC6543",
+"ngc": "NGC 6543",
+"alt": "Cat's Eye Nebula",
+"kind": "planetaryNebula",
+"mag": 8.1,
+"dim": "1",
+"ra": 269.64,
+"dec": 66.63
+}
+]

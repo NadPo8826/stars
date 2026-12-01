@@ -12,11 +12,11 @@ import { ObjPicture } from './Pictures';
 
 type Filter = Lesson['cat'] | 'all';
 const FILTERS: Filter[] = ['all', 'basics', 'stars', 'constellations', 'planets', 'myths'];
-const SOLAR: ObjId[] = ['sun', 'moon', 'planet:mercury', 'planet:venus', 'planet:mars', 'planet:jupiter', 'planet:saturn', 'planet:uranus', 'planet:neptune'];
+const SOLAR: ObjId[] = ['sun', 'moon', 'planet:mercury', 'planet:venus', 'planet:mars', 'planet:jupiter', 'planet:saturn', 'planet:uranus', 'planet:neptune', 'planet:pluto'];
 /** Best-known stars, roughly by fame. The first four show on the Learn tab. */
 const STARS: ObjId[] = [27989, 32349, 11767, 91262, 24436, 21421, 80763, 69673, 24608, 37279, 97649, 102098, 65474, 49669, 37826, 36850, 113368, 30438, 71683, 7588, 65378, 14576, 10826, 95947, 25336, 26311, 17702, 54061, 60718, 68702].map(h => 'star:' + h);
 const CONS: ObjId[] = ['Ori', 'UMa', 'Sco', 'Cas', 'Leo', 'Cyg', 'UMi', 'Tau', 'Gem', 'CMa', 'Lyr', 'Cru', 'Sgr', 'Peg', 'And', 'Aql', 'Boo', 'Vir', 'Per', 'Cen', 'Aur', 'Her', 'CrB', 'Dra'].map(c => 'con:' + c);
-const DEEP: ObjId[] = ['M45', 'M42', 'M31', 'M13', 'M44', 'M8', 'M57', 'M51', 'M27', 'M1', 'M104', 'M16', 'M20', 'M81', 'M17', 'M33'].map(m => 'dso:' + m);
+const DEEP: ObjId[] = ['M45', 'M42', 'M31', 'M13', 'M44', 'M8', 'M57', 'M51', 'M27', 'M1', 'M104', 'M16', 'M20', 'M81', 'M17', 'M33', 'LMC', 'SMC', 'NGC5139', 'NGC104', 'NGC3372', 'NGC869', 'Mel25', 'NGC7293'].map(m => 'dso:' + m);
 /** Picture for a lesson when its subject alone would repeat another card ('dipper' is the pointer-stars drawing). */
 const LESSON_ART: Record<string, ObjId | 'dipper'> = {
   'find-north-star': 'dipper', 'star-or-planet': 'planet:venus', 'why-stars-twinkle': 'star:32349', magnitude: 'star:91262', 'light-year': 'dso:M31', 'dark-adaptation': 'dso:M45',

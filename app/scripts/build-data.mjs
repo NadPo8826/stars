@@ -68,10 +68,12 @@ fs.writeFileSync(path.join(OUT, 'constellations.json'), JSON.stringify(Object.va
 // ---- deep-sky objects (Messier catalogue)
 const KIND = { g: 'galaxy', s: 'galaxy', s0: 'galaxy', sd: 'galaxy', e: 'galaxy', i: 'galaxy', gg: 'galaxy', oc: 'openCluster', gc: 'globular', pn: 'planetaryNebula', snr: 'supernovaRemnant', bn: 'nebula', en: 'nebula', rn: 'nebula', dn: 'nebula', sfr: 'nebula', dss: 'openCluster', pos: 'openCluster' };
 const dsos = J('messier.json').features.map(f => ({ id: f.id, ngc: clean(f.properties.desig), alt: clean(f.properties.alt), kind: KIND[f.properties.type] || 'nebula', mag: f.properties.mag, dim: f.properties.dim, ra: ra360(f.geometry.coordinates[0]), dec: r(f.geometry.coordinates[1], 3) }));
+// showpieces outside the Messier list (Magellanic Clouds, Omega Centauri, Hyades, Carina Nebula, ...): scripts/extra-dsos.json
+dsos.push(...JSON.parse(fs.readFileSync(new URL('./extra-dsos.json', import.meta.url), 'utf8')));
 fs.writeFileSync(path.join(OUT, 'dsos.json'), JSON.stringify(dsos));
 
 // ---- solar-system body names in every language the source has
-const pl = J('planets.json'), KEY = { sol: 'sun', lun: 'moon', mer: 'mercury', ven: 'venus', mar: 'mars', jup: 'jupiter', sat: 'saturn', ura: 'uranus', nep: 'neptune' }, bodies = {};
+const pl = J('planets.json'), KEY = { sol: 'sun', lun: 'moon', mer: 'mercury', ven: 'venus', mar: 'mars', jup: 'jupiter', sat: 'saturn', ura: 'uranus', nep: 'neptune', plu: 'pluto' }, bodies = {};
 for (const [k, id] of Object.entries(KEY)) { const p = pl[k]; if (!p) continue; bodies[id] = { n: { en: clean(p.name || p.en) } }; for (const [lk, v] of Object.entries(p)) if (!NOT_LANG.has(lk) && typeof v === 'string' && clean(v)) bodies[id].n[lk] = clean(v); }
 fs.writeFileSync(path.join(OUT, 'bodies.json'), JSON.stringify(bodies));
 

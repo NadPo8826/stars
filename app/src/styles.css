@@ -349,3 +349,4 @@ ol.steps { margin-block: 0; padding: 0; list-style: none; }
 .swatch.midnight { background: #101a45; } .swatch.charter { background: #f6efdc; border-color: #17224d; } .swatch.atlas { background: #e6d3a6; border-color: #a3271c; }
 .field > .row { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--muted); margin-inline: 4px; }
 .field .count { font-size: 12px; opacity: 0.8; } .field .count.full { color: var(--gold); opacity: 1; }
+.prose.own { margin-top: 6px; }

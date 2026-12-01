@@ -13,7 +13,8 @@ import { can, withFeature } from '../core/entitlements';
 import type { ObjId, SkyObj } from '../core/types';
 import { BackButton, Chevron, fmtAlt, fmtDir, fmtMag, hiddenHint, orbStyle, showInSky, statusText, useObjInfo, useRiseSet } from './common';
 import { Icon } from './icons';
-import { StarPortrait } from './Pictures';
+import { photoCredit, StarPortrait, usePhotos } from './Pictures';
+import { getAbout, type About } from '../core/content';
 import { useMyths } from './LearnScreens';
 
 const LIGHT_MIN_PER_AU = 8.3168;
@@ -146,7 +147,10 @@ export function ObjectPage({ id }: { id: ObjId }) {
   const tt = useT(), lang = useApp(s => s.lang), cat = useApp(s => s.catalog)!, info = useObjInfo(id), rs = useRiseSet(info?.obj ?? null), facts = useStarFacts(id);
   const [res, setRes] = useState<ArticleResult | null>(null), [open, setOpen] = useState(false), [tab, setTab] = useState(0);
   useEffect(() => { addRecent(id); }, [id]);
-  useEffect(() => { let live = true; setRes(null); setOpen(false); setTab(0); void getArticle(id, lang).then(r => live && setRes(r)); return () => { live = false; }; }, [id, lang]);
+  // Our own text comes first. Only when there is none for this object is the encyclopedia article fetched.
+  const [aboutAll, setAboutAll] = useState<Record<string, About> | null>(null), about = aboutAll?.[id] ?? null, photos = usePhotos();
+  useEffect(() => { let live = true; setAboutAll(null); void getAbout(lang).then(a => live && setAboutAll(a)); return () => { live = false; }; }, [lang]);
+  useEffect(() => { let live = true; setRes(null); setOpen(false); setTab(0); if (!aboutAll || aboutAll[id]) return; void getArticle(id, lang).then(r => live && setRes(r)); return () => { live = false; }; }, [id, lang, aboutAll]);
   const tabs = useMemo(() => planetTabs(id), [id, lang]);
   const conStars = useMemo(() => {
     if (!id.startsWith('con:')) return []; const abbr = id.slice(4);
@@ -157,12 +161,13 @@ export function ObjectPage({ id }: { id: ObjId }) {
   const hidden = hiddenHint(info, rs);
   const conFig = id.startsWith('con:') ? cat.conById.get(id.slice(4))?.art ?? null : null, conArt = conFig ? conFig.p ?? conFig.f : null;
   const { obj } = info, art = res?.article ?? null, st = statusText(info, rs), dist = distanceTile(obj, facts), rows = simpleRows(obj, facts), isCon = obj.kind === 'constellation';
+  const ownPhoto = !id.startsWith('con:') && !id.startsWith('star:') ? photos[id] : undefined, credit = about && ownPhoto ? photoCredit(id) : null;
   const dirAttr = art && art.lang !== lang ? (art.lang === 'he' ? 'rtl' : 'ltr') : undefined;
   return (
     <div className="screen solid">
       <div className="screen-in flush">
         <div className="hero">
-          {art?.image ? <img src={imageUrl(art.image)} alt="" /> : conArt ? <img src={assetUrl(conArt)} alt="" className={conFig?.p ? 'engraving' : 'figure'} /> : <span className="pic under"><StarPortrait bv={obj.kind === 'star' ? obj.bv ?? 0.6 : FALLBACK_BV[obj.id] ?? (obj.kind === 'dso' ? 0.1 : 0.5)} seed={obj.id} scale={0.8} /></span>}
+          {ownPhoto ? <img src={assetUrl('content/' + ownPhoto)} alt="" /> : art?.image ? <img src={imageUrl(art.image)} alt="" /> : conArt ? <img src={assetUrl(conArt)} alt="" className={conFig?.p ? 'engraving' : 'figure'} /> : <span className="pic under"><StarPortrait bv={obj.kind === 'star' ? obj.bv ?? 0.6 : FALLBACK_BV[obj.id] ?? (obj.kind === 'dso' ? 0.1 : 0.5)} seed={obj.id} scale={0.8} /></span>}
           <div className="back"><BackButton onClick={pop} /></div>
           <div className="back end"><FavButton id={id} glass /></div>
           <div className="title"><div className="eyebrow plain">{info.kindLine}</div><h1 className="display">{info.name}</h1></div>
@@ -181,7 +186,8 @@ export function ObjectPage({ id }: { id: ObjId }) {
 
           {canBuy(obj) && mineP && <button className="secondary buy" onClick={() => push({ name: 'gift', gid: mineP.gid })}><Icon name="sky" size={18} />{tt('gift.view')}</button>}
           {canBuy(obj) && !mineP && <button className="secondary buy" onClick={() => push({ name: 'buy', id })}><Icon name="sky" size={18} />{tt(isCon ? 'buy.entryCon' : obj.kind === 'planet' ? 'buy.entryPlanet' : 'buy.entry')}</button>}
-          {art?.summary && <><h2>{tt('obj.about')}</h2><div className="prose" dir={dirAttr}><Paras text={art.summary} /></div></>}
+          {about ? <><h2>{tt('obj.about')}</h2><div className="prose"><Paras text={about.summary} /></div></>
+            : art?.summary && <><h2>{tt('obj.about')}</h2><div className="prose" dir={dirAttr}><Paras text={art.summary} /></div></>}
 
           {myths.length > 0 && <>
             <h2>{tt('obj.myths')}</h2>
@@ -205,16 +211,18 @@ export function ObjectPage({ id }: { id: ObjId }) {
               </button>))}</div>
           </>}
 
-          {res === null && <p className="muted">{tt('art.loading')}</p>}
-          {res && !art && <p className="muted">{res.state === 'offline' ? tt('art.offline') : tt('art.none')}</p>}
-          {art && art.sections.length > 0 && <>
+          {about && <div className="prose own">{about.sections.map((sec, i) => <div key={i}><h3>{sec.h}</h3><Paras text={sec.text} /></div>)}</div>}
+          {about && credit && <p className="credit">{tt('art.image', { credit: [credit.artist, credit.license].filter(Boolean).join(', ') })}</p>}
+          {!about && aboutAll && res === null && <p className="muted">{tt('art.loading')}</p>}
+          {!about && res && !art && <p className="muted">{res.state === 'offline' ? tt('art.offline') : tt('art.none')}</p>}
+          {!about && art && art.sections.length > 0 && <>
             <h2>{tt('art.title')}</h2>
             {res?.state === 'fallback' && <div className="note">{tt('art.fallback')}</div>}
             {open
               ? <div className="prose" dir={dirAttr}>{art.sections.map((s, i) => <div key={i}>{s.level <= 2 ? <h3>{s.h}</h3> : <h4>{s.h}</h4>}<Paras text={s.text} /></div>)}</div>
               : <button className="secondary" onClick={() => withFeature('fullArticles', () => setOpen(true))}>{tt('art.expand')}<Icon name="arrow" size={16} flip={document.documentElement.dir === 'rtl'} /></button>}
           </>}
-          {art && <p className="credit">
+          {!about && art && <p className="credit">
             {tt('art.source')} <a href={art.url} target="_blank" rel="noreferrer">{tt('art.readOn')}</a>
             {art.image && <><br />{tt('art.image', { credit: [art.image.artist, art.image.license].filter(Boolean).join(', ') })} · <a href={art.image.source} target="_blank" rel="noreferrer">Wikimedia Commons</a></>}
           </p>}

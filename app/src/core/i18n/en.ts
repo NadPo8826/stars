@@ -44,7 +44,7 @@ export const en = {
   'settings.credits': 'Credits and licences',
   'credits.text': 'Star and constellation data: Hipparcos / d3-celestial. Constellation figures: Johan Meuris, Stellarium (Free Art License). Milky Way: NASA Scientific Visualization Studio. Articles and photos: Wikipedia and Wikimedia Commons contributors (CC BY-SA and as marked). Satellite orbits: CelesTrak. Calculations: Astronomy Engine.',
 
-  'kind.star': 'Star', 'kind.planet': 'Planet', 'kind.sun': 'Our star', 'kind.moon': 'Earth’s moon', 'kind.constellation': 'Constellation',
+  'kind.star': 'Star', 'kind.planet': 'Planet', 'kind.dwarf': 'Dwarf planet', 'kind.sun': 'Our star', 'kind.moon': 'Earth’s moon', 'kind.constellation': 'Constellation',
   'kind.galaxy': 'Galaxy', 'kind.openCluster': 'Open star cluster', 'kind.globular': 'Globular cluster', 'kind.nebula': 'Nebula',
   'kind.planetaryNebula': 'Planetary nebula', 'kind.supernovaRemnant': 'Supernova remnant', 'kind.satellite': 'Satellite',
   'star.class.O/B': 'Hot blue star', 'star.class.B': 'Blue-white star', 'star.class.A': 'White star', 'star.class.F': 'Yellow-white star',
