@@ -1,0 +1,359 @@
+[
+ {
+  "id": "sun",
+  "file": "img/sun.jpg",
+  "artist": "Matúš Motlo",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:The_Sun_in_white_light.jpg"
+ },
+ {
+  "id": "moon",
+  "file": "img/moon.jpg",
+  "artist": "Gregory H. Revera",
+  "license": "CC BY-SA 3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:FullMoon2010.jpg"
+ },
+ {
+  "id": "planet:mercury",
+  "file": "img/planet-mercury.jpg",
+  "artist": "NASA/Johns Hopkins University Applied Physics Laboratory/Arizona State University/Carnegie Institution of Washington",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Mercury_in_true_color.jpg"
+ },
+ {
+  "id": "planet:venus",
+  "file": "img/planet-venus.jpg",
+  "artist": "NASA/JPL-Caltech",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Venus_from_Mariner_10.jpg"
+ },
+ {
+  "id": "planet:mars",
+  "file": "img/planet-mars.jpg",
+  "artist": "Kevin Gill from Los Angeles, CA, United States",
+  "license": "CC BY 2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Mars_-_August_30_2021_-_Flickr_-_Kevin_M._Gill.png"
+ },
+ {
+  "id": "planet:jupiter",
+  "file": "img/planet-jupiter.jpg",
+  "artist": "NASA/STSCI (S.T.A.R.S)",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Jupiter_OPAL_2024.png"
+ },
+ {
+  "id": "planet:saturn",
+  "file": "img/planet-saturn.jpg",
+  "artist": "NASA / JPL-Caltech / SSI / color composite by Gordan Ugarkovic",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Saturn_global_view_from_Cassini,_rings_open_Better_Colour.png"
+ },
+ {
+  "id": "planet:uranus",
+  "file": "img/planet-uranus.jpg",
+  "artist": "Ardenau4",
+  "license": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:Uranus_Voyager2_color_calibrated.png"
+ },
+ {
+  "id": "planet:neptune",
+  "file": "img/planet-neptune.jpg",
+  "artist": "NASA / Voyager 2 / PDS / OPUS / Ardenau4",
+  "license": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:Neptune_Voyager2_color_calibrated.png"
+ },
+ {
+  "id": "star:10826",
+  "file": "img/star-10826.jpg",
+  "artist": "Digitized Sky Survey 2. Acknowledgment: Davide De Martin.",
+  "license": "CC BY 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:A_Wide-field_view_of_the_sky_around_a_field_studied_in_the_MASSIV_survey_(eso1212d)(cropped).jpg"
+ },
+ {
+  "id": "star:17702",
+  "file": "img/star-17702.jpg",
+  "artist": "NASA, ESA, AURA/Caltech, Palomar Observatory The science team consists of: D. Soderblom and E. Nelan (STScI), F. Benedi…",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Pleiades_large.jpg"
+ },
+ {
+  "id": "star:25930",
+  "file": "img/star-25930.jpg",
+  "artist": "Astrowicht",
+  "license": "CC BY-SA 3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Orion_Belt_2009-01-29.jpg"
+ },
+ {
+  "id": "star:26727",
+  "file": "img/star-26727.jpg",
+  "artist": "Chuck Ayoub",
+  "license": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:Star-Alnitak.png"
+ },
+ {
+  "id": "star:30438",
+  "file": "img/star-30438.jpg",
+  "artist": "NASA",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Canopus.jpg"
+ },
+ {
+  "id": "star:37279",
+  "file": "img/star-37279.jpg",
+  "artist": "Unknown",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Position_Alpha_Cmi.png"
+ },
+ {
+  "id": "star:39953",
+  "file": "img/star-39953.jpg",
+  "artist": "Nico Carver (Nebula Photos)",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Gamma_Velorum_(55285474075)_(cropped).jpg"
+ },
+ {
+  "id": "star:60718",
+  "file": "img/star-60718.jpg",
+  "artist": "No machine-readable author provided. Alain r assumed (based on copyright claims).",
+  "license": "CC BY-SA 3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Acrux_kstars.png"
+ },
+ {
+  "id": "star:61084",
+  "file": "img/star-61084.jpg",
+  "artist": "Nova Dawn Astrophotography",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Gacrux.jpg"
+ },
+ {
+  "id": "star:71681",
+  "file": "img/star-71681.jpg",
+  "artist": "Digitized Sky Survey 2. Acknowledgement: Davide De Martin/ Mahdi Zamani",
+  "license": "CC BY 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:The_sky_around_Alpha_Centauri_and_Proxima_Centauri_(eso1629i).jpg"
+ },
+ {
+  "id": "star:71683",
+  "file": "img/star-71683.jpg",
+  "artist": "Digitized Sky Survey 2. Acknowledgement: Davide De Martin/ Mahdi Zamani",
+  "license": "CC BY 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:The_sky_around_Alpha_Centauri_and_Proxima_Centauri_(eso1629i).jpg"
+ },
+ {
+  "id": "star:81377",
+  "file": "img/star-81377.jpg",
+  "artist": "Adam Block",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Zeta_Ophiuchi_Star_from_the_Observatorio_El_Sauce_Harris_Telescope_courtesy_Adam_Block.jpg"
+ },
+ {
+  "id": "dso:M1",
+  "file": "img/dso-M1.jpg",
+  "artist": "NASA , ESA , J. Hester and A. Loll (Arizona State University)",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Crab_Nebula.jpg"
+ },
+ {
+  "id": "dso:M3",
+  "file": "img/dso-M3.jpg",
+  "artist": "NASA, ESA, and A. Sarajedini (Florida Atlantic University); Processing: Gladys Kober (NASA/Catholic University of Ameri…",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:NASA%E2%80%99s_Hubble_Spots_Star-Spangled_Cosmic_Scene_(M3).jpg"
+ },
+ {
+  "id": "dso:M4",
+  "file": "img/dso-M4.jpg",
+  "artist": "ESO Imaging Survey",
+  "license": "CC BY 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Globular_star_cluster_Messier_4.jpg"
+ },
+ {
+  "id": "dso:M5",
+  "file": "img/dso-M5.jpg",
+  "artist": "Chuck Ayoub",
+  "license": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:M5-Messier-5.png"
+ },
+ {
+  "id": "dso:M8",
+  "file": "img/dso-M8.jpg",
+  "artist": "ESO/VPHAS+ team",
+  "license": "CC BY 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:VST_images_the_Lagoon_Nebula.jpg"
+ },
+ {
+  "id": "dso:M11",
+  "file": "img/dso-M11.jpg",
+  "artist": "ESO",
+  "license": "CC BY 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Eso1430a.jpg"
+ },
+ {
+  "id": "dso:M13",
+  "file": "img/dso-M13.jpg",
+  "artist": "Chuck Ayoub",
+  "license": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:M13-Globular-Cluster.png"
+ },
+ {
+  "id": "dso:M16",
+  "file": "img/dso-M16.jpg",
+  "artist": "ESO",
+  "license": "CC BY 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Eagle_Nebula_from_ESO.jpg"
+ },
+ {
+  "id": "dso:M17",
+  "file": "img/dso-M17.jpg",
+  "artist": "ESO/INAF-VST/OmegaCAM. Acknowledgement: OmegaCen/Astro-WISE/Kapteyn Institute",
+  "license": "CC BY 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:VST_image_of_the_spectacular_star-forming_region_Messier_17_(Omega_Nebula).jpg"
+ },
+ {
+  "id": "dso:M20",
+  "file": "img/dso-M20.jpg",
+  "artist": "RubinObs/NOIRLab/SLAC/NSF/DOE/AURA",
+  "license": "CC BY 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Trifid_Nebula_(noirlab2521ah).jpg"
+ },
+ {
+  "id": "dso:M22",
+  "file": "img/dso-M22.jpg",
+  "artist": "ESA/Hubble & NASA",
+  "license": "CC BY 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:The_crammed_centre_of_Messier_22.jpg"
+ },
+ {
+  "id": "dso:M27",
+  "file": "img/dso-M27.jpg",
+  "artist": "Credit: REU program/NOIRLab/NSF/AURA",
+  "license": "CC BY 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:M27_-_Noao-m27.jpg"
+ },
+ {
+  "id": "dso:M31",
+  "file": "img/dso-M31.jpg",
+  "artist": "Lviatour",
+  "license": "CC BY-SA 2.5",
+  "source": "https://commons.wikimedia.org/wiki/File:M31-Andromede-16-09-2023-Hamois.jpg"
+ },
+ {
+  "id": "dso:M33",
+  "file": "img/dso-M33.jpg",
+  "artist": "ESO",
+  "license": "CC BY 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:VST_snaps_a_very_detailed_view_of_the_Triangulum_Galaxy.jpg"
+ },
+ {
+  "id": "dso:M35",
+  "file": "img/dso-M35.jpg",
+  "artist": "Chuck Ayoub",
+  "license": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:M35_and_NGC_2158.png"
+ },
+ {
+  "id": "dso:M37",
+  "file": "img/dso-M37.jpg",
+  "artist": "Chuck Ayoub",
+  "license": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:M37_Star_Cluster.png"
+ },
+ {
+  "id": "dso:M42",
+  "file": "img/dso-M42.jpg",
+  "artist": "NASA, ESA, M. Robberto (Space Telescope Science Institute/ESA) and the Hubble Space Telescope Orion Treasury Project Te…",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Orion_Nebula_-_Hubble_2006_mosaic_18000.jpg"
+ },
+ {
+  "id": "dso:M44",
+  "file": "img/dso-M44.jpg",
+  "artist": "Chuck Ayoub",
+  "license": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:M44-Star-Cluster.png"
+ },
+ {
+  "id": "dso:M45",
+  "file": "img/dso-M45.jpg",
+  "artist": "NASA, ESA, AURA/Caltech, Palomar Observatory The science team consists of: D. Soderblom and E. Nelan (STScI), F. Benedi…",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Pleiades_large.jpg"
+ },
+ {
+  "id": "dso:M51",
+  "file": "img/dso-M51.jpg",
+  "artist": "NASA and European Space Agency",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Messier51_sRGB.jpg"
+ },
+ {
+  "id": "dso:M57",
+  "file": "img/dso-M57.jpg",
+  "artist": "ESA/Webb, NASA, CSA, M. Barlow, N. Cox, R. Wesson",
+  "license": "CC BY 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Webb_captures_detailed_beauty_of_Ring_Nebula_(NIRCam_image)_(weic2320b).jpg"
+ },
+ {
+  "id": "dso:M63",
+  "file": "img/dso-M63.jpg",
+  "artist": "NASA/ESA - The Hubble Legacy Archive (HLA): Space Telescope Science Institute (STScI), the Space Telescope European Coo…",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:M63_(NGC_5055).jpg"
+ },
+ {
+  "id": "dso:M64",
+  "file": "img/dso-M64.jpg",
+  "artist": "Judy Schmidt from USA",
+  "license": "CC BY 2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:NGC_4826_-_HST.png"
+ },
+ {
+  "id": "dso:M81",
+  "file": "img/dso-M81.jpg",
+  "artist": "NASA, ESA and the Hubble Heritage Team (STScI/AURA)",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Messier_81_HST.jpg"
+ },
+ {
+  "id": "dso:M82",
+  "file": "img/dso-M82.jpg",
+  "artist": "NASA, ESA, and The Hubble Heritage Team (STScI/AURA)",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:M82_HST_ACS_2006-14-a-large_web.jpg"
+ },
+ {
+  "id": "dso:M83",
+  "file": "img/dso-M83.jpg",
+  "artist": "CTIO/NOIRLab/DOE/NSF/AURA Image processing: T.A. Rector (University of Alaska Anchorage/NSF NOIRLab), D. de Martin (NSF…",
+  "license": "CC BY 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:The_Outskirts_of_the_Southern_Pinwheel_Galaxy_(noirlab2429a).jpg"
+ },
+ {
+  "id": "dso:M87",
+  "file": "img/dso-M87.jpg",
+  "artist": "en:NASA , en:STScI , en:WikiSky",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Messier_87_Hubble_WikiSky.jpg"
+ },
+ {
+  "id": "dso:M97",
+  "file": "img/dso-M97.jpg",
+  "artist": "NOIRLab / NSF / AURA",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Noao-m97.tif"
+ },
+ {
+  "id": "dso:M101",
+  "file": "img/dso-M101.jpg",
+  "artist": "Credit: Image: European Space Agency & NASA Acknowledgements: Project Investigators for the original Hubble data: K.D.…",
+  "license": "CC BY 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:M101_hires_STScI-PRC2006-10a.jpg"
+ },
+ {
+  "id": "dso:M104",
+  "file": "img/dso-M104.jpg",
+  "artist": "ESA/Hubble & NASA, K. Noll",
+  "license": "CC BY 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Sombrero_Galaxy_(heic2506a).jpg"
+ }
+]

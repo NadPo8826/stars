@@ -1,7 +1,7 @@
 // English strings. This file is the source of truth for string keys: every other language
 // must provide the same keys (TypeScript checks it through the `Strings` type).
 export const en = {
-  'app.name': 'Nocturne',
+  'app.name': 'Starloom',
   'app.loading': 'Loading the sky…',
   'app.loadError': 'The sky data could not be loaded. Check your connection and reopen the app.',
 
@@ -16,7 +16,7 @@ export const en = {
   'sky.hintTouch': 'Drag to look around. Pinch to zoom.',
   'sky.pointPhone': 'Point at the sky',
   'sky.dragMode': 'Drag mode',
-  'sky.sensorOn': 'Move the phone to look around',
+  'sky.sensorOn': 'Move the phone to look around. If the sky looks turned, drag sideways to line it up.',
   'sky.sensorDenied': 'Motion sensors are not available here. Drag to look around.',
   'sky.calibrate': 'If the sky looks turned, drag left or right to line it up.',
   'sky.up': '{alt}° up',
@@ -135,13 +135,15 @@ export const en = {
   'sat.iss': 'Space Station', 'sat.loading': 'Loading satellite orbits…', 'sat.offline': 'Satellite orbits need an internet connection.',
   'sat.visible': 'Sunlit and visible now', 'sat.shadow': 'In Earth’s shadow now', 'sat.height': 'Height above Earth', 'sat.speed': 'Speed',
 
-  'pay.title': 'Nocturne Plus', 'pay.body': 'Unlock {feature} and everything else in Plus.', 'pay.cta': 'Unlock Plus',
+  'pay.title': 'Starloom Plus', 'pay.body': 'Unlock {feature} and everything else in Plus.', 'pay.cta': 'Unlock Plus',
   'pay.restore': 'Restore purchase', 'pay.notNow': 'Not now', 'pay.once': 'One-time purchase', 'pay.year': 'Per year', 'pay.month': 'Per month',
   'feature.ar': 'the camera view', 'feature.timeTravel': 'time travel', 'feature.guide': 'guided finding', 'feature.fullArticles': 'full articles',
   'feature.lessons': 'all lessons', 'feature.satellites': 'satellite tracking', 'feature.deepSky': 'galaxies and nebulae',
   'feature.nightVision': 'night vision', 'feature.alerts': 'sky alerts',
 
   'pay.restoreNone': 'No earlier purchase was found for this account.',
+  'start.tagline': 'Hold your phone up to the night sky', 'start.point': 'Point at the sky', 'start.drag': 'Explore by dragging instead',
+  'obj.visibleFrom': 'Visible from {time}',
 } as const;
 
 export type StringKey = keyof typeof en;

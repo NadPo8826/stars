@@ -33,8 +33,8 @@ const ORDER: Tier[] = ['free', 'plus'];
 export interface Product { id: string; tier: Tier; period: 'once' | 'year' | 'month'; }
 /** Store product ids (must match App Store Connect / Play Console once created). */
 export const PRODUCTS: Product[] = [
-  { id: 'nocturne_plus_lifetime', tier: 'plus', period: 'once' },
-  { id: 'nocturne_plus_yearly', tier: 'plus', period: 'year' },
+  { id: 'starloom_plus_lifetime', tier: 'plus', period: 'once' },
+  { id: 'starloom_plus_yearly', tier: 'plus', period: 'year' },
 ];
 
 /** Bridge to the real stores. The default implementation only remembers a tier on this device (for development). */
@@ -47,7 +47,7 @@ export interface PurchaseProvider {
   restore(): Promise<Tier>;
 }
 
-const KEY = 'nocturne.tier';
+const KEY = 'starloom.tier';
 export const localProvider: PurchaseProvider = {
   async currentTier() { try { return (localStorage.getItem(KEY) as Tier) || 'free'; } catch { return 'free'; } },
   async prices() { return {}; },

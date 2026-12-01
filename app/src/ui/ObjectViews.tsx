@@ -10,7 +10,7 @@ import { PLANETS, SUN } from '../data/planets';
 import { satInfo } from '../core/satellites';
 import { can, withFeature } from '../core/entitlements';
 import type { ObjId, SkyObj } from '../core/types';
-import { BackButton, Chevron, fmtAlt, fmtDir, fmtMag, orbStyle, showInSky, statusText, useObjInfo, useRiseSet } from './common';
+import { BackButton, Chevron, fmtAlt, fmtDir, fmtMag, hiddenHint, orbStyle, showInSky, statusText, useObjInfo, useRiseSet } from './common';
 import { Icon } from './icons';
 
 const LIGHT_MIN_PER_AU = 8.3168;
@@ -40,6 +40,7 @@ export function ObjectSheet() {
   if (!id || !info) return null;
   const { obj } = info, isSat = obj.kind === 'satellite', sat = isSat ? satInfo(id, new Date(simNow()), useApp.getState().location.lat, useApp.getState().location.lon) : null;
   const dist = isSat ? null : distanceTile(obj, facts), isCon = obj.kind === 'constellation';
+  const hidden = hiddenHint(info, isSat ? undefined : rs);
   return (
     <section className="sheet glass" aria-label={info.name}>
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
@@ -65,7 +66,7 @@ export function ObjectSheet() {
       {rs?.neverUp && <div className="times"><span>{tt('obj.neverUp')}</span></div>}
       {sat && <div className="times"><span>{sat.sunlit ? tt('sat.visible') : tt('sat.shadow')}</span></div>}
       <div className="actions">
-        <button className="primary" onClick={() => showInSky(id)}><Icon name="go" size={18} />{tt('obj.guide')}</button>
+        {hidden ? <button className="primary" disabled><Icon name="clock" size={18} />{hidden}</button> : <button className="primary" onClick={() => showInSky(id)}><Icon name="go" size={18} />{tt('obj.guide')}</button>}
         {!isSat && <button className="secondary" onClick={() => push({ name: 'object', id })}><Icon name="info" size={18} />{tt('obj.details')}</button>}
       </div>
     </section>
@@ -134,6 +135,7 @@ export function ObjectPage({ id }: { id: ObjId }) {
     return Object.entries(cat.starNames).filter(([, s]) => s.c === abbr && s.n).map(([hip]) => getObj(cat, 'star:' + hip)!).sort((a, b) => a.mag - b.mag).slice(0, 6);
   }, [id, cat]);
   if (!info) return null;
+  const hidden = hiddenHint(info, rs);
   const conArt = id.startsWith('con:') ? cat.conById.get(id.slice(4))?.art?.f ?? null : null;
   const { obj } = info, art = res?.article ?? null, st = statusText(info, rs), dist = distanceTile(obj, facts), rows = simpleRows(obj, facts), isCon = obj.kind === 'constellation';
   const dirAttr = art && art.lang !== lang ? (art.lang === 'he' ? 'rtl' : 'ltr') : undefined;
@@ -186,7 +188,7 @@ export function ObjectPage({ id }: { id: ObjId }) {
             {tt('art.source')} <a href={art.url} target="_blank" rel="noreferrer">{tt('art.readOn')}</a>
             {art.image && <><br />{tt('art.image', { credit: [art.image.artist, art.image.license].filter(Boolean).join(', ') })} · <a href={art.image.source} target="_blank" rel="noreferrer">Wikimedia Commons</a></>}
           </p>}
-          <div className="bar"><button className="primary" onClick={() => showInSky(id)}><Icon name="go" size={18} />{tt('obj.show')}</button></div>
+          <div className="bar">{hidden ? <button className="primary" disabled><Icon name="clock" size={18} />{hidden}</button> : <button className="primary" onClick={() => showInSky(id)}><Icon name="go" size={18} />{tt('obj.show')}</button>}</div>
         </div>
       </div>
     </div>

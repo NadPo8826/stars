@@ -2,12 +2,12 @@
 import { memo, useDeferredValue, useMemo, useRef, useState, type ReactNode } from 'react';
 import { altAzOf, BODY_IDS, equToVec, moonPhaseAngle, type Vec3 } from '../core/astro';
 import { getObj, nameOf, searchObjects, type Catalog } from '../core/catalog';
-import { simNow, useApp } from '../core/store';
+import { simNow, useApp, push } from '../core/store';
 import { compassShort, t, useT } from '../core/i18n';
 import type { StringKey } from '../core/i18n/en';
 import { ISS_ID, satCount, satInfo, satellitesNow } from '../core/satellites';
 import type { Constellation, ObjId, SkyObj } from '../core/types';
-import { objInfo, orbStyle, satLabel, showInSky, useTick, type ObjInfo } from './common';
+import { hiddenHint, objInfo, orbStyle, satLabel, showInSky, useTick, type ObjInfo } from './common';
 import { Icon } from './icons';
 import { MoonDisc } from './TonightScreen';
 
@@ -106,10 +106,10 @@ function Glyph({ obj }: { obj: SkyObj }) {
 
 function Row({ info }: { info: ObjInfo }) {
   return (
-    <button className={'item' + (info.up ? '' : ' below')} onClick={() => showInSky(info.obj.id)}>
+    <button className={'item' + (info.up ? '' : ' below')} aria-disabled={!info.up} onClick={() => info.up ? showInSky(info.obj.id) : info.obj.kind !== 'satellite' && push({ name: 'object', id: info.obj.id })}>
       <Glyph obj={info.obj} />
       <span className="grow"><span className="t">{info.name}</span><span className="s">{info.kindLine}</span></span>
-      <span className="end num">{info.up ? <>{compassShort(info.az)}<br />{t('sky.up', { alt: Math.round(info.alt) })}</> : t('find.below')}</span>
+      <span className="end num">{info.up ? <>{compassShort(info.az)}<br />{t('sky.up', { alt: Math.round(info.alt) })}</> : hiddenHint(info)}</span>
     </button>
   );
 }

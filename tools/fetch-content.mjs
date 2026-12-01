@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Nocturne — encyclopedia content pipeline.
+ * Starloom — encyclopedia content pipeline.
  *
  * Bundles Wikipedia articles (plain text) + one lead image per sky object so the
  * app works offline, and writes a title index so everything else can be fetched
@@ -52,7 +52,7 @@ const CACHE_DIR = path.join(HERE, '.cache');
 const OUT_DIR = path.join(ROOT, 'app', 'public', 'content');
 const IMG_DIR = path.join(OUT_DIR, 'img');
 
-const USER_AGENT = 'NocturneStarApp/0.1 (content build script)';
+const USER_AGENT = 'StarloomApp/0.1 (content build script)';
 const MIN_GAP_MS = 500; // pause between two requests to the same host
 const MAX_IN_FLIGHT = 3; // requests in flight across all hosts
 const BASE_BACKOFF_MS = 2500;

@@ -34,7 +34,7 @@ export interface AppState {
 const DEFAULT_LOCATION: GeoLocation = { lat: 31.78, lon: 35.22, name: '', source: 'default' };
 const DEFAULT_LAYERS: Layers = { lines: true, art: true, labels: true, ground: true, milkyway: true, planets: true, dsos: true, satellites: true };
 
-const PKEY = 'nocturne.prefs';
+const PKEY = 'starloom.prefs';
 type Prefs = Pick<AppState, 'lang' | 'location' | 'night' | 'layers'>;
 function loadPrefs(): Partial<Prefs> { try { return JSON.parse(localStorage.getItem(PKEY) || '{}'); } catch { return {}; } }
 function savePrefs(s: AppState) { try { localStorage.setItem(PKEY, JSON.stringify({ lang: s.lang, location: s.location, night: s.night, layers: s.layers } satisfies Prefs)); } catch { /* storage may be blocked */ } }

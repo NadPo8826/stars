@@ -1,4 +1,4 @@
-# Star map app (working title: Nocturne)
+# Star map app (working title: Starloom)
 
 A sky map for phones: point the phone at the sky and see the stars, constellations (lines and drawn figures), planets, the Moon, satellites and the Milky Way for your place and time. Tap anything for details and a full article, search, get guided to an object, travel in time, and learn the sky with short lessons. English and Hebrew today; built so more languages and paid tiers can be added later.
 

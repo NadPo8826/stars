@@ -4,7 +4,7 @@ import { create } from 'zustand';
 import type { SkyRenderer, Hud } from '../sky/SkyRenderer';
 import { designationOf, getObj, nameOf } from '../core/catalog';
 import { altAzOf, bvToClass, bvToRgb, riseTransitSet, type RiseSet, type Vec3 } from '../core/astro';
-import { goSky, select, simNow, startGuide, useApp } from '../core/store';
+import { goSky, select, simNow, startGuide, toast, useApp } from '../core/store';
 import { compassName, compassShort, fmtNum, fmtTime, isRtl, t } from '../core/i18n';
 import type { StringKey } from '../core/i18n/en';
 import type { ObjId, SkyObj } from '../core/types';
@@ -47,8 +47,8 @@ export function useRiseSet(obj: SkyObj | null): RiseSet | null {
   const loc = useApp(s => s.location);
   const day = Math.floor(simNow() / 3600e3);   // recompute at most hourly
   return useMemo(() => {
-    if (!obj || obj.kind === 'satellite' || obj.kind === 'constellation') return null;
-    const target = obj.kind === 'star' || obj.kind === 'dso' ? { ra: obj.ra, dec: obj.dec } : obj.id;
+    if (!obj || obj.kind === 'satellite') return null;
+    const target = obj.kind === 'star' || obj.kind === 'dso' || obj.kind === 'constellation' ? { ra: obj.ra, dec: obj.dec } : obj.id;
     try { return riseTransitSet(target, new Date(simNow()), loc.lat, loc.lon); } catch { return null; }
   }, [obj?.id, loc.lat, loc.lon, day]);
 }
@@ -67,8 +67,31 @@ export const fmtAlt = (alt: number) => `${fmtNum(Math.round(alt)).replace('-', '
 export const fmtDir = (az: number) => `${compassShort(az)} ${Math.round(az)}°`;
 
 /** Brings an object into view: flies there when dragging, or starts the guiding arrow when the phone is the pointer. */
+const riseCache = new Map<string, RiseSet | null>();
+/** Why an object cannot be pointed at right now ("Visible from 21:40"), or null when it is above the horizon.
+ *  Pass `rs` when the caller already has rise/set times; otherwise they are computed (and cached for the hour). */
+export function hiddenHint(info: ObjInfo, rs?: RiseSet | null): string | null {
+  if (info.up) return null;
+  const o = info.obj; if (o.kind === 'satellite') return t('obj.belowNow');
+  if (rs === undefined) {
+    const s = useApp.getState(), key = `${o.id}|${Math.floor(simNow() / 3600e3)}|${s.location.lat}|${s.location.lon}`;
+    if (!riseCache.has(key)) {
+      if (riseCache.size > 400) riseCache.clear();
+      let r: RiseSet | null = null;
+      try { r = riseTransitSet(o.kind === 'star' || o.kind === 'dso' || o.kind === 'constellation' ? { ra: o.ra, dec: o.dec } : o.id, new Date(simNow()), s.location.lat, s.location.lon); } catch { /* leave null */ }
+      riseCache.set(key, r);
+    }
+    rs = riseCache.get(key);
+  }
+  if (rs?.neverUp) return t('obj.neverUp');
+  return rs?.rise ? t('obj.visibleFrom', { time: fmtTime(rs.rise) }) : t('obj.belowNow');
+}
+
 export function showInSky(id: ObjId) {
   const s = useApp.getState();
+  // Things below the horizon cannot be navigated to: say when they will be visible instead.
+  const info = objInfo(id), hint = info ? hiddenHint(info) : null;
+  if (info && hint) { toast(`${info.name}: ${hint}`); return; }
   if (s.mode === 'sensor') withFeature('guide', () => startGuide(id));
   else { select(id); goSky(); useApp.setState({ timePanel: false }); window.setTimeout(() => skyRef.current?.flyTo(id), 60); }
 }

@@ -56,7 +56,7 @@ export function parseExtract(text: string, lang: string): { summary: string; sec
   return { summary, sections: sections.filter((s, i) => s.text || (sections[i + 1] && sections[i + 1].level > s.level)) };
 }
 
-const liveKey = (id: ObjId, lang: string) => `nocturne.wiki.${lang}.${id}`;
+const liveKey = (id: ObjId, lang: string) => `starloom.wiki.${lang}.${id}`;
 async function liveArticle(id: ObjId, lang: string): Promise<Article | null> {
   const titles = useApp.getState().catalog?.wikiTitles[id]; const title = titles?.[lang]; if (!title) return null;
   try { const c = localStorage.getItem(liveKey(id, lang)); if (c) return JSON.parse(c); } catch { /* no cache */ }

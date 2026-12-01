@@ -9,6 +9,7 @@ import { TonightScreen } from './ui/TonightScreen';
 import { GalleryScreen, LearnScreen, LessonPage } from './ui/LearnScreens';
 import { LocationScreen, SettingsScreen } from './ui/SettingsScreens';
 import { ARLayer, GuideOverlay, Paywall, TimePanel, Toast } from './ui/Overlays';
+import { Splash } from './ui/Splash';
 
 function screenFor(s: Screen) {
   switch (s.name) {
@@ -25,10 +26,13 @@ function screenFor(s: Screen) {
 
 export function App() {
   const tt = useT(), [failed, setFailed] = useState(false);
+  // `?nosplash` skips the opening screen (used by automated screenshots).
+  const [started, setStarted] = useState(() => new URLSearchParams(location.search).has('nosplash'));
   const catalog = useApp(s => s.catalog), stack = useApp(s => s.stack), night = useApp(s => s.night);
   const selected = useApp(s => s.selected), timePanel = useApp(s => s.timePanel), guiding = useApp(s => !!s.guide && s.mode === 'sensor');
   useEffect(() => { boot().catch(() => setFailed(true)); }, []);
-  if (!catalog) return <div className="app"><div className="center"><h1 className="display" style={{ fontSize: 34, color: 'var(--gold)' }}>{tt('app.name')}</h1><p className="muted">{failed ? tt('app.loadError') : tt('app.loading')}</p></div></div>;
+  if (failed) return <div className="app"><div className="center"><h1 className="display" style={{ fontSize: 34, color: 'var(--gold)' }}>{tt('app.name')}</h1><p className="muted">{tt('app.loadError')}</p></div></div>;
+  if (!catalog) return <div className="app"><Splash ready={false} onDone={() => setStarted(true)} /></div>;
   const top = stack[stack.length - 1], onSky = !top;
   return (
     <div className="app">
@@ -41,6 +45,7 @@ export function App() {
       {top && screenFor(top)}
       <Toast />
       <Paywall />
+      {!started && <Splash ready onDone={() => setStarted(true)} />}
       {night && <div className="night-veil" />}
     </div>
   );

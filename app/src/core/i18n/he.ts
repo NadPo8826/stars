@@ -2,7 +2,7 @@ import type { Strings } from './en';
 
 // Hebrew strings. Same keys as en.ts (the type below enforces it).
 export const he: Strings = {
-  'app.name': 'Nocturne',
+  'app.name': 'Starloom',
   'app.loading': 'טוען את השמיים…',
   'app.loadError': 'לא הצלחנו לטעון את נתוני השמיים. בדקו את החיבור ופתחו שוב את האפליקציה.',
 
@@ -17,7 +17,7 @@ export const he: Strings = {
   'sky.hintTouch': 'גררו כדי להביט סביב. צבטו כדי להתקרב.',
   'sky.pointPhone': 'כוונו אל השמיים',
   'sky.dragMode': 'מצב גרירה',
-  'sky.sensorOn': 'הזיזו את הטלפון כדי להביט סביב',
+  'sky.sensorOn': 'הזיזו את הטלפון כדי להביט סביב. אם השמיים נראים מסובבים, גררו הצידה כדי ליישר.',
   'sky.sensorDenied': 'חיישני התנועה אינם זמינים כאן. גררו כדי להביט סביב.',
   'sky.calibrate': 'אם השמיים נראים מסובבים, גררו ימינה או שמאלה כדי ליישר.',
   'sky.up': '{alt}° מעל האופק',
@@ -136,11 +136,13 @@ export const he: Strings = {
   'sat.iss': 'תחנת החלל', 'sat.loading': 'טוען מסלולי לוויינים…', 'sat.offline': 'מסלולי הלוויינים דורשים חיבור לאינטרנט.',
   'sat.visible': 'מואר בשמש ונראה עכשיו', 'sat.shadow': 'בצל כדור הארץ עכשיו', 'sat.height': 'גובה מעל כדור הארץ', 'sat.speed': 'מהירות',
 
-  'pay.title': 'Nocturne Plus', 'pay.body': 'פתחו את {feature} ואת כל שאר התכונות של Plus.', 'pay.cta': 'שדרוג ל־Plus',
+  'pay.title': 'Starloom Plus', 'pay.body': 'פתחו את {feature} ואת כל שאר התכונות של Plus.', 'pay.cta': 'שדרוג ל־Plus',
   'pay.restore': 'שחזור רכישה', 'pay.notNow': 'לא עכשיו', 'pay.once': 'רכישה חד־פעמית', 'pay.year': 'לשנה', 'pay.month': 'לחודש',
   'feature.ar': 'תצוגת המצלמה', 'feature.timeTravel': 'המסע בזמן', 'feature.guide': 'ההכוונה אל עצמים', 'feature.fullArticles': 'הערכים המלאים',
   'feature.lessons': 'כל השיעורים', 'feature.satellites': 'מעקב הלוויינים', 'feature.deepSky': 'הגלקסיות והערפיליות',
   'feature.nightVision': 'ראיית הלילה', 'feature.alerts': 'התראות שמיים',
 
   'pay.restoreNone': 'לא נמצאה רכישה קודמת בחשבון הזה.',
+  'start.tagline': 'הרימו את הטלפון אל שמי הלילה', 'start.point': 'כוונו אל השמיים', 'start.drag': 'או גררו את המפה באצבע',
+  'obj.visibleFrom': 'ייראה מהשעה {time}',
 };

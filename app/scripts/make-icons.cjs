@@ -1,22 +1,28 @@
-// Draws the app icon (placeholder artwork) at the sizes the web manifest and iOS need.
+// Draws the Starloom icon at the sizes the web manifest and iOS need.
+// The mark is an astroid (four-point star) woven from straight gold threads; ui/Splash.tsx draws the same shape as SVG.
 const { chromium } = require('playwright'); const path = require('path');
+const OUT = process.env.ICON_OUT || path.join(__dirname, '../public');
 (async () => {
   const b = await chromium.launch();
   for (const [name, size] of [['icon-512.png', 512], ['icon-192.png', 192], ['apple-touch-icon.png', 180]]) {
     const p = await b.newPage({ viewport: { width: size, height: size } });
     await p.setContent(`<body style="margin:0"><canvas id="c" width="${size}" height="${size}"></canvas></body>`);
     await p.evaluate(s => {
-      const g = document.getElementById('c').getContext('2d'), bg = g.createRadialGradient(s * 0.5, s * 0.42, 0, s * 0.5, s * 0.5, s * 0.75);
-      bg.addColorStop(0, '#16224d'); bg.addColorStop(1, '#060918'); g.fillStyle = bg; g.fillRect(0, 0, s, s);
-      let seed = 3; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-      for (let i = 0; i < 46; i++) { g.fillStyle = `rgba(220,230,255,${0.25 + rnd() * 0.6})`; g.beginPath(); g.arc(rnd() * s, rnd() * s, s * (0.003 + rnd() * 0.006), 0, 7); g.fill(); }
-      const pts = [[0.30, 0.66], [0.42, 0.56], [0.55, 0.60], [0.66, 0.44], [0.60, 0.30]];
-      g.strokeStyle = 'rgba(156,203,255,0.7)'; g.lineWidth = s * 0.012; g.lineCap = 'round'; g.beginPath(); pts.forEach((q, i) => i ? g.lineTo(q[0] * s, q[1] * s) : g.moveTo(q[0] * s, q[1] * s)); g.stroke();
-      pts.forEach(q => { g.fillStyle = '#EAF2FF'; g.beginPath(); g.arc(q[0] * s, q[1] * s, s * 0.022, 0, 7); g.fill(); });
-      const cx = s * 0.66, cy = s * 0.44, R = s * 0.2, r = s * 0.045; g.fillStyle = '#F2C879'; g.shadowColor = 'rgba(242,200,121,0.7)'; g.shadowBlur = s * 0.08; g.beginPath();
-      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 - Math.PI / 2, rr = i % 2 ? r : R; g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } g.closePath(); g.fill();
+      const g = document.getElementById('c').getContext('2d');
+      const bg = g.createRadialGradient(s * 0.5, s * 0.45, 0, s * 0.5, s * 0.5, s * 0.78); bg.addColorStop(0, '#17234f'); bg.addColorStop(1, '#060918'); g.fillStyle = bg; g.fillRect(0, 0, s, s);
+      let seed = 5; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(220,230,255,${0.2 + rnd() * 0.5})`; g.beginPath(); g.arc(rnd() * s, rnd() * s, s * (0.002 + rnd() * 0.004), 0, 7); g.fill(); }
+      const cx = s / 2, cy = s / 2, R = s * 0.36, K = 13; g.lineCap = 'round';
+      g.strokeStyle = 'rgba(156,203,255,0.55)'; g.lineWidth = s * 0.006;
+      for (let q = 0; q < 4; q++) { const a = q * Math.PI / 2; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); g.stroke(); }
+      g.shadowColor = 'rgba(242,200,121,0.55)'; g.shadowBlur = s * 0.02;
+      for (let q = 0; q < 4; q++) { const a0 = q * Math.PI / 2 - Math.PI / 2, a1 = a0 + Math.PI / 2;
+        for (let k = 1; k < K; k++) { const t = k / K; g.strokeStyle = k % 3 === 0 ? '#FBE3B0' : '#F2C879'; g.lineWidth = s * 0.0075; g.beginPath(); g.moveTo(cx + Math.cos(a0) * R * t, cy + Math.sin(a0) * R * t); g.lineTo(cx + Math.cos(a1) * R * (1 - t), cy + Math.sin(a1) * R * (1 - t)); g.stroke(); } }
+      g.shadowBlur = s * 0.05; g.shadowColor = 'rgba(255,240,200,0.9)';
+      for (let q = 0; q < 4; q++) { const a = q * Math.PI / 2; g.fillStyle = '#FFF6DC'; g.beginPath(); g.arc(cx + Math.cos(a) * R, cy + Math.sin(a) * R, s * 0.018, 0, 7); g.fill(); }
+      g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc(cx, cy, s * 0.026, 0, 7); g.fill();
     }, size);
-    await p.locator('#c').screenshot({ path: path.join(__dirname, '../public', name) }); await p.close();
+    await p.locator('#c').screenshot({ path: path.join(OUT, name) }); await p.close();
   }
   await b.close();
 })();

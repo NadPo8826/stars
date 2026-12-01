@@ -11,7 +11,7 @@ import { assetUrl } from './catalog';
 // and CelesTrak is asked once a day instead of once per user). Fallback: CelesTrak directly.
 const OWN = 'data/tle.txt';
 const SOURCES = ['https://celestrak.org/NORAD/elements/gp.php?GROUP=stations&FORMAT=tle', 'https://celestrak.org/NORAD/elements/gp.php?GROUP=visual&FORMAT=tle'];
-const KEY = 'nocturne.tle', MAX_AGE = 12 * 3600e3, STALE = 14 * 86400e3;
+const KEY = 'starloom.tle', MAX_AGE = 12 * 3600e3, STALE = 14 * 86400e3;
 export const ISS_ID: ObjId = 'sat:25544';
 
 interface Sat { id: ObjId; norad: string; name: string; rec: sat.SatRec; }
