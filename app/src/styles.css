@@ -4,7 +4,8 @@
   --text: #EEF2FF; --soft: #C6CEEA; --muted: #A9B4D6; --dim: #8B98C2;
   --gold: #F2C879; --gold-soft: #F6D696; --gold-ink: #1A1305; --ice: #9CCBFF; --tile: rgba(170, 195, 255, 0.08);
   --font-display: 'Marcellus', Georgia, serif; --font-body: 'Inter', system-ui, sans-serif;
-  --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px); --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px);
+  --st: env(safe-area-inset-top, 0px); --sb: max(0px, calc(env(safe-area-inset-bottom, 0px) - 16px));   /* bottom bars sit close to the home indicator, not a full inset above it */
+  --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px);
   color-scheme: dark;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -16,7 +17,7 @@ a { color: var(--gold); }
 :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 h1, h2, h3, p { margin: 0; }
 
-.app { position: fixed; inset: 0; overflow: hidden; background: var(--bg); }
+.app { position: fixed; inset: 0 0 auto 0; height: var(--app-h, 100%); overflow: hidden; background: var(--bg); }
 .sky, .sky canvas, .sky video { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .sky canvas.gl { touch-action: none; }
 .sky canvas.labels { pointer-events: none; }

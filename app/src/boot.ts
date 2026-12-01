@@ -7,7 +7,19 @@ import { locate, setDeclinationFor } from './core/sensors';
 import { addGift, push, setLocation, useApp } from './core/store';
 import { decodeGift } from './core/naming';
 
+/** Installed on an iPhone's home screen, the page can come up shorter than the screen by the height of the status
+ *  bar, which leaves an empty band under the bottom bar. When that is the case, size the app to the real screen. */
+function fitHomeScreenApp() {
+  const standalone = (navigator as Navigator & { standalone?: boolean }).standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+  const apply = () => {
+    const portrait = window.innerWidth < window.innerHeight, full = portrait ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height), short = full - window.innerHeight;
+    if (standalone && short > 0 && short < 90) document.documentElement.style.setProperty('--app-h', full + 'px'); else document.documentElement.style.removeProperty('--app-h');
+  };
+  apply(); window.addEventListener('resize', apply); window.addEventListener('orientationchange', () => window.setTimeout(apply, 300));
+}
+
 export async function boot() {
+  fitHomeScreenApp();
   await setLanguage(useApp.getState().lang);
   const catalog = await loadCatalog();
   useApp.setState({ catalog });
