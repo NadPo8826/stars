@@ -117,7 +117,9 @@ export const en = {
   'learn.cat.all': 'All', 'learn.cat.basics': 'Basics', 'learn.cat.stars': 'Stars', 'learn.cat.constellations': 'Constellations',
   'learn.cat.planets': 'Planets', 'learn.cat.myths': 'Myths',
   'learn.minutes': '{n} min', 'learn.try': 'Try it in the sky now', 'learn.famous': 'Famous stars', 'learn.related': 'Related',
-  'learn.tip': 'Tip', 'learn.galleryTitle': 'Famous stars', 'learn.gallerySub': 'Illustrated from what astronomers have measured',
+  'learn.solar': 'The Solar System', 'learn.cons': 'Famous constellations', 'learn.deepsky': 'Clusters, nebulae and galaxies', 'learn.myths': 'Myths and legends', 'learn.consSub': 'Drawn from the real positions of their stars', 'learn.deepSub': 'The showpieces beyond the stars', 'learn.mythsSub': 'The stories people have told about the sky', 'myth.read': 'Read the story', 'myth.about': 'More about {name}', 'obj.myths': 'Myths and legends', 'learn.lessons': 'Lessons',
+  'learn.allLessons': 'All {n} lessons',
+  'learn.tip': 'Tip', 'learn.galleryTitle': 'Famous stars', 'learn.gallerySub': 'Shown in their real colours, as astronomers have measured them',
 
   'time.title': 'Time travel', 'time.backToNow': 'Back to now', 'time.live': 'Live', 'time.ahead': '{d} ahead', 'time.behind': '{d} ago',
   'time.sunset': 'Sunset', 'time.midnight': 'Midnight', 'time.sunrise': 'Sunrise', 'time.pick': 'Pick a date and time',

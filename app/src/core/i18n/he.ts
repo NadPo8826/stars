@@ -118,7 +118,9 @@ export const he: Strings = {
   'learn.cat.all': 'הכול', 'learn.cat.basics': 'יסודות', 'learn.cat.stars': 'כוכבים', 'learn.cat.constellations': 'קבוצות כוכבים',
   'learn.cat.planets': 'כוכבי לכת', 'learn.cat.myths': 'מיתוסים',
   'learn.minutes': '{n} דק׳', 'learn.try': 'נסו את זה עכשיו בשמיים', 'learn.famous': 'כוכבים מפורסמים', 'learn.related': 'קשור לנושא',
-  'learn.tip': 'טיפ', 'learn.galleryTitle': 'כוכבים מפורסמים', 'learn.gallerySub': 'איורים לפי מה שמדדו האסטרונומים',
+  'learn.solar': 'מערכת השמש', 'learn.cons': 'קבוצות כוכבים מפורסמות', 'learn.deepsky': 'צבירים, ערפיליות וגלקסיות', 'learn.myths': 'מיתוסים ואגדות', 'learn.consSub': 'מצוירות לפי המיקום האמיתי של הכוכבים', 'learn.deepSub': 'היפים ביותר שמעבר לכוכבים', 'learn.mythsSub': 'הסיפורים שסיפרו בני האדם על השמיים', 'myth.read': 'לקריאת הסיפור', 'myth.about': 'עוד על {name}', 'obj.myths': 'מיתוסים ואגדות', 'learn.lessons': 'שיעורים',
+  'learn.allLessons': 'כל {n} השיעורים',
+  'learn.tip': 'טיפ', 'learn.galleryTitle': 'כוכבים מפורסמים', 'learn.gallerySub': 'בצבעם האמיתי, לפי מדידות האסטרונומים',
 
   'time.title': 'מסע בזמן', 'time.backToNow': 'חזרה לעכשיו', 'time.live': 'זמן אמת', 'time.ahead': 'בעוד {d}', 'time.behind': 'לפני {d}',
   'time.sunset': 'שקיעה', 'time.midnight': 'חצות', 'time.sunrise': 'זריחה', 'time.pick': 'בחירת תאריך ושעה',

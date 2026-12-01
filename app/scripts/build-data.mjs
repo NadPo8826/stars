@@ -37,6 +37,7 @@ for (const f of stars) {
   if (proper) { e.n = { en: proper }; for (const [k, v] of Object.entries(s)) if (!NOT_LANG.has(k) && clean(v)) e.n[k] = clean(v); }
   names[f.id] = e;
 }
+for (const v of Object.values(names)) if (v.n?.he) v.n.he = v.n.he.replace(/^או /, '');   // a stray "or" in the source list
 fs.writeFileSync(path.join(OUT, 'starnames.json'), JSON.stringify(names));
 
 // ---- constellations: names, label position, stick figure, artwork anchors

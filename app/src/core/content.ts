@@ -97,3 +97,13 @@ export function getLessons(lang: string): Promise<Lesson[]> {
   if (!lessonP.has(lang)) lessonP.set(lang, load(lang).then(ls => ls.length || lang === 'en' ? ls : load('en')));
   return lessonP.get(lang)!;
 }
+
+/** A story people told about a star or constellation. `obj` is its main subject; it also shows on the `also` pages. */
+export interface Myth { id: string; obj: ObjId; also: ObjId[]; title: string; origin: string; teaser: string; text: string; }
+const mythP = new Map<string, Promise<Myth[]>>();
+/** Myths in the requested language, falling back to English when that language has none yet. */
+export function getMyths(lang: string): Promise<Myth[]> {
+  const load = (l: string) => fetch(assetUrl(`content/${l}/myths.json`)).then(r => r.ok ? r.json() as Promise<Myth[]> : []).then(m => Array.isArray(m) ? m : [], () => [] as Myth[]);
+  if (!mythP.has(lang)) mythP.set(lang, load(lang).then(ms => ms.length || lang === 'en' ? ms : load('en')));
+  return mythP.get(lang)!;
+}

@@ -6,7 +6,7 @@ import { Chrome, SkyView } from './ui/SkyView';
 import { ObjectPage, ObjectSheet } from './ui/ObjectViews';
 import { FindScreen } from './ui/FindScreen';
 import { TonightScreen } from './ui/TonightScreen';
-import { GalleryScreen, LearnScreen, LessonPage } from './ui/LearnScreens';
+import { GalleryScreen, MythPage, LearnScreen, LessonPage } from './ui/LearnScreens';
 import { LocationScreen, SettingsScreen } from './ui/SettingsScreens';
 import { ARLayer, GuideOverlay, Paywall, TimePanel, Toast } from './ui/Overlays';
 import { Splash } from './ui/Splash';
@@ -20,7 +20,8 @@ function screenFor(s: Screen) {
     case 'tonight': return <TonightScreen />;
     case 'learn': return <LearnScreen />;
     case 'lesson': return <LessonPage id={s.id} />;
-    case 'gallery': return <GalleryScreen />;
+    case 'gallery': return <GalleryScreen kind={s.kind ?? 'stars'} key={s.kind ?? 'stars'} />;
+    case 'myth': return <MythPage id={s.id} key={s.id} />;
     case 'object': return <ObjectPage id={s.id} key={s.id} />;
     case 'settings': return <SettingsScreen />;
     case 'location': return <LocationScreen />;

@@ -13,6 +13,8 @@ import { can, withFeature } from '../core/entitlements';
 import type { ObjId, SkyObj } from '../core/types';
 import { BackButton, Chevron, fmtAlt, fmtDir, fmtMag, hiddenHint, orbStyle, showInSky, statusText, useObjInfo, useRiseSet } from './common';
 import { Icon } from './icons';
+import { StarPortrait } from './Pictures';
+import { useMyths } from './LearnScreens';
 
 const LIGHT_MIN_PER_AU = 8.3168;
 /** Colour of the placeholder disc shown until (or instead of) a photo, as a star-like colour index. */
@@ -150,6 +152,7 @@ export function ObjectPage({ id }: { id: ObjId }) {
     if (!id.startsWith('con:')) return []; const abbr = id.slice(4);
     return Object.entries(cat.starNames).filter(([, s]) => s.c === abbr && s.n).map(([hip]) => getObj(cat, 'star:' + hip)!).sort((a, b) => a.mag - b.mag).slice(0, 6);
   }, [id, cat]);
+  const myths = (useMyths(lang) ?? []).filter(m => m.obj === id || m.also.includes(id));
   if (!info) return null;
   const hidden = hiddenHint(info, rs);
   const conFig = id.startsWith('con:') ? cat.conById.get(id.slice(4))?.art ?? null : null, conArt = conFig ? conFig.p ?? conFig.f : null;
@@ -159,7 +162,7 @@ export function ObjectPage({ id }: { id: ObjId }) {
     <div className="screen solid">
       <div className="screen-in flush">
         <div className="hero">
-          {art?.image ? <img src={imageUrl(art.image)} alt="" /> : conArt ? <img src={assetUrl(conArt)} alt="" className={conFig?.p ? 'engraving' : 'figure'} /> : <div className="orb" style={orbStyle(obj.kind === 'star' ? obj.bv ?? 0.6 : FALLBACK_BV[obj.id] ?? (obj.kind === 'dso' ? 0.1 : 0.5))} />}
+          {art?.image ? <img src={imageUrl(art.image)} alt="" /> : conArt ? <img src={assetUrl(conArt)} alt="" className={conFig?.p ? 'engraving' : 'figure'} /> : <span className="pic under"><StarPortrait bv={obj.kind === 'star' ? obj.bv ?? 0.6 : FALLBACK_BV[obj.id] ?? (obj.kind === 'dso' ? 0.1 : 0.5)} seed={obj.id} scale={0.8} /></span>}
           <div className="back"><BackButton onClick={pop} /></div>
           <div className="back end"><FavButton id={id} glass /></div>
           <div className="title"><div className="eyebrow plain">{info.kindLine}</div><h1 className="display">{info.name}</h1></div>
@@ -180,6 +183,14 @@ export function ObjectPage({ id }: { id: ObjId }) {
           {canBuy(obj) && !mineP && <button className="secondary buy" onClick={() => push({ name: 'buy', id })}><Icon name="sky" size={18} />{tt(isCon ? 'buy.entryCon' : obj.kind === 'planet' ? 'buy.entryPlanet' : 'buy.entry')}</button>}
           {art?.summary && <><h2>{tt('obj.about')}</h2><div className="prose" dir={dirAttr}><Paras text={art.summary} /></div></>}
 
+          {myths.length > 0 && <>
+            <h2>{tt('obj.myths')}</h2>
+            <div className="card list">{myths.map(m => (
+              <button className="item tall" key={m.id} onClick={() => push({ name: 'myth', id: m.id })}>
+                <span className="grow"><span className="t">{m.title}</span><span className="s">{m.origin} · {m.teaser}</span></span><Chevron />
+              </button>))}</div>
+          </>}
+
           {tabs && <>
             <div className="chips">{tabs.map((tb, i) => <button key={tb.key} className={'chip ' + (i === tab ? 'on' : 'plain')} onClick={() => setTab(i)}>{tt(tb.key)}</button>)}</div>
             <Rows rows={tabs[tab].rows} />
@@ -189,7 +200,7 @@ export function ObjectPage({ id }: { id: ObjId }) {
             <h2>{tt('obj.stars')}</h2>
             <div className="card list">{conStars.map(s => (
               <button className="item" key={s.id} onClick={() => push({ name: 'object', id: s.id })}>
-                <span className="orb" style={{ ...orbStyle(s.bv ?? 0.6), width: 36, height: 36, borderRadius: 18, flex: 'none' }} />
+                <span className="pic thumb small"><StarPortrait bv={s.bv ?? 0.6} seed={s.id} /></span>
                 <span className="grow"><span className="t">{nameOf(s, lang)}</span><span className="s num">{tt('obj.magnitude')} {fmtMag(s.mag)}</span></span><Chevron />
               </button>))}</div>
           </>}
