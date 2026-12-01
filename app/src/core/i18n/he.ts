@@ -37,7 +37,7 @@ export const he: Strings = {
   'settings.layers': 'מה להציג',
   'layer.lines': 'קווי קבוצות הכוכבים', 'layer.art': 'איורי קבוצות הכוכבים', 'layer.labels': 'שמות',
   'layer.ground': 'קרקע ואופק', 'layer.milkyway': 'שביל החלב', 'layer.planets': 'שמש, ירח וכוכבי לכת',
-  'layer.dsos': 'גלקסיות וערפיליות', 'layer.satellites': 'לוויינים',
+  'layer.dsos': 'גלקסיות וערפיליות', 'layer.satellites': 'לוויינים', 'layer.paths': 'מסלול העצם שנבחר',
   'settings.night': 'ראיית לילה (מסך אדום)',
   'settings.nightHint': 'שומר על העיניים מותאמות לחושך.',
   'settings.language': 'שפה',
@@ -135,7 +135,7 @@ export const he: Strings = {
   'ar.unavailable': 'תצוגת המצלמה פועלת באפליקציה המותקנת, לאחר אישור גישה למצלמה ולחיישני התנועה.',
   'ar.needSensors': 'תצוגת המצלמה דורשת את חיישני התנועה של הטלפון.',
 
-  'sat.iss': 'תחנת החלל', 'sat.loading': 'טוען מסלולי לוויינים…', 'sat.offline': 'מסלולי הלוויינים דורשים חיבור לאינטרנט.',
+  'sat.iss': 'תחנת החלל הבינלאומית', 'sat.nextPass': 'מעבר נראה {time}', 'sat.noPass': 'אין מעבר נראה בשלושת הימים הקרובים', 'sat.loading': 'טוען מסלולי לוויינים…', 'sat.offline': 'מסלולי הלוויינים דורשים חיבור לאינטרנט.',
   'sat.visible': 'מואר בשמש ונראה עכשיו', 'sat.shadow': 'בצל כדור הארץ עכשיו', 'sat.height': 'גובה מעל כדור הארץ', 'sat.speed': 'מהירות',
 
   'pay.title': 'Starloom Plus', 'pay.body': 'פתחו את {feature} ואת כל שאר התכונות של Plus.', 'pay.cta': 'שדרוג ל־Plus',

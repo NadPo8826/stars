@@ -5,7 +5,7 @@ import { getObj, nameOf, searchObjects, type Catalog } from '../core/catalog';
 import { simNow, useApp, push } from '../core/store';
 import { compassShort, t, useT } from '../core/i18n';
 import type { StringKey } from '../core/i18n/en';
-import { ISS_ID, satCount, satInfo, satellitesNow } from '../core/satellites';
+import { ISS_ID, satCount, satInfo, satList, satellitesNow } from '../core/satellites';
 import type { Constellation, ObjId, SkyObj } from '../core/types';
 import { hiddenHint, objInfo, orbStyle, satLabel, showInSky, useTick, type ObjInfo } from './common';
 import { Icon } from './icons';
@@ -104,9 +104,19 @@ function Glyph({ obj }: { obj: SkyObj }) {
   }
 }
 
+/** Other things people call the Space Station, in the languages the app speaks. */
+const ISS_ALIASES = ['iss', 'international space station', 'space station', 'תחנת החלל הבינלאומית', 'תחנת החלל', 'תחנת חלל'];
+/** Satellites whose name matches the search, the Space Station first. They are listed even while below the horizon. */
+function satHits(query: string): ObjInfo[] {
+  const q = query.toLowerCase().trim(); if (q.length < 2 || !satCount()) return [];
+  const issHit = ISS_ALIASES.some(a => a.includes(q) || q.includes(a));
+  const ids = satList().filter(s => s.id === ISS_ID ? issHit || s.name.toLowerCase().includes(q) : s.name.toLowerCase().includes(q)).sort((a, b) => +(b.id === ISS_ID) - +(a.id === ISS_ID)).slice(0, 8).map(s => s.id);
+  return ids.map(id => objInfo(id)).filter((x): x is ObjInfo => !!x);
+}
+
 function Row({ info }: { info: ObjInfo }) {
   return (
-    <button className={'item' + (info.up ? '' : ' below')} aria-disabled={!info.up} onClick={() => info.up ? showInSky(info.obj.id) : info.obj.kind !== 'satellite' && push({ name: 'object', id: info.obj.id })}>
+    <button className={'item' + (info.up ? '' : ' below')} aria-disabled={!info.up} onClick={() => info.up || info.obj.kind === 'satellite' ? showInSky(info.obj.id) : push({ name: 'object', id: info.obj.id })}>
       <Glyph obj={info.obj} />
       <span className="grow"><span className="t">{info.name}</span><span className="s">{info.kindLine}</span></span>
       <span className="end num">{info.up ? <>{compassShort(info.az)}<br />{t('sky.up', { alt: Math.round(info.alt) })}</> : hiddenHint(info)}</span>
@@ -133,7 +143,7 @@ export function FindScreen() {
     };
   }, [cat, lang]);
   const rows = useMemo(() => {
-    if (query) return infos(searchObjects(cat, query, lang, 30, Object.fromEntries(useApp.getState().gifts.map(g => [g.obj, g.name]))).map(h => h.id));
+    if (query) return [...satHits(query), ...infos(searchObjects(cat, query, lang, 30, Object.fromEntries(useApp.getState().gifts.map(g => [g.obj, g.name]))).map(h => h.id))];
     switch (category) {
       case 'up': return upNow(lists.stars);
       case 'planets': return infos(BODY_IDS);
@@ -156,6 +166,7 @@ export function FindScreen() {
           {q && <button type="button" className="round" aria-label={tt('common.cancel')} onClick={() => { setQ(''); input.current?.focus(); }}><Icon name="close" size={16} /></button>}
         </div>
 
+        {query && !hasSats && ISS_ALIASES.some(al => al.includes(query.toLowerCase()) || query.toLowerCase().includes(al)) && query.length > 1 && <p className="muted" role="status" style={{ marginInline: 6 }}>{tt('sat.offline')}</p>}
         {query ? (rows.length ? <List rows={rows} /> : <p className="muted" role="status" style={{ marginInline: 6 }}>{tt('find.empty')}</p>) : <>
           <div className="chips">
             {CATS.filter(([id]) => id !== 'satellites' || hasSats).map(([id, key]) => (

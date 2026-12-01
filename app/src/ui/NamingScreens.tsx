@@ -12,6 +12,14 @@ import { BackButton, objInfo, orbStyle, showInSky, type ObjInfo } from './common
 import { Icon } from './icons';
 import { Logo } from './Splash';
 
+/** Longest text each part of the certificate takes while still looking right. */
+const LIMITS = { name: 24, from: 28, message: 120 };
+/** A text input with its limit and a running count. */
+function TextField({ label, max, value, onChange, area }: { label: string; max: number; value: string; onChange: (v: string) => void; area?: boolean }) {
+  const set = (v: string) => onChange([...v].slice(0, max).join('')), n = [...value].length;
+  return <label className="field"><span className="row"><span>{label}</span><bdi className={'count num' + (n >= max ? ' full' : '')}>{n}/{max}</bdi></span>
+    {area ? <textarea rows={3} maxLength={max * 2} value={value} onChange={e => set(e.target.value)} /> : <input type="text" maxLength={max * 2} value={value} onChange={e => set(e.target.value)} />}</label>;
+}
 const STYLES: CertStyle[] = ['midnight', 'charter', 'atlas'];
 /** The three certificate designs as a row of choices. */
 function StylePicker({ value, onChange }: { value: CertStyle; onChange: (s: CertStyle) => void }) {
@@ -22,7 +30,7 @@ function StylePicker({ value, onChange }: { value: CertStyle; onChange: (s: Cert
 
 export function BuyStarScreen({ id }: { id: ObjId }) {
   const tt = useT(), info = objInfo(id);
-  const [name, setName] = useState(''), [from, setFrom] = useState(''), [message, setMessage] = useState(''), [photo, setPhoto] = useState<string | undefined>(), [busy, setBusy] = useState(false), [style, setStyle] = useState<CertStyle>('midnight');
+  const [name, setName] = useState(''), [from, setFrom] = useState(''), [message, setMessage] = useState(''), [photo, setPhoto] = useState<string | undefined>(), [busy, setBusy] = useState(false);
   const [prices, setPrices] = useState<Record<string, string>>({});
   useEffect(() => { void purchases().prices().then(setPrices).catch(() => undefined); }, []);
   if (!info) return null;
@@ -33,7 +41,7 @@ export function BuyStarScreen({ id }: { id: ObjId }) {
     const ok = await purchases().buy(NAMING[tier].product).catch(() => false);
     setBusy(false);
     if (!ok) { toast(tt('buy.failed')); return; }
-    const g: StarGift = { gid: 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), obj: id, name: name.trim(), from: from.trim(), message: message.trim(), at: Date.now(), photo, ...(style === 'charter' || style === 'atlas' ? { style } : {}) };
+    const g: StarGift = { gid: 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), obj: id, name: name.trim(), from: from.trim(), message: message.trim(), at: Date.now(), photo };
     addGift(g); replaceTop({ name: 'gift', gid: g.gid });
   };
   return (
@@ -45,9 +53,9 @@ export function BuyStarScreen({ id }: { id: ObjId }) {
           <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontSize: 17, fontWeight: 600 }}>{info.realName}</div><div className="muted" style={{ fontSize: 12 }}>{info.kindLine}</div></div>
           <span className="pricetag num">{tt(`tier.${tier}` as StringKey)} · {price}</span>
         </div>
-        <label className="field"><span>{tt('buy.name')}</span><input type="text" maxLength={40} value={name} onChange={e => setName(e.target.value)} /></label>
-        <label className="field"><span>{tt('buy.from')}</span><input type="text" maxLength={40} value={from} onChange={e => setFrom(e.target.value)} /></label>
-        <label className="field"><span>{tt('buy.message')}</span><textarea rows={3} maxLength={140} value={message} onChange={e => setMessage(e.target.value)} /></label>
+        <TextField label={tt('buy.name')} max={LIMITS.name} value={name} onChange={setName} />
+        <TextField label={tt('buy.from')} max={LIMITS.from} value={from} onChange={setFrom} />
+        <TextField label={tt('buy.message')} max={LIMITS.message} value={message} onChange={setMessage} area />
         <div className="field">
           <div className="photo-pick">
             {photo && <img src={photo} alt="" />}
@@ -55,7 +63,6 @@ export function BuyStarScreen({ id }: { id: ObjId }) {
           </div>
           <span>{tt('buy.photoNote')}</span>
         </div>
-        <StylePicker value={style} onChange={setStyle} />
         <div className="note"><b style={{ display: 'block', fontSize: 15, color: 'var(--text)' }}>{tt('buy.only')}</b><span style={{ fontSize: 12.5 }}>{tt('buy.disclaimer')}</span></div>
         {!purchases().real && <p className="credit">{tt('buy.testMode')}</p>}
         <div className="bar"><button className="primary" disabled={busy || !name.trim()} onClick={() => void buy()} style={name.trim() ? undefined : { opacity: 0.6 }}>{tt('buy.cta', { price })}</button></div>
@@ -106,9 +113,9 @@ function GiftView({ g, info }: { g: StarGift; info: ObjInfo }) {
         </div>
         <p className="credit" style={{ textAlign: 'center' }}>{t('gift.note')}</p>
         {editing && <>
-          <label className="field"><span>{tt('buy.name')}</span><input type="text" maxLength={40} value={name} onChange={e => setName(e.target.value)} /></label>
-          <label className="field"><span>{tt('buy.from')}</span><input type="text" maxLength={40} value={from} onChange={e => setFrom(e.target.value)} /></label>
-          <label className="field"><span>{tt('buy.message')}</span><textarea rows={3} maxLength={140} value={message} onChange={e => setMessage(e.target.value)} /></label>
+          <TextField label={tt('buy.name')} max={LIMITS.name} value={name} onChange={setName} />
+          <TextField label={tt('buy.from')} max={LIMITS.from} value={from} onChange={setFrom} />
+          <TextField label={tt('buy.message')} max={LIMITS.message} value={message} onChange={setMessage} area />
           <p className="credit">{tt('gift.linkNote')}</p>
           <div className="actions">
             <button className="primary" disabled={!name.trim()} onClick={() => { updateGift(g.gid, { name: name.trim(), from: from.trim(), message: message.trim() }); setEditing(false); }}>{tt('gift.saveChanges')}</button>

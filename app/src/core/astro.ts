@@ -56,6 +56,12 @@ export function bodyStates(date: Date, lat: number, lon: number): BodyState[] {
   });
 }
 
+/** J2000 direction of one solar-system body as seen from the place given. */
+export function bodyDir(id: ObjId, date: Date, lat: number, lon: number): Vec3 | null {
+  const b = BODIES[id]; if (!b) return null;
+  const e = A.Equator(b, A.MakeTime(date), new A.Observer(lat, lon, 0), false, true); return equToVec(e.ra * 15, e.dec);
+}
+
 /** Moon age as an angle: 0 new, 90 first quarter, 180 full, 270 last quarter. */
 export const moonPhaseAngle = (date: Date) => A.MoonPhase(A.MakeTime(date));
 

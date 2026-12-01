@@ -7,7 +7,7 @@ import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { assetUrl, getObj, nameOf, type Catalog } from '../core/catalog';
-import { bodyStates, bvToRgb, DEG, equToVec, mul, skyMatrix, worldFromAltAz, type BodyState, type Vec3 } from '../core/astro';
+import { bodyDir, bodyStates, bvToRgb, DEG, equToVec, mul, skyMatrix, worldFromAltAz, type BodyState, type Vec3 } from '../core/astro';
 import { satInfo } from '../core/satellites';
 import { fmtTime } from '../core/i18n';
 import type { Layers, ObjId } from '../core/types';
@@ -58,6 +58,8 @@ export class SkyRenderer {
   private dsoPics = new Map<ObjId, DsoPic>();
   /** Where the selected object was and will be in the sky (horizon frame), with the time of each point. */
   private track: { key: string; step: number; pts: { v: THREE.Vector3; t: number }[] } | null = null;
+  /** Where a planet or the Sun moves among the stars over the months (star frame), one point every three days. */
+  private wander: { key: string; pts: { v: THREE.Vector3; t: number; month: string }[] } | null = null;
   private satGeo = new THREE.BufferGeometry(); private satPts!: THREE.Points;
 
   // view
@@ -69,7 +71,7 @@ export class SkyRenderer {
   yawOffset = 0;
 
   // state
-  layers: Layers = { lines: true, art: true, labels: true, ground: true, milkyway: true, planets: true, dsos: true, satellites: true };
+  layers: Layers = { lines: true, art: true, labels: true, ground: true, milkyway: true, planets: true, dsos: true, satellites: true, paths: true };
   ar = false; arMix = 0.6;
   selected: ObjId | null = null;
   guide: ObjId | null = null;
@@ -410,7 +412,7 @@ export class SkyRenderer {
       a.mat.uniforms.uReveal.value = a.reveal; a.mat.uniforms.uOpacity.value = this.ar ? 0.7 + 0.5 * this.arMix : 1;
       a.mesh.visible = a.state === 'ready' && a.reveal > 0.002;
     }
-    this.updateDsoPics(fwdSky, dt); this.buildTrack();
+    this.updateDsoPics(fwdSky, dt); this.buildTrack(); this.buildWander();
     this.gl.render(this.scene, this.cam);
     this.drawOverlay(fwd, zoom);
     this.hudTimer -= dt;
@@ -437,6 +439,15 @@ export class SkyRenderer {
       for (let k = -n; k <= n; k++) { const t = t0 + k * step; pts.push({ v: v3(mul(skyMatrix(new Date(t), this.lat, this.lon), at(t))).normalize(), t }); }
     }
     this.track = { key, step, pts };
+  }
+  /** Half a year back and ahead of a planet's (or the Sun's) place among the stars. */
+  private buildWander() {
+    const id = this.selected; if (!id || !(id === 'sun' || id.startsWith('planet:'))) { this.wander = null; return; }
+    const day = 86400e3, t0 = Math.round(this.time / day) * day, key = `${id}|${t0}`; if (this.wander?.key === key) return;
+    const fmt = new Intl.DateTimeFormat(document.documentElement.lang || undefined, { month: 'short' }), pts: { v: THREE.Vector3; t: number; month: string }[] = []; let last = -1;
+    for (let k = -60; k <= 60; k++) { const t = t0 + k * 3 * day, d = new Date(t), j = bodyDir(id, d, this.lat, this.lon); if (!j) continue;
+      const m = d.getMonth(); pts.push({ v: v3(j), t, month: m !== last && last !== -1 ? fmt.format(d) : '' }); last = m; }
+    this.wander = { key, pts };
   }
 
   /** Photos of the showpiece clusters, nebulae and galaxies, placed on the sky where the objects are. */
@@ -575,8 +586,21 @@ export class SkyRenderer {
       }
     }
     // selection ring and guide target
+    // A planet's slow path among the stars: fine dots, with the months along it.
+    if (this.layers.paths && this.wander && this.wander.pts.length > 1) {
+      const q = { x: 0, y: 0, front: true }, pts = this.wander.pts, now = this.time;
+      const on = (v: THREE.Vector3) => { w3.copy(v).applyMatrix4(this.skyM); if (this.layers.ground && !this.ar && w3.y < 0) return false; if (w3.dot(fwd) < cosLim * 0.6) return false; this.toScreen(w3, q); return q.front && q.x > -200 && q.x < W + 200 && q.y > -200 && q.y < H + 200; };
+      g.save(); g.lineWidth = 1.6; g.lineCap = 'round'; g.setLineDash([0.1, 5]);
+      for (const future of [false, true]) { g.strokeStyle = future ? 'rgba(226,234,255,0.8)' : 'rgba(226,234,255,0.38)'; g.beginPath(); let open = false;
+        for (const pt of pts) { if (future ? pt.t < now - 3 * 86400e3 : pt.t > now + 3 * 86400e3) { open = false; continue; } if (!on(pt.v)) { open = false; continue; } if (open) g.lineTo(q.x, q.y); else g.moveTo(q.x, q.y); open = true; }
+        g.stroke(); }
+      g.restore(); let lx = -1e9, ly = -1e9; const self = this.selected ? this.dirOf(this.selected) : null, sp = { x: -1e9, y: -1e9, front: true }; if (self) this.toScreen(self, sp);
+      for (const pt of pts) { if (!pt.month || !on(pt.v) || Math.hypot(q.x - lx, q.y - ly) < 46 || Math.hypot(q.x - sp.x, q.y - sp.y) < 40) continue; const col = pt.t > now ? 'rgba(226,234,255,0.9)' : 'rgba(226,234,255,0.5)';
+        g.font = `500 10px ${this.fontBody}`; const tw = g.measureText(pt.month).width; if (!free(q.x - tw / 2 - 3, q.y + 7, tw + 6, 13)) continue;
+        g.strokeStyle = col; g.lineWidth = 1.2; g.beginPath(); g.arc(q.x, q.y, 2.6, 0, 7); g.stroke(); text(pt.month, q.x, q.y + 14, `500 10px ${this.fontBody}`, col, 'center'); lx = q.x; ly = q.y; }
+    }
     // Track of the selected object: a dashed line, dim where it has been and gold where it is going, with times along it.
-    if (this.track && this.track.pts.length > 1) {
+    if (this.layers.paths && this.track && this.track.pts.length > 1) {
       const tr = this.track, sat = tr.step < 60e3, every = sat ? 60e3 : 3600e3, q = { x: 0, y: 0, front: true }, pts = tr.pts;
       const on = (v: THREE.Vector3, o: typeof q) => { if (this.layers.ground && !this.ar && v.y < 0) return false; if (v.dot(fwd) < cosLim * 0.6) return false; this.toScreen(v, o); return o.front && o.x > -200 && o.x < W + 200 && o.y > -200 && o.y < H + 200; };
       g.save(); g.lineWidth = 1.5; g.lineCap = 'round'; g.setLineDash([5, 6]);

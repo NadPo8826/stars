@@ -42,6 +42,8 @@ export async function loadSatellites(): Promise<boolean> {
   return sats.length > 0;
 }
 export const satCount = () => sats.length;
+/** Every satellite the app knows, for search. */
+export const satList = (): { id: ObjId; name: string }[] => sats.map(s => ({ id: s.id, name: s.name }));
 export const satName = (id: ObjId) => sats.find(s => s.id === id)?.name ?? '';
 
 interface Look { alt: number; az: number; rangeKm: number; heightKm: number; speedKms: number; sunlit: boolean; }
@@ -86,4 +88,12 @@ export function visiblePasses(id: ObjId, from: Date, hours: number, lat: number,
   }
   if (cur) out.push(cur);
   return out;
+}
+
+const passCache = new Map<string, Pass | null>();
+/** The next pass in which the satellite can actually be seen (sunlit, in a dark sky), within three days. Cached for the hour. */
+export function nextVisiblePass(id: ObjId, from: Date, lat: number, lon: number): Pass | null {
+  const key = `${id}|${Math.floor(from.getTime() / 3600e3)}|${lat.toFixed(1)}|${lon.toFixed(1)}`;
+  if (!passCache.has(key)) { if (passCache.size > 60) passCache.clear(); passCache.set(key, visiblePasses(id, from, 72, lat, lon)[0] ?? null); }
+  return passCache.get(key) ?? null;
 }

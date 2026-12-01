@@ -10,7 +10,7 @@ import type { GeoLocation, Layers } from '../core/types';
 import { BackButton, Chevron } from './common';
 import { Icon } from './icons';
 
-const LAYER_KEYS: (keyof Layers)[] = ['lines', 'art', 'labels', 'ground', 'milkyway', 'planets', 'dsos', 'satellites'];
+const LAYER_KEYS: (keyof Layers)[] = ['lines', 'art', 'labels', 'ground', 'milkyway', 'planets', 'dsos', 'satellites', 'paths'];
 const MAX_ROWS = 80;
 
 /** What to call the observing place: the default and a GPS fix have no name of their own. */

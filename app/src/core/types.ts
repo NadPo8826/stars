@@ -45,6 +45,8 @@ export interface GeoLocation { lat: number; lon: number; name: string; source: '
 export interface Layers {
   lines: boolean; art: boolean; labels: boolean; ground: boolean; milkyway: boolean;
   planets: boolean; dsos: boolean; satellites: boolean;
+  /** Path lines of the selected object: tonight's arc, and a planet's months-long path among the stars. */
+  paths: boolean;
 }
 
 export const kindOf = (id: ObjId): Kind =>

@@ -8,7 +8,7 @@ import { celebrateArrival, goSky, select, simNow, startGuide, toast, useApp } fr
 import { compassName, compassShort, fmtNum, fmtTime, isRtl, t } from '../core/i18n';
 import type { StringKey } from '../core/i18n/en';
 import type { ObjId, SkyObj } from '../core/types';
-import { satInfo, satName, ISS_ID } from '../core/satellites';
+import { nextVisiblePass, satInfo, satName, ISS_ID } from '../core/satellites';
 import { withFeature } from '../core/entitlements';
 import { Icon } from './icons';
 
@@ -75,7 +75,9 @@ const riseCache = new Map<string, RiseSet | null>();
  *  Pass `rs` when the caller already has rise/set times; otherwise they are computed (and cached for the hour). */
 export function hiddenHint(info: ObjInfo, rs?: RiseSet | null): string | null {
   if (info.up) return null;
-  const o = info.obj; if (o.kind === 'satellite') return t('obj.belowNow');
+  const o = info.obj;
+  if (o.kind === 'satellite') { const s = useApp.getState(), now = new Date(simNow()), p = nextVisiblePass(o.id, now, s.location.lat, s.location.lon); if (!p) return t('sat.noPass');
+    const sameDay = p.start.toDateString() === now.toDateString(); return t('sat.nextPass', { time: (sameDay ? '' : new Intl.DateTimeFormat(s.lang, { weekday: 'short' }).format(p.start) + ' ') + fmtTime(p.start) }); }
   if (rs === undefined) {
     const s = useApp.getState(), key = `${o.id}|${Math.floor(simNow() / 3600e3)}|${s.location.lat}|${s.location.lon}`;
     if (!riseCache.has(key)) {

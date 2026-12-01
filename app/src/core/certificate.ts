@@ -59,7 +59,8 @@ class Pen {
   f(weight: number | string, size: number, family = this.serif, italic = false) { if (this.d.rtl && weight === 600 && family !== this.sans) weight = 500;
     return `${italic && !this.d.rtl ? 'italic ' : ''}${weight} ${Math.round(size * (family === this.sans ? (this.d.rtl ? 1.2 : 1) : this.k) * 10) / 10}px ${family}`; }
   text(s: string, px: number, y: number, font: string, color: string | CanvasGradient, align: CanvasTextAlign = 'center', maxW?: number) {
-    const x = this.x; x.font = font; x.fillStyle = color; x.textAlign = align; x.direction = this.d.rtl ? 'rtl' : 'ltr';
+    const x = this.x; x.font = font; x.fillStyle = color; x.textAlign = align;
+    if (hasRtl(s)) x.direction = this.d.rtl ? 'rtl' : 'ltr'; else { x.direction = 'ltr'; s = s.replace(/[\u2066-\u2069]/g, ''); }
     if (maxW) x.fillText(s, px, y, maxW); else x.fillText(s, px, y);
   }
   width(s: string, font: string) { this.x.font = font; return this.x.measureText(s).width; }
@@ -320,7 +321,7 @@ async function midnight(pen: Pen, cat: Catalog) {
   roundChart(pen, cat, ccx, ccy, R, { bg: cb, halo: '#0a1030', hostLabel: 'rgba(242,206,128,0.8)', star: '#f4f7ff', glow: true, line: 'rgba(160,180,240,0.28)', hostLine: 'rgba(242,206,128,0.85)', grid: 'rgba(160,180,240,0.1)', target: '#f6d696', label: 'rgba(170,186,236,0.5)', nameColor: '#fbe7b0', lineW: 0.8, hostW: 1.4 },
     { color: foil, ticks: true, cardinals: '#d9b866', gap: 12 });
   await medallion(pen, ccx + (d.rtl ? -1 : 1) * 162, ccy + 162, 56, foil, '#0a1030');
-  const base = citation(pen, W / 2, 716, { soft: SOFT, strong: IVORY, name: pen.foil(830, 930), nameMax: 108, nameW: 840, glow: 'rgba(242,200,121,0.45)' });
+  const base = citation(pen, W / 2, 716, { soft: SOFT, strong: IVORY, name: pen.foil(830, 930), nameMax: 108, nameW: 840 });
   pen.ornament(W / 2, Math.max(base + 34, 944), 190, '#e9c56f');
   // facts in a row
   const n = d.facts.length, x0 = 150, x1 = W - 150, cw = (x1 - x0) / n, fy = 1000;

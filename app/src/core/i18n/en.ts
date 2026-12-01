@@ -36,7 +36,7 @@ export const en = {
   'settings.layers': 'What to show',
   'layer.lines': 'Constellation lines', 'layer.art': 'Constellation figures', 'layer.labels': 'Names',
   'layer.ground': 'Ground and horizon', 'layer.milkyway': 'Milky Way', 'layer.planets': 'Sun, Moon and planets',
-  'layer.dsos': 'Galaxies and nebulae', 'layer.satellites': 'Satellites',
+  'layer.dsos': 'Galaxies and nebulae', 'layer.satellites': 'Satellites', 'layer.paths': 'Path of the selected object',
   'settings.night': 'Night vision (red screen)',
   'settings.nightHint': 'Keeps your eyes adapted to the dark.',
   'settings.language': 'Language',
@@ -134,7 +134,7 @@ export const en = {
   'ar.unavailable': 'The camera view works in the installed app, with camera and motion access allowed.',
   'ar.needSensors': 'The camera view needs the phone’s motion sensors.',
 
-  'sat.iss': 'Space Station', 'sat.loading': 'Loading satellite orbits…', 'sat.offline': 'Satellite orbits need an internet connection.',
+  'sat.iss': 'Space Station (ISS)', 'sat.nextPass': 'Visible pass {time}', 'sat.noPass': 'No visible pass in the next 3 days', 'sat.loading': 'Loading satellite orbits…', 'sat.offline': 'Satellite orbits need an internet connection.',
   'sat.visible': 'Sunlit and visible now', 'sat.shadow': 'In Earth’s shadow now', 'sat.height': 'Height above Earth', 'sat.speed': 'Speed',
 
   'pay.title': 'Starloom Plus', 'pay.body': 'Unlock {feature} and everything else in Plus.', 'pay.cta': 'Unlock Plus',
