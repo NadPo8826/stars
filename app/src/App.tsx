@@ -11,6 +11,7 @@ import { LocationScreen, SettingsScreen } from './ui/SettingsScreens';
 import { ARLayer, GuideOverlay, Paywall, TimePanel, Toast } from './ui/Overlays';
 import { Splash } from './ui/Splash';
 import { SavedScreen } from './ui/SavedScreen';
+import { BuyStarScreen, GiftScreen } from './ui/NamingScreens';
 
 function screenFor(s: Screen) {
   switch (s.name) {
@@ -23,6 +24,8 @@ function screenFor(s: Screen) {
     case 'settings': return <SettingsScreen />;
     case 'location': return <LocationScreen />;
     case 'saved': return <SavedScreen />;
+    case 'buy': return <BuyStarScreen id={s.id} key={s.id} />;
+    case 'gift': return <GiftScreen gid={s.gid} key={s.gid} />;
   }
 }
 

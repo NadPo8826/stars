@@ -2,11 +2,12 @@
 import { create } from 'zustand';
 import type { Catalog } from './catalog';
 import type { BodyState } from './astro';
-import type { GeoLocation, Layers, ObjId } from './types';
+import type { GeoLocation, Layers, ObjId, StarGift } from './types';
 
 export type Screen =
   | { name: 'find' } | { name: 'tonight' } | { name: 'learn' } | { name: 'lesson'; id: string }
-  | { name: 'object'; id: ObjId } | { name: 'settings' } | { name: 'location' } | { name: 'gallery' } | { name: 'saved' };
+  | { name: 'object'; id: ObjId } | { name: 'settings' } | { name: 'location' } | { name: 'gallery' } | { name: 'saved' }
+  | { name: 'buy'; id: ObjId } | { name: 'gift'; gid: string };
 
 interface Clock { real: number; sim: number; rate: number; }
 
@@ -29,6 +30,8 @@ export interface AppState {
   toast: string | null;
   /** Objects the user marked with a heart, newest first, and the last few object pages opened. */
   favs: ObjId[];
+  /** Bought or received star names. Kept in their own storage entry because they can hold a photo. */
+  gifts: StarGift[];
   recent: ObjId[];
   /** Bumped when satellite data arrives so views re-read it. */
   satVersion: number;
@@ -42,6 +45,8 @@ type Prefs = Pick<AppState, 'lang' | 'location' | 'night' | 'layers' | 'favs' | 
 function loadPrefs(): Partial<Prefs> { try { return JSON.parse(localStorage.getItem(PKEY) || '{}'); } catch { return {}; } }
 function savePrefs(s: AppState) { try { localStorage.setItem(PKEY, JSON.stringify({ lang: s.lang, location: s.location, night: s.night, layers: s.layers, favs: s.favs, recent: s.recent } satisfies Prefs)); } catch { /* storage may be blocked */ } }
 
+const GKEY = 'starloom.gifts';
+function loadGifts(): StarGift[] { try { return JSON.parse(localStorage.getItem(GKEY) || '[]'); } catch { return []; } }
 const prefs = loadPrefs();
 const browserLang = () => (typeof navigator !== 'undefined' ? navigator.language : 'en').slice(0, 2).toLowerCase().replace('iw', 'he');
 
@@ -54,9 +59,10 @@ export const useApp = create<AppState>(() => ({
   night: !!prefs.night,
   layers: { ...DEFAULT_LAYERS, ...(prefs.layers || {}) },
   selected: null, guide: null, timePanel: false, stack: [], bodies: [], toast: null, satVersion: 0,
-  favs: prefs.favs || [], recent: prefs.recent || [],
+  favs: prefs.favs || [], recent: prefs.recent || [], gifts: loadGifts(),
 }));
 useApp.subscribe(savePrefs);
+useApp.subscribe((s, prev) => { if (s.gifts !== prev.gifts) { try { localStorage.setItem(GKEY, JSON.stringify(s.gifts)); } catch { /* storage full or blocked */ } } });
 
 const set = useApp.setState, get = useApp.getState;
 
@@ -75,6 +81,7 @@ export const replaceTop = (sc: Screen) => set(s => ({ stack: [...s.stack.slice(0
 export const goSky = () => set({ stack: [] });
 export const openTab = (name: 'find' | 'tonight' | 'learn' | 'saved') => set({ stack: [{ name }] });
 export const toggleFav = (id: ObjId) => set(s => ({ favs: s.favs.includes(id) ? s.favs.filter(x => x !== id) : [id, ...s.favs] }));
+export const addGift = (g: StarGift) => set(s => ({ gifts: [g, ...s.gifts.filter(x => x.gid !== g.gid)] }));
 export const addRecent = (id: ObjId) => set(s => s.recent[0] === id ? s : { recent: [id, ...s.recent.filter(x => x !== id)].slice(0, 12) });
 
 // ---- misc actions ---------------------------------------------------------

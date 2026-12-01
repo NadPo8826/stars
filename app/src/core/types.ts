@@ -37,6 +37,9 @@ export interface Constellation {
   art: { f: string; w: number; h: number; a: [number, number, number, number][]; style?: number; p?: string } | null;
 }
 
+/** A star or constellation the user bought a private in-app name for (or received through a share link). */
+export interface StarGift { gid: string; obj: ObjId; name: string; from: string; message: string; at: number; photo?: string; received?: boolean; }
+
 export interface GeoLocation { lat: number; lon: number; name: string; source: 'gps' | 'manual' | 'default'; }
 
 export interface Layers {

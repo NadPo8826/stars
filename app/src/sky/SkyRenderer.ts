@@ -68,6 +68,8 @@ export class SkyRenderer {
   guide: ObjId | null = null;
   bodies: BodyState[] = [];
   sats: SatPoint[] = [];
+  /** Objects carrying a name the user bought, drawn with that name on the map. */
+  named: { id: ObjId; name: string }[] = [];
   private focus: string | null = null;
   private lang = 'en'; private fontDisplay = 'serif'; private fontBody = 'sans-serif'; private rtl = false;
   private cardinals: string[] = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
@@ -459,6 +461,13 @@ export class SkyRenderer {
         const name = nameOf(getObj(this.cat, b.id, this.bodies), this.lang), off = b.id === 'sun' ? 22 : b.id === 'moon' ? 20 : 11;
         g.font = `600 13px ${this.fontBody}`; const tw = g.measureText(name).width; free(p.x + off, p.y - 9, tw, 18);
         text(name, p.x + off, p.y, `600 13px ${this.fontBody}`, b.id === 'moon' || b.id === 'sun' ? TEXT : GOLD_SOFT);
+      }
+      // names the user bought: a small gold star above the object, with the chosen name
+      for (const nm of this.named) {
+        const d = this.dirOf(nm.id); if (!d || d.dot(fwd) < cosLim) continue; this.toScreen(d, p); if (!p.front) continue;
+        g.fillStyle = GOLD; g.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 - Math.PI / 2, rr = k % 2 ? 2.6 : 8; g.lineTo(p.x + Math.cos(a) * rr, p.y - 18 + Math.sin(a) * rr); } g.fill();
+        g.font = `600 13px ${this.fontBody}`; const tw = g.measureText(nm.name).width; free(p.x - tw / 2 - 4, p.y - 46, tw + 8, 18);
+        text(nm.name, p.x, p.y - 36, `600 13px ${this.fontBody}`, GOLD_SOFT, 'center');
       }
       // constellation names
       if (this.fov > 22) for (const c of this.conLabels) {

@@ -293,3 +293,18 @@ ol.steps { margin-block: 0; padding: 0; list-style: none; }
 .hero .back.end { inset-inline-start: auto; inset-inline-end: max(14px, var(--sr)); }
 
 .hero img.engraving { object-fit: contain; padding: 8px 8px 70px; }
+
+/* Buy a star */
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field > span { font-size: 13px; color: var(--muted); margin-inline: 4px; }
+.field input[type="text"], .field textarea { min-height: 48px; border-radius: 16px; background: var(--tile); border: 1px solid var(--line); padding: 12px 14px; font-size: 16px; color: var(--text); outline: none; user-select: text; -webkit-user-select: text; resize: none; }
+.field input:focus, .field textarea:focus { border-color: var(--gold); }
+.pricetag { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 14px; background: rgba(242, 200, 121, 0.12); border: 1px solid rgba(242, 200, 121, 0.4); color: var(--gold-soft); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.secondary.buy { border-color: rgba(242, 200, 121, 0.5); color: var(--gold-soft); }
+.cert { border-radius: 26px; padding: 28px 20px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; background: radial-gradient(circle at 50% 22%, #17234f 0, #0a1024 70%); border: 1px solid rgba(242, 200, 121, 0.45); }
+.cert h2 { font: 500 38px/1.1 var(--font-display); color: var(--gold-soft); overflow-wrap: anywhere; }
+.cert img.photo { width: 132px; height: 132px; border-radius: 66px; object-fit: cover; border: 2px solid var(--gold); }
+.photo-pick { display: flex; align-items: center; gap: 12px; }
+.photo-pick img { width: 56px; height: 56px; border-radius: 28px; object-fit: cover; border: 1px solid var(--gold); }
+
+.field input[type="text"], .field textarea { font-family: inherit; line-height: 1.4; }

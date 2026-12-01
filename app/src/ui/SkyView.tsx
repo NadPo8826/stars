@@ -23,7 +23,9 @@ export function SkyView() {
     r.onHud = h => useHud.setState(h); r.onBodies = b => useApp.setState({ bodies: b });
     const el = wrap.current!, fit = () => r.resize(el.clientWidth || 1, el.clientHeight || 1);
     const ro = new ResizeObserver(fit); ro.observe(el); fit();
-    const apply = (s = useApp.getState()) => { activity.t = performance.now(); r.layers = s.layers; r.selected = s.selected; r.guide = s.guide; r.ar = s.ar; r.arMix = s.arMix; r.mode = s.mode; if (s.ar) r.fov = 62; };
+    let namedFrom: unknown = null;
+    const apply = (s = useApp.getState()) => { activity.t = performance.now(); r.layers = s.layers; r.selected = s.selected; r.guide = s.guide; r.ar = s.ar; r.arMix = s.arMix; r.mode = s.mode; if (s.ar) r.fov = 62;
+      if (namedFrom !== s.gifts) { namedFrom = s.gifts; r.named = s.gifts.map(g => ({ id: g.obj, name: g.name })); } };
     apply(); const unsub = useApp.subscribe(apply);
     let raf = 0, last = performance.now();
     // Full frame rate while something moves; a third of it when the sky is just sitting there (saves battery).

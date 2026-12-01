@@ -45,6 +45,10 @@ export interface PurchaseProvider {
   prices(): Promise<Record<string, string>>;
   purchase(productId: string): Promise<Tier>;
   restore(): Promise<Tier>;
+  /** One-off purchase that can be repeated (a star name). Resolves true when paid. */
+  buy(productId: string): Promise<boolean>;
+  /** False for the built-in stand-in, which takes no payment. */
+  readonly real: boolean;
 }
 
 const KEY = 'starloom.tier';
@@ -53,6 +57,8 @@ export const localProvider: PurchaseProvider = {
   async prices() { return {}; },
   async purchase(productId) { const t = PRODUCTS.find(p => p.id === productId)?.tier ?? 'free'; try { localStorage.setItem(KEY, t); } catch { /* ignore */ } return t; },
   async restore() { return this.currentTier(); },
+  async buy() { return true; },
+  real: false,
 };
 
 let provider: PurchaseProvider = localProvider;

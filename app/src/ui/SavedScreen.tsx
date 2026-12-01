@@ -22,12 +22,21 @@ function Rows({ ids }: { ids: ObjId[] }) {
 }
 
 export function SavedScreen() {
-  const tt = useT(), favs = useApp(s => s.favs), recent = useApp(s => s.recent).filter(id => !favs.includes(id)).slice(0, 8);
+  const tt = useT(), favs = useApp(s => s.favs), gifts = useApp(s => s.gifts), recent = useApp(s => s.recent).filter(id => !favs.includes(id)).slice(0, 8);
   useTick(5000);
   return (
     <div className="screen">
       <div className="screen-in">
         <h1 style={{ marginInline: 6 }}>{tt('saved.title')}</h1>
+        {gifts.length > 0 && <>
+          <div className="label">{tt('gift.mine')}</div>
+          <div className="card list">{gifts.map(g => (
+            <button className="item" key={g.gid} onClick={() => push({ name: 'gift', gid: g.gid })}>
+              <span className="gold" style={{ display: 'inline-flex', width: 36, justifyContent: 'center' }}><Icon name="sky" size={24} /></span>
+              <span className="grow"><span className="t">{g.name}</span><span className="s">{objInfo(g.obj)?.name}{g.received ? ' · ' + tt('gift.received') : ''}</span></span>
+              <Chevron />
+            </button>))}</div>
+        </>}
         {favs.length ? <Rows ids={favs} /> : (
           <div className="card padded" style={{ alignItems: 'center', textAlign: 'center', padding: 28 }}>
             <span className="gold"><Icon name="heart" size={30} /></span>

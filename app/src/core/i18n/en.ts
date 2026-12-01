@@ -157,6 +157,18 @@ export const en = {
   'planetName.mars': 'Mars', 'planetName.jupiter': 'Jupiter', 'planetName.saturn': 'Saturn',
   'shower.qua': 'Quadrantids', 'shower.lyr': 'Lyrids', 'shower.eta': 'Eta Aquariids', 'shower.sda': 'Delta Aquariids', 'shower.per': 'Perseids',
   'shower.ori': 'Orionids', 'shower.leo': 'Leonids', 'shower.gem': 'Geminids', 'shower.urs': 'Ursids',
+  'buy.entry': 'Buy this star', 'buy.entryCon': 'Buy this constellation', 'buy.title': 'Buy a star',
+  'buy.disclaimer': 'The name appears in Starloom only. It is not an official star name, and other people can name the same star.',
+  'buy.name': 'Name for the star', 'buy.from': 'From (optional)', 'buy.message': 'Message (optional)', 'buy.photo': 'Add a photo (optional)',
+  'buy.photoNote': 'The photo stays on this phone and on the certificate picture.',
+  'buy.cta': 'Buy for {price}', 'buy.failed': 'The purchase did not go through.',
+  'buy.testMode': 'Test mode: no payment is taken in this version. Real purchases will work in the App Store and Google Play apps.',
+  'tier.faint': 'Faint star', 'tier.bright': 'Bright star', 'tier.famous': 'Famous star', 'tier.constellation': 'Constellation',
+  'gift.cert': 'In Starloom, this star is now called', 'gift.certCon': 'In Starloom, this constellation is now called',
+  'gift.realName': 'Known to astronomers as {name}', 'gift.from': 'From {name}',
+  'gift.share': 'Share the link', 'gift.save': 'Save the certificate', 'gift.copied': 'Link copied.',
+  'gift.shareText': 'A star in Starloom carries the name {name}. Open to see it in the sky.',
+  'gift.note': 'A name in Starloom only, not an official star name.', 'gift.mine': 'My stars', 'gift.received': 'Received as a gift',
 } as const;
 
 export type StringKey = keyof typeof en;
