@@ -153,7 +153,11 @@ void main() {
   col += vec3(1.0, 0.84, 0.52) * wave * (0.2 + M * 0.5 + edge);
   float sp = step(0.9972, hash(floor(vUv * 190.0) + floor(uTime * 2.5))) * M;
   col += vec3(1.0, 0.97, 0.9) * sp * 0.9;
-  gl_FragColor = vec4(col * mask * uOpacity, 1.0);
+  // The light is added to whatever is behind it. Alpha says how much of the background the figure covers: none where
+  // it is dark, most of it under the bright lines. Over the map's own dark sky that changes nothing; in the camera view
+  // it lets the camera picture show around and through the figure instead of being blacked out by the whole rectangle.
+  vec3 lit = col * mask * uOpacity;
+  gl_FragColor = vec4(lit, clamp(max(lit.r, max(lit.g, lit.b)) * 1.4, 0.0, 0.85));
 }`;
 
 // A deep-sky photo on the sky. It is added to the sky's own light, with the photo's dark background removed, its
@@ -173,6 +177,7 @@ export const DSO_FRAG = /* glsl */ `
     c = mix(vec3(l), c, 0.62) * vec3(0.9, 0.95, 1.06);     // calmer colour, slightly cool
     c = c / (1.0 + 0.55 * l);                              // tame the burnt-out cores
     float r = length((vUv - 0.5) * 2.0), m = 1.0 - smoothstep(0.2, 1.0, r);
-    gl_FragColor = vec4(c * m * sqrt(m) * uOpacity, 1.0);
+    vec3 lit = c * m * sqrt(m) * uOpacity;                 // added light, covering the background only where it is bright (see ART_FRAG)
+    gl_FragColor = vec4(lit, clamp(max(lit.r, max(lit.g, lit.b)) * 1.4, 0.0, 0.85));
   }
 `;

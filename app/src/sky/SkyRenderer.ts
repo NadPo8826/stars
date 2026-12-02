@@ -18,7 +18,8 @@ import type { Layers, ObjId } from '../core/types';
 import { ART_FRAG, ART_VERT, BG_FRAG, DIR_VERT, DSO_FRAG, DSO_VERT, GROUND_FRAG, STAR_FRAG, STAR_VERT } from './shaders';
 
 const MW_OPACITY = 0.42;             // Milky Way strength (0 hidden … 1 full photo)
-const DEEP_LIMIT = 8.1;              // faintest magnitude drawn once the fainter stars have loaded (zoomed right in)
+const DEEP_LIMIT = 8.1;
+const NORTH_STAR = 'star:11767';   // Polaris              // faintest magnitude drawn once the fainter stars have loaded (zoomed right in)
 const MIN_FOV = 8;                   // closest zoom, in degrees of view height: a nebula photo is still a good size and Jupiter's moons still get their names, but it stops before the sky turns empty and the drawings blurry
 const R = 800;                       // radius of the celestial sphere in scene units
 const GOLD = '#F2C879', GOLD_SOFT = '#F6D696', ICE = '#9CCBFF', TEXT = '#EEF2FF';
@@ -289,7 +290,7 @@ export class SkyRenderer {
       }
       for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + 1, cc = a + N + 1, d = cc + 1; idx.push(a, cc, b, b, cc, d); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
-      const mat = new THREE.ShaderMaterial({ vertexShader: ART_VERT, fragmentShader: ART_FRAG, transparent: true, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthTest: false, depthWrite: false,
+      const mat = new THREE.ShaderMaterial({ vertexShader: ART_VERT, fragmentShader: ART_FRAG, transparent: true, blending: THREE.AdditiveBlending, premultipliedAlpha: true, side: THREE.DoubleSide, depthTest: false, depthWrite: false,
         uniforms: { map: { value: null }, uStyle: { value: c.art.style ?? 0 }, uReveal: { value: 0 }, uOpacity: { value: 1 }, uTime: this.uTime, uTexel: { value: new THREE.Vector2(1 / c.art.w, 1 / c.art.h) } } });
       const mesh = new THREE.Mesh(g, mat); mesh.renderOrder = 2; mesh.frustumCulled = false; mesh.visible = false; this.sky.add(mesh);
       this.arts.set(c.id, { id: c.id, mesh, mat, center, file: c.art.f, style: c.art.style ?? 0, state: 'none', used: 0, reveal: 0 });
@@ -507,7 +508,7 @@ export class SkyRenderer {
     void fetch(assetUrl('content/credits.json')).then(r => r.ok ? r.json() : []).then((rows: { id: string; file: string }[]) => {
       for (const row of rows) { const o = row.id.startsWith('dso:') ? this.cat.dsoById.get(row.id.slice(4)) : null; if (!o) continue;
         const major = Math.max(...String(o.dim).split('x').map(Number).filter(n => n > 0), 4);
-        const mat = new THREE.ShaderMaterial({ vertexShader: DSO_VERT, fragmentShader: DSO_FRAG, uniforms: { map: { value: null }, uOpacity: { value: 0 } }, transparent: true, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, side: THREE.DoubleSide });
+        const mat = new THREE.ShaderMaterial({ vertexShader: DSO_VERT, fragmentShader: DSO_FRAG, uniforms: { map: { value: null }, uOpacity: { value: 0 } }, transparent: true, blending: THREE.AdditiveBlending, premultipliedAlpha: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide });
         const mesh = new THREE.Mesh(geo, mat); mesh.renderOrder = 3; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.visible = false; this.sky.add(mesh);
         // The photos are framed a little wider than the catalogue size of the object.
         this.dsoPics.set(row.id, { id: row.id, file: row.file, dir: v3(equToVec(o.ra, o.dec)), deg: major / 60 * 1.35, mag: o.mag, mesh, mat, aspect: 1, state: 'none', op: 0, px: 0 }); }
@@ -624,8 +625,12 @@ export class SkyRenderer {
       }
       // star names, brightest first, more as you zoom in
       const magLim = clamp(1.6 + Math.log2(Math.max(zoom, 0.5)) * 1.5 + (W > 700 ? 0.6 : 0), 0.8, 6.5);
+      // The North Star is the one star everybody looks for, and it is not bright enough to earn a name at the widest
+      // view by the rule below. It is always named, ahead of the others.
+      const north = this.starLabels.find(s => s.id === NORTH_STAR);
+      if (north && vis(north.v)) { const font = `600 12.5px ${this.fontBody}`, s = this.lang === 'en' ? `${north.text} (North Star)` : north.text; g.font = font; free(p.x + 8, p.y - 8, g.measureText(s).width + 4, 16); text(s, p.x + 9, p.y, font, TEXT); }
       for (const s of this.starLabels) {
-        if (s.mag > magLim && s.id !== this.selected) break; if (!vis(s.v)) continue;
+        if (s.mag > magLim && s.id !== this.selected) break; if (s === north || !vis(s.v)) continue;
         const bright = s.mag < 1.2, font = `${bright ? 600 : 500} ${bright ? 12.5 : 11.5}px ${this.fontBody}`; g.font = font; const tw = g.measureText(s.text).width;
         if (free(p.x + 8, p.y - 8, tw + 4, 16)) text(s.text, p.x + 9, p.y, font, bright ? TEXT : 'rgba(205,214,240,0.86)');
       }
