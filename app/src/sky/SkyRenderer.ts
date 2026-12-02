@@ -353,13 +353,15 @@ export class SkyRenderer {
     const o = getObj(this.cat, id, this.bodies); if (!o) return null;
     return v3(equToVec(o.ra, o.dec)).applyMatrix4(this.skyM);
   }
-  /** Smoothly turns the view to an object (touch mode only; with sensors the user turns the phone). */
-  flyTo(id: ObjId, zoomTo?: number) {
+  /** Smoothly turns the view to an object (touch mode only; with sensors the user turns the phone).
+   *  `lift` places the object above the centre of the screen, as a fraction of the view's height (for a card that covers the lower part). */
+  flyTo(id: ObjId, zoomTo?: number, lift = 0) {
     const d = this.dirOf(id); if (!d || this.mode !== 'touch') return;
-    const toAlt = Math.asin(clamp(d.y, -1, 1)) / DEG, toAz = (Math.atan2(d.x, -d.z) / DEG + 360) % 360;
+    let toAlt = Math.asin(clamp(d.y, -1, 1)) / DEG; const toAz = (Math.atan2(d.x, -d.z) / DEG + 360) % 360;
     this.fly = { fromAz: this.az, fromAlt: this.alt, toAz, toAlt, t: 0, dur: 900 }; this.vAz = this.vAlt = 0;
     const pic = this.dsoPics.get(id); if (!zoomTo && pic && !this.ar) zoomTo = Math.min(this.fov, clamp(pic.deg * 4.5, 4, 40));   // close enough for the photo to fill a good part of the view
     if (zoomTo) this.fov = clamp(zoomTo, 1.5, 110);
+    if (lift) { toAlt = clamp(toAlt - lift * this.vfov(), -89, 89); this.fly.toAlt = toAlt; }
   }
 
   /** True while the view is moving by itself (fly-to or a flick still coasting). */

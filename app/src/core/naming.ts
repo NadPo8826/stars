@@ -8,11 +8,11 @@ import type { ObjId, SkyObj, StarGift } from './types';
 export type PriceTier = 'faint' | 'bright' | 'famous' | 'constellation' | 'planet';
 /** Store product per tier. Prices here are placeholders shown until the store reports real, localized prices. */
 export const NAMING: Record<PriceTier, { product: string; price: string }> = {
-  faint: { product: 'starloom_star_faint', price: '$2.99' },
-  bright: { product: 'starloom_star_bright', price: '$5.99' },
-  famous: { product: 'starloom_star_famous', price: '$12.99' },
-  constellation: { product: 'starloom_constellation', price: '$19.99' },
-  planet: { product: 'starloom_planet', price: '$24.99' },
+  faint: { product: 'starloom_star_faint', price: '$4.99' },
+  bright: { product: 'starloom_star_bright', price: '$9.99' },
+  famous: { product: 'starloom_star_famous', price: '$19.99' },
+  constellation: { product: 'starloom_constellation', price: '$24.99' },
+  planet: { product: 'starloom_planet', price: '$29.99' },
 };
 /** Stars, constellations and the seven planets can be bought; the Sun and Moon cannot. */
 export const canBuy = (o: SkyObj) => o.kind === 'star' || o.kind === 'constellation' || o.kind === 'planet';

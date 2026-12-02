@@ -8,6 +8,7 @@ import { FindScreen } from './ui/FindScreen';
 import { TonightScreen } from './ui/TonightScreen';
 import { GalleryScreen, MythPage, LearnScreen, LessonPage } from './ui/LearnScreens';
 import { LocationScreen, SettingsScreen } from './ui/SettingsScreens';
+import { TourOverlay, useTour } from './ui/Tour';
 import { ARLayer, GuideOverlay, Paywall, TimePanel, Toast } from './ui/Overlays';
 import { Splash } from './ui/Splash';
 import { ArrivalWatcher, Celebration } from './ui/Celebration';
@@ -37,6 +38,7 @@ export function App() {
   const [started, setStarted] = useState(() => new URLSearchParams(location.search).has('nosplash'));
   const catalog = useApp(s => s.catalog), stack = useApp(s => s.stack), night = useApp(s => s.night);
   const selected = useApp(s => s.selected), timePanel = useApp(s => s.timePanel), guiding = useApp(s => !!s.guide && s.mode === 'sensor');
+  const touring = useTour(s => s.on);
   useEffect(() => { boot().catch(() => setFailed(true)); }, []);
   if (failed) return <div className="app"><div className="center"><h1 className="display" style={{ fontSize: 34, color: 'var(--gold)' }}>{tt('app.name')}</h1><p className="muted">{tt('app.loadError')}</p></div></div>;
   if (!catalog) return <div className="app"><Splash ready={false} onDone={() => setStarted(true)} /></div>;
@@ -46,8 +48,9 @@ export function App() {
       <ARLayer />
       <SkyView />
       <Chrome />
-      {onSky && selected && !timePanel && !guiding && <ObjectSheet />}
+      {onSky && selected && !timePanel && !guiding && !touring && <ObjectSheet />}
       {onSky && <GuideOverlay />}
+      {onSky && <TourOverlay />}
       {onSky && <TimePanel />}
       {top && screenFor(top)}
       <ArrivalWatcher />

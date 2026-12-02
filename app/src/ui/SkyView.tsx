@@ -7,6 +7,7 @@ import type { StringKey } from '../core/i18n/en';
 import { satellitesNow } from '../core/satellites';
 import { headingIsAbsolute, startSensors, stopSensors } from '../core/sensors';
 import { withFeature } from '../core/entitlements';
+import { useTour } from './Tour';
 import { satLabel, skyRef, useHud, useTick } from './common';
 import { Icon } from './icons';
 
@@ -126,10 +127,11 @@ export function Chrome() {
   const s = useApp(), hud = useHud(), top = s.stack[s.stack.length - 1], tab = top && (top.name === 'find' || top.name === 'tonight' || top.name === 'learn' || top.name === 'saved') ? top.name : null;
   const onSky = s.stack.length === 0, live = isLive(), now = new Date(simNow());
   const locName = s.location.source === 'default' ? tt('loc.choose') : s.location.source === 'gps' ? tt('loc.current') : s.location.name;
-  const showDock = (onSky || !!tab) && !s.timePanel && !(s.guide && s.mode === 'sensor');
+  const touring = useTour(x => x.on) && onSky;
+  const showDock = (onSky || !!tab) && !s.timePanel && !(s.guide && s.mode === 'sensor') && !touring;
   return (
     <>
-      {onSky && <>
+      {onSky && !touring && <>
         <div className="fade-top" /><div className="fade-bottom" />
         <div className="topbar">
           <div className="row-gap" style={{ minWidth: 0 }}>

@@ -9,6 +9,8 @@ import type { ObjId } from '../core/types';
 import { Chevron, fmtMag, showInSky, useTick } from './common';
 import { can, openPaywall, useEntitlements } from '../core/entitlements';
 import { Icon } from './icons';
+import { StargazingCard } from './Forecast';
+import { startTour } from './Tour';
 import { moonPhaseName } from './ObjectViews';
 import { ComingUp } from './ComingUp';
 
@@ -98,6 +100,9 @@ export function TonightScreen() {
   const passes = can('satellites', useEntitlements(s => s.tier)), events = passes ? planned : planned.filter(e => e.key !== 'tonight.pass'), hiddenPasses = planned.length - events.length;
 
   const angle = moonPhaseAngle(now), lit = bodies.find(b => b.id === 'moon')?.phase ?? (1 - Math.cos(angle * DEG)) / 2;
+  // The hours the stargazing verdict covers: from full darkness (or an hour after sunset) to dawn, never before now.
+  const darkFrom = night.dusk?.getTime() ?? (night.sunset ? night.sunset.getTime() + HOUR : 0), darkTo = night.dawn?.getTime() ?? (night.sunrise ? night.sunrise.getTime() - HOUR : 0);
+  const wxFrom = Math.max(darkFrom, now.getTime()), wxTo = darkFrom ? darkTo : 0;
   const advice = lit < 0.25 ? tt('tonight.moonDark') : lit > 0.7 ? tt('tonight.moonBright') : tt('tonight.moonSome');
   const place = loc.source === 'default' ? tt('loc.default') : loc.source === 'gps' ? tt('loc.current') : loc.name;
   const nameFor = (id: ObjId) => id === ISS_ID ? tt('sat.iss') : nameOf(getObj(cat, id, bodies), lang);
@@ -124,6 +129,11 @@ export function TonightScreen() {
           <div className="tile"><b className="num">{fmtTime(night.sunrise)}</b><span>{tt('tonight.sunrise')}</span></div>
         </div>
         {!night.dusk && <div className="note">{tt('tonight.noDark')}</div>}
+        {wxTo > wxFrom && <StargazingCard from={wxFrom} to={wxTo} moonLit={lit} lat={loc.lat} lon={loc.lon} />}
+        <button className="promise tour-entry" onClick={() => void startTour()}>
+          <b><Icon name="play" size={16} />{tt('tour.title')}</b>
+          <span>{tt('tour.sub')}</span>
+        </button>
 
         <div className="label" role="heading" aria-level={2}>{tt('tonight.events')}</div>
         {events.length === 0 && !hiddenPasses ? <p className="muted" style={{ marginInline: 6 }}>{tt('tonight.none')}</p> : (

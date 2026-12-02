@@ -233,7 +233,7 @@ export function Paywall() {
   return feature ? <PaywallCard key={feature} feature={feature} /> : null;
 }
 
-const PAY_POINTS: StringKey[] = ['pay.get1', 'pay.get2', 'pay.get3', 'pay.get4', 'pay.get5'];
+const PAY_POINTS: StringKey[] = ['pay.get1', 'pay.get2', 'pay.get3', 'pay.get4', 'pay.get5', 'pay.get6'];
 function PaywallCard({ feature }: { feature: PaywallReason }) {
   const tt = useT(), uid = useId(), card = useRef<HTMLDivElement>(null), open = useRef(true);
   const [prices, setPrices] = useState<Record<string, string>>({}), [busy, setBusy] = useState(false), [note, setNote] = useState('');

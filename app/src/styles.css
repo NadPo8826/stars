@@ -394,3 +394,31 @@ button.promise { text-align: start; width: 100%; }
 .plus-on { display: flex; flex-direction: column; gap: 12px; }
 .plus-on b { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--gold-soft); }
 .prose.own + .secondary { align-self: stretch; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+
+/* ---- tonight's sky tour */
+.panel.ov-tour { max-width: 560px; margin-inline: auto; }
+.tour-text { max-height: min(24vh, 190px); overflow-y: auto; font-size: 15px; line-height: 1.6; color: var(--text); -webkit-overflow-scrolling: touch; }
+.tour-text p { margin: 0; }
+.tour-dots { display: flex; gap: 6px; justify-content: center; }
+.tour-dots i { width: 6px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.22); transition: width .25s, background .25s; }
+.tour-dots i.done { background: rgba(242, 200, 121, 0.55); }
+.tour-dots i.on { width: 18px; background: var(--gold); }
+.tour-actions { display: flex; align-items: center; gap: 10px; }
+.tour-actions .primary { flex: 1; min-width: 0; }
+.tour-actions .round:disabled { opacity: 0.35; }
+.tour-entry > b svg { color: var(--gold); }
+/* ---- stargazing forecast */
+.wx { display: flex; flex-direction: column; gap: 10px; }
+.wx-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.wx-head h3 { font: 400 26px/1.15 var(--font-display); margin-top: 4px; }
+.wx.excellent h3, .wx.good h3 { color: var(--gold-soft); }
+.wx-pct { font-size: 20px; font-weight: 600; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1; }
+.wx-pct small { font-size: 11px; font-weight: 500; color: var(--muted); }
+.wx p { margin: 0; }
+.wx-bars { display: flex; align-items: flex-end; gap: 4px; height: 74px; direction: ltr; }
+.wx-bars span { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
+.wx-bars i { width: 100%; border-radius: 4px; background: rgba(170, 182, 214, 0.45); }
+.wx-bars .ok i { background: var(--gold); }
+.wx-bars small { font-size: 10px; color: var(--muted); }
+.wx-best { font-size: 14px; font-weight: 600; color: var(--gold-soft); }
+.wx .quota { margin: 0; display: inline-flex; align-items: center; gap: 6px; }

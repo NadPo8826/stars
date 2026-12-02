@@ -18,6 +18,8 @@ export type Feature =
   | 'deepSky'       // galaxies / nebulae layer
   | 'nightVision'   // red mode
   | 'alerts'           // notifications (not built yet)
+  | 'tour'             // the whole of tonight's sky tour (the first stops are free)
+  | 'forecast'         // hour-by-hour stargazing forecast (the verdict itself is free)
   | 'unlimitedSearch'  // name searches beyond the free daily allowance
   | 'unlimitedGuide';  // guided finds beyond the free daily allowance
 
@@ -26,7 +28,7 @@ export type Tier = 'free' | 'plus';
 /** Features each tier unlocks. A higher tier includes everything below it. */
 export const TIER_FEATURES: Record<Tier, Feature[]> = {
   free: ['guide', 'deepSky', 'nightVision'],
-  plus: ['ar', 'timeTravel', 'satellites', 'fullArticles', 'lessons', 'alerts', 'unlimitedSearch', 'unlimitedGuide'],
+  plus: ['ar', 'timeTravel', 'satellites', 'fullArticles', 'lessons', 'alerts', 'tour', 'forecast', 'unlimitedSearch', 'unlimitedGuide'],
 };
 const ALL: Feature[] = [...TIER_FEATURES.free, ...TIER_FEATURES.plus];
 const ORDER: Tier[] = ['free', 'plus'];
@@ -35,8 +37,8 @@ export interface Product { id: string; tier: Tier; period: 'once' | 'year' | 'mo
 /** Store products (ids must match App Store Connect / Play Console once created). Prices are placeholders shown until the store reports real, localized ones. */
 export const PRODUCTS: Product[] = [
   { id: 'starloom_plus_monthly', tier: 'plus', period: 'month', price: '$1.99' },
-  { id: 'starloom_plus_yearly', tier: 'plus', period: 'year', price: '$4.99' },
-  { id: 'starloom_plus_lifetime', tier: 'plus', period: 'once', price: '$12.99' },
+  { id: 'starloom_plus_yearly', tier: 'plus', period: 'year', price: '$7.99' },
+  { id: 'starloom_plus_lifetime', tier: 'plus', period: 'once', price: '$19.99' },
 ];
 
 /** Bridge to the real stores. The default implementation only remembers a tier on this device (for development). */
