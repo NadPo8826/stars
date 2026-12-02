@@ -37,7 +37,7 @@ for (const f of stars) {
   if (proper) { e.n = { en: proper }; for (const [k, v] of Object.entries(s)) if (!NOT_LANG.has(k) && clean(v)) e.n[k] = clean(v); }
   names[f.id] = e;
 }
-for (const v of Object.values(names)) if (v.n?.he) v.n.he = v.n.he.replace(/^או /, '');   // a stray "or" in the source list
+for (const v of Object.values(names)) if (v.n?.he) v.n.he = v.n.he.replace(/^או /, '').replace(/^ומינטקה$/, 'מינטקה');   // a stray "or" in the source list
 fs.writeFileSync(path.join(OUT, 'starnames.json'), JSON.stringify(names));
 
 // ---- constellations: names, label position, stick figure, artwork anchors
@@ -63,6 +63,7 @@ for (const c of Object.values(cons)) {
   fs.copyFileSync(path.join(ART, file), path.join(OUT_ART, file));
   c.art = { f: file, w: s.image.size[0], h: s.image.size[1], a }; artCount++;
 }
+for (const c of Object.values(cons)) if (c.n?.he === 'נחש מים/N') c.n.he = 'נחש המים';   // a stray marker in the source list
 fs.writeFileSync(path.join(OUT, 'constellations.json'), JSON.stringify(Object.values(cons)));
 
 // ---- deep-sky objects (Messier catalogue)
