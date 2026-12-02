@@ -37,7 +37,8 @@ export async function startSensors(onQuat: (q: THREE.Quaternion) => void): Promi
   if (typeof window === 'undefined' || typeof DeviceOrientationEvent === 'undefined') return 'unavailable';
   const ctor = DeviceOrientationEvent as unknown as PermissionCtor;
   if (typeof ctor.requestPermission === 'function') {
-    try { if (await ctor.requestPermission() !== 'granted') return 'denied'; } catch { return 'denied'; }
+    // Only a clear "no" stops here. Some browsers answer "prompt" and then deliver readings anyway, so the readings decide below.
+    try { if ((await ctor.requestPermission() as string) === 'denied') return 'denied'; } catch { return 'denied'; }
   }
   stopSensors();
   eventName = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation';

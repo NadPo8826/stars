@@ -49,7 +49,7 @@ export function App() {
       <SkyView />
       <Chrome />
       {onSky && selected && !timePanel && !guiding && !touring && <ObjectSheet />}
-      {onSky && <GuideOverlay />}
+      {onSky && !touring && <GuideOverlay />}
       {onSky && <TourOverlay />}
       {onSky && <TimePanel />}
       {top && screenFor(top)}

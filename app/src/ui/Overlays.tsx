@@ -7,6 +7,7 @@ import type { StringKey } from '../core/i18n/en';
 import { vibrate } from '../core/sensors';
 import { fmtDateShort, fmtDuration, fmtNum, fmtTime, isRtl, t, useT } from '../core/i18n';
 import type { ObjId } from '../core/types';
+import type { Hud } from '../sky/SkyRenderer';
 import { useHud, useObjInfo, useTick } from './common';
 import { Icon } from './icons';
 
@@ -139,44 +140,63 @@ function MoveIcon({ kind, flip }: { kind: 'turn' | 'tilt'; flip: boolean }) {
   );
 }
 
+type Reading = NonNullable<Hud['guide']>;
+/** The live reading toward the guide target. The one present when guiding starts may still describe the previous target,
+ *  so it waits for the next: use it in a component keyed by the target. */
+export function useGuideReading(): Reading | null {
+  const raw = useHud(s => s.guide), stale = useRef(raw);
+  return raw && raw !== stale.current ? raw : null;
+}
+
+/** The arrow that circles the centre ring and points at the target. Gone once the target is inside the ring. */
+export function GuideArrow({ g, reach = FOUND }: { g: Reading | null; reach?: number }) {
+  const spin = useRef(0);
+  // Keep the angle continuous so the arrow glides the short way round instead of spinning back through zero.
+  if (g) spin.current += Math.atan2(Math.sin(g.angle - spin.current), Math.cos(g.angle - spin.current));
+  if (!g || g.sep <= reach) return null;
+  const w = window.innerWidth, h = window.innerHeight, orbit = Math.min(w, h) * 0.3;
+  // When the target is in view and nearer than the orbit, pull the arrow in so it never sits beyond what it points at.
+  const radius = g.onScreen ? Math.min(orbit, Math.max(orbit * 0.5, Math.hypot(g.x - w / 2, g.y - h / 2) - 40)) : orbit;
+  return (
+    <div className="arrow ov-arrow gold" style={{ transform: `rotate(${spin.current}rad) translateX(${radius}px)` }}>
+      <svg aria-hidden="true" width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M8 9l13 13L8 35" opacity="0.45" /><path d="M21 9l13 13-13 13" />
+      </svg>
+    </div>
+  );
+}
+
+/** How far to turn and tilt, and a bar that fills as the target gets nearer. */
+export function GuideSteps({ g, found }: { g: Reading | null; found: boolean }) {
+  const tt = useT(), left = !!g && g.dAz < 0, down = !!g && g.dAlt < 0, deg = (v: number) => `${fmtNum(Math.round(Math.abs(v)))}°`;
+  return (
+    <>
+      <div className="tiles ov-two">
+        <div className="tile ov-dir"><MoveIcon kind="turn" flip={left} /><div><b className="num">{g ? deg(g.dAz) : '–'}</b><span>{tt(left ? 'guide.left' : 'guide.right')}</span></div></div>
+        <div className="tile ov-dir"><MoveIcon kind="tilt" flip={down} /><div><b className="num">{g ? deg(g.dAlt) : '–'}</b><span>{tt(down ? 'guide.down' : 'guide.up')}</span></div></div>
+      </div>
+      <div className="ov-bar" aria-hidden="true"><div style={{ width: `${g ? Math.max(3, Math.min(100, found ? 100 : 100 - g.sep / 1.8)) : 3}%` }} /></div>
+    </>
+  );
+}
+
 function Guide({ id }: { id: ObjId }) {
-  const tt = useT(), raw = useHud(s => s.guide), name = useObjInfo(id)?.name ?? '';
-  // The reading present when guiding starts may still describe the previous target: wait for the next one.
-  const stale = useRef(raw), g = raw && raw !== stale.current ? raw : null;
-  const near = useRef(false), spin = useRef(0);
+  const tt = useT(), g = useGuideReading(), name = useObjInfo(id)?.name ?? '', near = useRef(false);
   useEffect(() => {
     if (!g) return;
     if (g.sep < FOUND) { if (!near.current) { near.current = true; vibrate(60); } }
     else if (g.sep > LOST) near.current = false;
   }, [g]);
-
-  // Keep the angle continuous so the arrow glides the short way round instead of spinning back through zero.
-  if (g) spin.current += Math.atan2(Math.sin(g.angle - spin.current), Math.cos(g.angle - spin.current));
-  const w = window.innerWidth, h = window.innerHeight, orbit = Math.min(w, h) * 0.3;
-  // When the target is in view and nearer than the orbit, pull the arrow in so it never sits beyond what it points at.
-  const radius = g?.onScreen ? Math.min(orbit, Math.max(orbit * 0.5, Math.hypot(g.x - w / 2, g.y - h / 2) - 40)) : orbit;
-  const found = !!g && g.sep < FOUND, left = !!g && g.dAz < 0, down = !!g && g.dAlt < 0;
-  const deg = (v: number) => `${fmtNum(Math.round(Math.abs(v)))}°`;
-
+  const found = !!g && g.sep < FOUND;
   return (
     <>
-      {g && g.sep > FOUND && (
-        <div className="arrow ov-arrow gold" style={{ transform: `rotate(${spin.current}rad) translateX(${radius}px)` }}>
-          <svg aria-hidden="true" width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M8 9l13 13L8 35" opacity="0.45" /><path d="M21 9l13 13-13 13" />
-          </svg>
-        </div>
-      )}
+      <GuideArrow g={g} />
       <section className="panel glass ov-guide" aria-label={`${tt('guide.to')} ${name}`}>
         <div className="ov-head mid">
           <div><div className="eyebrow">{tt('guide.to')}</div><h2 className="ov-name">{name}</h2></div>
           <button className="secondary" onClick={stopGuide}>{tt('guide.stop')}</button>
         </div>
-        <div className="tiles ov-two">
-          <div className="tile ov-dir"><MoveIcon kind="turn" flip={left} /><div><b className="num">{g ? deg(g.dAz) : '–'}</b><span>{tt(left ? 'guide.left' : 'guide.right')}</span></div></div>
-          <div className="tile ov-dir"><MoveIcon kind="tilt" flip={down} /><div><b className="num">{g ? deg(g.dAlt) : '–'}</b><span>{tt(down ? 'guide.down' : 'guide.up')}</span></div></div>
-        </div>
-        <div className="ov-bar" aria-hidden="true"><div style={{ width: `${g ? Math.max(3, Math.min(100, found ? 100 : 100 - g.sep / 1.8)) : 3}%` }} /></div>
+        <GuideSteps g={g} found={found} />
         <p className="ov-note muted" role="status">
           {found && <Icon name="check" size={14} />}
           {found ? tt('guide.found') : g && g.alt < 0 ? tt('guide.below', { name }) : tt('guide.follow')}

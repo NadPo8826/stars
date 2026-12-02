@@ -407,6 +407,11 @@ button.promise { text-align: start; width: 100%; }
 .tour-actions .primary { flex: 1; min-width: 0; }
 .tour-actions .round:disabled { opacity: 0.35; }
 .tour-entry > b svg { color: var(--gold); }
+/* While the user follows with the phone the object sits in the centre ring, so the card stays low enough to leave it clear. */
+.ov-tour.follow .tour-text { max-height: min(15vh, 124px); }
+@media (max-height: 720px) { .panel.ov-tour.follow { gap: 8px; padding-block: 12px; } .ov-tour.follow .tour-text { max-height: 74px; } .ov-tour.follow .ov-head .fine { display: none; } }
+.ov-tour .ov-note { margin: 0; }
+.tour-switch { align-self: center; margin: -4px 0; display: inline-flex; align-items: center; gap: 6px; }
 /* ---- stargazing forecast */
 .wx { display: flex; flex-direction: column; gap: 10px; }
 .wx-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }

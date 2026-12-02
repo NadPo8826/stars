@@ -10,7 +10,7 @@ import { Icon } from './icons';
 
 const HOUR = 3600e3, CLEAR = 30;
 type Verdict = 'excellent' | 'good' | 'fair' | 'poor';
-interface Night { hours: { t: number; cloud: number }[]; mean: number; moonGlow: number; verdict: Verdict; sky: 'clear' | 'partly' | 'mostly' | 'overcast'; best: [number, number] | null; }
+interface Night { hours: { t: number; cloud: number }[]; mean: number; moonGlow: number; moon: 'Dark' | 'Some' | 'Bright'; verdict: Verdict; sky: 'clear' | 'partly' | 'mostly' | 'overcast'; best: [number, number] | null; }
 
 /** Judges one night (from `from` to `to`, in ms). Null when the forecast does not cover it. */
 function judge(f: Forecast, from: number, to: number, moonLit: number, lat: number, lon: number): Night | null {
@@ -28,7 +28,9 @@ function judge(f: Forecast, from: number, to: number, moonLit: number, lat: numb
     if (h.cloud < CLEAR && start < 0) start = i;
     if (start >= 0 && (h.cloud >= CLEAR || i === hours.length - 1)) { const end = h.cloud < CLEAR ? i : i - 1; if (!best || end - start > (best[1] - best[0]) / HOUR) best = [hours[start].t, hours[end].t]; start = -1; }
   });
-  return { hours, mean, moonGlow, verdict, sky, best };
+  // Same wording as the Moon card above it (by how much of the Moon is lit), unless the Moon is hardly up while it is dark.
+  const moon = moonUp < 0.15 || moonLit < 0.25 ? 'Dark' : moonLit > 0.7 ? 'Bright' : 'Some';
+  return { hours, mean, moonGlow, moon, verdict, sky, best };
 }
 
 export function StargazingCard({ from, to, moonLit, lat, lon }: { from: number; to: number; moonLit: number; lat: number; lon: number }) {
@@ -39,14 +41,13 @@ export function StargazingCard({ from, to, moonLit, lat, lon }: { from: number; 
 
   if (f === undefined) return <div className="card padded wx"><span className="muted">{tt('wx.loading')}</span></div>;
   if (!night) return <div className="card padded wx"><span className="muted">{tt(f ? 'wx.outOfRange' : 'wx.offline')}</span></div>;
-  const moon = night.moonGlow < 0.15 ? 'wx.moonDark' : night.moonGlow < 0.5 ? 'wx.moonSome' : 'wx.moonBright';
   return (
     <div className={'card padded wx ' + night.verdict}>
       <div className="wx-head">
         <div><div className="eyebrow">{tt('wx.title')}</div><h3>{tt(`wx.${night.verdict}` as StringKey)}</h3></div>
         <b className="num wx-pct">{fmtNum(Math.round(night.mean))}%<small>{tt('wx.cloud')}</small></b>
       </div>
-      <p className="soft">{tt(`wx.${night.sky}` as StringKey)} · {tt(moon)}</p>
+      <p className="soft">{tt(`wx.${night.sky}` as StringKey)} · {tt(`wx.moon${night.moon}` as StringKey)}</p>
       {plus ? <>
         <div className="wx-bars" role="img" aria-label={tt('wx.hourly')}>{night.hours.map(h => (
           <span key={h.t} className={h.cloud < CLEAR ? 'ok' : ''}><i style={{ height: `${Math.max(6, Math.round(h.cloud))}%` }} /><small className="num">{new Date(h.t).getHours()}</small></span>))}</div>

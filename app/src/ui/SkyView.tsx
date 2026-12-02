@@ -72,6 +72,7 @@ export function SkyView() {
     const g = gesture.current, r = skyRef.current, was = ptrs.current.size; ptrs.current.delete(e.pointerId); g.pinch = 0; if (!r || was !== 1) return;
     if (g.moved < 6 && performance.now() - g.t0 < 450) {
       const box = wrap.current!.getBoundingClientRect(), id = r.pick(e.clientX - box.left, e.clientY - box.top);
+      if (useTour.getState().on) return;   // the tour decides what is selected
       select(id); if (useApp.getState().guide && id !== useApp.getState().guide) stopGuide();
     } else if (performance.now() - g.lt < 60) r.fling(g.vx, g.vy);
   };

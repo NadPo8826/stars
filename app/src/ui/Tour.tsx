@@ -1,4 +1,6 @@
-// Tonight's sky tour: the app flies from one bright object to the next and tells each one's story, aloud if wanted.
+// Tonight's sky tour: the app leads the user from one bright object to the next and tells each one's story, aloud if wanted.
+// With the phone's motion sensors it guides with the arrow, so the user finds each stop in the real sky. "Jump there" turns
+// the view by itself instead, which is also what happens where there are no sensors.
 import { useEffect, useRef } from 'react';
 import { create } from 'zustand';
 import { altAzOf, bodyStates, equToVec, mul, nightInfo, skyMatrix, sunAltitude } from '../core/astro';
@@ -7,9 +9,11 @@ import { getAbout, type About } from '../core/content';
 import { resetTime, setSimTime, simNow, toast, useApp } from '../core/store';
 import { can, openPaywall, useEntitlements } from '../core/entitlements';
 import { fmtNum, fmtTime, isRtl, t, useT } from '../core/i18n';
+import { headingIsAbsolute, startSensors, stopSensors, vibrate, type SensorStatus } from '../core/sensors';
 import type { ObjId } from '../core/types';
 import { skyRef, useObjInfo } from './common';
 import { Icon } from './icons';
+import { GuideArrow, GuideSteps, useGuideReading } from './Overlays';
 
 /** Stops anyone can see before the tour asks for Plus. */
 export const FREE_STOPS = 2;
@@ -17,8 +21,16 @@ const MIN = 60e3, HOUR = 3600e3;
 const PLANETS: ObjId[] = ['planet:venus', 'planet:jupiter', 'planet:saturn', 'planet:mars', 'planet:mercury'];
 const FAMOUS_CONS = ['Ori', 'UMa', 'Sco', 'Cyg', 'Leo', 'Cas', 'Sgr', 'Tau', 'Gem', 'Lyr', 'Peg', 'And', 'CMa', 'Boo', 'Vir', 'Cru', 'Cen', 'Car'];
 
-interface TourState { on: boolean; stops: ObjId[]; i: number; about: Record<string, About>; shifted: boolean; back: 'touch' | 'sensor'; voice: boolean; }
-export const useTour = create<TourState>(() => ({ on: false, stops: [], i: 0, about: {}, shifted: false, back: 'touch', voice: false }));
+interface TourState {
+  on: boolean; stops: ObjId[]; i: number; about: Record<string, About>; shifted: boolean; back: 'touch' | 'sensor'; voice: boolean;
+  /** The user finds each stop with the phone (true) or the view turns to it by itself (false). */
+  follow: boolean;
+  /** The motion sensors work here, so following is on offer. */
+  canFollow: boolean;
+  /** The current stop is in view, so its story is shown. */
+  arrived: boolean;
+}
+export const useTour = create<TourState>(() => ({ on: false, stops: [], i: 0, about: {}, shifted: false, back: 'touch', voice: false, follow: false, canFollow: false, arrived: false }));
 
 /** What is worth showing at one moment: the Moon, up to two planets, two bright stars, a famous constellation and a deep-sky showpiece.
  *  Only objects the app has its own text for, and only ones comfortably above the horizon. */
@@ -60,30 +72,54 @@ function speak() {
 export const canSpeak = () => !!synth();
 export function toggleVoice() { const on = !useTour.getState().voice; useTour.setState({ voice: on }); if (on) speak(); else hush(); }
 
+/** Brings a stop up: with the phone, the arrow leads to it; otherwise the view turns to it. */
 function show(id: ObjId) {
-  useApp.setState({ selected: id });
-  window.setTimeout(() => skyRef.current?.flyTo(id, id.startsWith('con:') ? 80 : id.startsWith('dso:') ? undefined : 50, 0.22), 80);
+  if (useTour.getState().follow) {
+    useTour.setState({ arrived: false });
+    if (skyRef.current) skyRef.current.fov = 62;
+    useApp.setState({ selected: id, guide: id, mode: 'sensor' });
+  } else {
+    useTour.setState({ arrived: true });
+    useApp.setState({ selected: id, guide: null, mode: 'touch' });
+    window.setTimeout(() => skyRef.current?.flyTo(id, id.startsWith('con:') ? 80 : id.startsWith('dso:') ? undefined : 50, 0.22), 80);
+  }
 }
+/** The user has the stop inside the ring: a short buzz, and its story comes up. */
+function arrive() {
+  const tour = useTour.getState(); if (!tour.on || tour.arrived) return;
+  useTour.setState({ arrived: true }); vibrate(60);
+  if (tour.voice) window.setTimeout(speak, 500);
+}
+/** For whoever would rather not search: the view turns to this stop and to the ones after it. */
+function jump() { const tour = useTour.getState(); useTour.setState({ follow: false }); show(tour.stops[tour.i]); if (tour.voice) window.setTimeout(speak, 900); }
+function followAgain() { const tour = useTour.getState(); hush(); useTour.setState({ follow: true }); show(tour.stops[tour.i]); }
 /** Moves the tour to a stop. Past the free stops it needs Plus. */
 export function tourGo(i: number) {
   const tour = useTour.getState(); if (!tour.on || i < 0) return;
   if (i >= tour.stops.length) { endTour(); return; }
   if (i >= FREE_STOPS && !can('tour')) { hush(); useTour.setState({ voice: false }); openPaywall('tour'); return; }
   hush(); useTour.setState({ i }); show(tour.stops[i]);
-  if (tour.voice) window.setTimeout(speak, 900);
+  if (tour.voice && !tour.follow) window.setTimeout(speak, 900);   // when following, the reading starts on arrival
 }
 export function endTour() {
   const tour = useTour.getState(); if (!tour.on) return;
   hush();
   if (tour.shifted) resetTime();
-  const s = useApp.getState();
-  useApp.setState({ selected: null, mode: tour.back === 'sensor' && s.sensor === 'granted' ? 'sensor' : 'touch' });
+  if (tour.back !== 'sensor') stopSensors();
+  useApp.setState({ selected: null, guide: null, mode: tour.back === 'sensor' ? 'sensor' : 'touch' });
   useTour.setState({ on: false, voice: false });
 }
 
-/** Plans and starts the tour. By day it shows tonight's sky just after dark, and says so. */
+let starting = false;
+/** Plans and starts the tour. By day it shows tonight's sky just after dark, and says so. Must run from a tap. */
 export async function startTour() {
-  const s = useApp.getState(), cat = s.catalog; if (!cat || useTour.getState().on) return;
+  const s = useApp.getState(), cat = s.catalog; if (!cat || useTour.getState().on || starting) return;
+  starting = true;
+  try { await begin(s, cat); } finally { starting = false; }
+}
+async function begin(s: ReturnType<typeof useApp.getState>, cat: Catalog) {
+  // Ask for the motion sensors first, while this still counts as the user's tap: iOS shows its prompt only then.
+  const sensing: Promise<SensorStatus> = s.mode === 'sensor' ? Promise.resolve('granted') : s.sensor === 'unavailable' ? Promise.resolve('unavailable') : startSensors(q => skyRef.current?.setSensorQuaternion(q));
   const about = await getAbout(s.lang), { lat, lon } = s.location;
   let when = new Date(simNow()), shifted = false;
   if (sunAltitude(when, lat, lon) > -6) {
@@ -93,37 +129,58 @@ export async function startTour() {
     if (dark && dark.getTime() > when.getTime()) { when = new Date(dark.getTime() + 20 * MIN); shifted = true; }
   }
   const stops = planTour(cat, when, lat, lon, about);
-  if (stops.length < 3) { toast(t('tour.none')); return; }
-  if (shifted) { setSimTime(when.getTime()); toast(t('tour.shifted', { time: fmtTime(when) }), 4200); }
-  useTour.setState({ on: true, stops, i: 0, about, shifted, back: s.mode, voice: false });
-  useApp.setState({ mode: 'touch', ar: false, stack: [], timePanel: false, guide: null });
+  if (stops.length < 3) { toast(t('tour.none')); if (s.mode !== 'sensor') void sensing.then(stopSensors); return; }
+  useApp.setState({ ar: false, stack: [], timePanel: false, guide: null, selected: null });
+  const status = await sensing, follow = status === 'granted';
+  if (shifted) setSimTime(when.getTime());
+  useApp.setState({ sensor: status });
+  useTour.setState({ on: true, stops, i: 0, about, shifted, back: s.mode, voice: false, follow, canFollow: follow });
   show(stops[0]);
+  const notes = [shifted ? t('tour.shifted', { time: fmtTime(when) }) : '', !follow ? t('tour.noSensor') : !headingIsAbsolute ? t('sky.calibrate') : ''].filter(Boolean);
+  notes.forEach((n, k) => window.setTimeout(() => { if (useTour.getState().on) toast(n, 4200); }, k * 4500));
 }
+
+/** How near the centre ring counts as found, in degrees. A constellation is wide, so it gets more room. */
+const reachOf = (id: ObjId) => (id.startsWith('con:') ? 9 : 4);
 
 /** The card over the sky while the tour runs. */
 export function TourOverlay() {
-  const tt = useT(), tour = useTour(), plus = can('tour', useEntitlements(s => s.tier)), id = tour.on ? tour.stops[tour.i] : null, info = useObjInfo(id), text = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (text.current) text.current.scrollTop = 0; }, [id]);
+  const id = useTour(s => (s.on ? s.stops[s.i] : null)), follow = useTour(s => s.follow);
   useEffect(() => () => { if (useTour.getState().on) endTour(); }, []);
-  if (!tour.on || !id) return null;
+  return id ? <TourCard key={id + (follow ? ':follow' : ':jump')} id={id} /> : null;
+}
+
+function TourCard({ id }: { id: ObjId }) {
+  const tt = useT(), tour = useTour(), plus = can('tour', useEntitlements(s => s.tier)), info = useObjInfo(id), g = useGuideReading(), text = useRef<HTMLDivElement>(null);
+  const seeking = tour.follow && !tour.arrived, reach = reachOf(id), inRing = !!g && g.sep < reach;
+  useEffect(() => { if (seeking && inRing) arrive(); }, [seeking, inRing]);
+  useEffect(() => { if (text.current) text.current.scrollTop = 0; }, [tour.arrived]);
   const last = tour.i === tour.stops.length - 1, locked = !plus && tour.i + 1 >= FREE_STOPS && !last;
   return (
-    <section className="panel glass ov-tour" aria-label={tt('tour.title')}>
-      <div className="ov-head">
-        <div>
-          <div className="eyebrow">{tt('tour.stop', { n: fmtNum(tour.i + 1), max: fmtNum(tour.stops.length) })}</div>
-          <h2 className="ov-name">{info?.name}</h2>
-          <div className="muted fine">{info?.kindLine}</div>
+    <>
+      {seeking && <GuideArrow g={g} reach={reach} />}
+      <section className={'panel glass ov-tour' + (tour.follow ? ' follow' : '')} aria-label={tt('tour.title')}>
+        <div className="ov-head">
+          <div>
+            <div className="eyebrow">{tt('tour.stop', { n: fmtNum(tour.i + 1), max: fmtNum(tour.stops.length) })}</div>
+            <h2 className="ov-name">{info?.name}</h2>
+            <div className="muted fine">{info?.kindLine}</div>
+          </div>
+          <button className="round glass" aria-label={tt('tour.end')} onClick={endTour}><Icon name="close" size={18} /></button>
         </div>
-        <button className="round glass" aria-label={tt('tour.end')} onClick={endTour}><Icon name="close" size={18} /></button>
-      </div>
-      <div className="tour-text" ref={text} aria-live="polite"><p>{tour.about[id]?.summary}</p></div>
-      <div className="tour-dots" aria-hidden="true">{tour.stops.map((s, k) => <i key={s} className={k === tour.i ? 'on' : k < tour.i ? 'done' : ''} />)}</div>
-      <div className="tour-actions">
-        <button className="round glass" aria-label={tt('tour.prev')} disabled={tour.i === 0} onClick={() => tourGo(tour.i - 1)}><Icon name="back" size={18} flip={isRtl()} /></button>
-        {canSpeak() && <button className={'chip glass' + (tour.voice ? ' on' : '')} aria-pressed={tour.voice} onClick={toggleVoice}><Icon name={tour.voice ? 'pause' : 'play'} size={16} />{tt(tour.voice ? 'tour.quiet' : 'tour.listen')}</button>}
-        <button className="primary" onClick={() => tourGo(tour.i + 1)}>{locked && <Icon name="lock" size={16} />}{tt(last ? 'tour.finish' : 'tour.next')}</button>
-      </div>
-    </section>
+        {seeking
+          ? <><GuideSteps g={g} found={false} /><p className="ov-note muted" role="status">{tt('tour.find')}</p></>
+          : <div className="tour-text" ref={text} aria-live="polite"><p>{tour.about[id]?.summary}</p></div>}
+        <div className="tour-dots" aria-hidden="true">{tour.stops.map((s, k) => <i key={s} className={k === tour.i ? 'on' : k < tour.i ? 'done' : ''} />)}</div>
+        {!tour.follow && tour.canFollow && <button className="quota tour-switch" onClick={followAgain}><Icon name="compass" size={14} /> {tt('tour.follow')}</button>}
+        <div className="tour-actions">
+          <button className="round glass" aria-label={tt('tour.prev')} disabled={tour.i === 0} onClick={() => tourGo(tour.i - 1)}><Icon name="back" size={18} flip={isRtl()} /></button>
+          {seeking
+            ? <button className="chip glass" onClick={jump}><Icon name="go" size={16} />{tt('tour.jump')}</button>
+            : canSpeak() && <button className={'chip glass' + (tour.voice ? ' on' : '')} aria-pressed={tour.voice} onClick={toggleVoice}><Icon name={tour.voice ? 'pause' : 'play'} size={16} />{tt(tour.voice ? 'tour.quiet' : 'tour.listen')}</button>}
+          <button className="primary" onClick={() => tourGo(tour.i + 1)}>{locked && <Icon name="lock" size={16} />}{tt(last ? 'tour.finish' : 'tour.next')}</button>
+        </div>
+      </section>
+    </>
   );
 }
