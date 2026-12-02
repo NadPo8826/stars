@@ -212,6 +212,6 @@ export const he: Strings = {
   'gift.removeAsk': 'להסיר את השם הזה מהאפליקציה? אי אפשר לבטל את הפעולה.',
   'gift.linkNote': 'קישורים ששיתפתם בעבר ישמרו על השם הישן. שתפו את הקישור מחדש אחרי שינוי.',
   'cert.pre.star': 'תעודה זו מאשרת כי הכוכב', 'cert.pre.con': 'תעודה זו מאשרת כי קבוצת הכוכבים', 'cert.pre.planet': 'תעודה זו מאשרת כי כוכב הלכת', 'cert.pre.moon': 'תעודה זו מאשרת כי', 'cert.verb.star': 'נקרא מעתה, בשמי Starloom,', 'cert.verb.con': 'נקראת מעתה, בשמי Starloom,', 'cert.verb.planet': 'נקרא מעתה, בשמי Starloom,', 'cert.verb.moon': 'נקרא מעתה, בשמי Starloom,', 'cert.f.con': 'קבוצת כוכבים', 'cert.f.ra': 'עלייה ישרה', 'cert.f.dec': 'נטייה', 'cert.f.mag': 'בהירות', 'cert.f.latin': 'שם לטיני', 'cert.f.type': 'סוג', 'cert.magValue': '{m}', 'cert.note': 'השם מופיע באפליקציית Starloom בלבד. אין זה שם אסטרונומי רשמי.', 'cert.design': 'עיצוב התעודה', 'cert.style.midnight': 'חצות', 'cert.style.charter': 'קלאסי', 'cert.style.atlas': 'עתיק', 'cert.making': 'מכינים את התעודה…',
-  'cert.title': 'תעודת כוכב', 'cert.titleCon': 'תעודת קבוצת כוכבים', 'cert.titlePlanet': 'תעודת כוכב לכת', 'cert.titleMoon': 'תעודת ירח',
+  'cert.title': 'תעודת כוכב', 'cert.titleCon': 'תעודת קבוצת כוכבים', 'cert.titlePlanet': 'תעודת כוכב לכת', 'cert.sample': 'השם שתבחרו', 'cert.designOnce': 'את העיצוב בוחרים פעם אחת, בזמן הקנייה.', 'cert.titleMoon': 'תעודת ירח',
   'cert.date': 'תאריך', 'cert.no': 'מספר תעודה', 'cert.coords': 'עלייה ישרה {ra} · נטייה {dec}', 'gift.found': 'מצאתם את {name}!',
 };

@@ -28,9 +28,28 @@ function StylePicker({ value, onChange }: { value: CertStyle; onChange: (s: Cert
     <button key={st} type="button" className={'chip ' + (st === value ? 'on' : 'plain')} aria-pressed={st === value} onClick={() => onChange(st)}><i className={'swatch ' + st} />{tt(`cert.style.${st}` as StringKey)}</button>))}</div></div>;
 }
 
+/** The certificate as it will come out, redrawn a moment after the buyer stops typing or picks another design. */
+function CertPreview({ g, info, style }: { g: StarGift; info: ObjInfo; style: CertStyle }) {
+  const tt = useT(), cat = useApp(s => s.catalog), lang = useApp(s => s.lang), [picture, setPicture] = useState('');
+  const key = JSON.stringify([g.obj, g.name, g.from, g.message, g.photo?.length ?? 0, style, lang, !!cat]);
+  useEffect(() => {
+    if (!cat) return; let live = true;
+    const id = window.setTimeout(() => {
+      void drawCertificate(style, buildCertData(g, info, cat), cat, 1)
+        .then(c => new Promise<Blob | null>(res => c.toBlob(res, 'image/jpeg', 0.86)))
+        .then(b => { if (live && b) setPicture(old => { if (old) URL.revokeObjectURL(old); return URL.createObjectURL(b); }); }, () => undefined);
+    }, picture ? 350 : 0);
+    return () => { live = false; window.clearTimeout(id); };
+  }, [key]);
+  useEffect(() => () => setPicture(old => { if (old) URL.revokeObjectURL(old); return ''; }), []);
+  return picture ? <img className="certpic" src={picture} alt={tt('cert.design')} /> : <div className="cert making"><Logo size={96} /><span className="muted">{tt('cert.making')}</span></div>;
+}
+
 export function BuyStarScreen({ id }: { id: ObjId }) {
   const tt = useT(), info = objInfo(id);
   const [name, setName] = useState(''), [from, setFrom] = useState(''), [message, setMessage] = useState(''), [photo, setPhoto] = useState<string | undefined>(), [busy, setBusy] = useState(false);
+  // The design is part of what is bought: it is chosen here, with the certificate in front of the buyer, and stays as it is.
+  const [style, setStyle] = useState<CertStyle>('midnight'), [at] = useState(() => Date.now());
   const [prices, setPrices] = useState<Record<string, string>>({});
   useEffect(() => { void purchases().prices().then(setPrices).catch(() => undefined); }, []);
   if (!info) return null;
@@ -41,7 +60,7 @@ export function BuyStarScreen({ id }: { id: ObjId }) {
     const ok = await purchases().buy(NAMING[tier].product).catch(() => false);
     setBusy(false);
     if (!ok) { toast(tt('buy.failed')); return; }
-    const g: StarGift = { gid: 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), obj: id, name: name.trim(), from: from.trim(), message: message.trim(), at: Date.now(), photo };
+    const g: StarGift = { gid: 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), obj: id, name: name.trim(), from: from.trim(), message: message.trim(), at: Date.now(), photo, ...(style === 'charter' || style === 'atlas' ? { style } : {}) };
     addGift(g); replaceTop({ name: 'gift', gid: g.gid });
   };
   return (
@@ -68,6 +87,9 @@ export function BuyStarScreen({ id }: { id: ObjId }) {
           </div>
           <span>{tt('buy.photoNote')}</span>
         </div>
+        <StylePicker value={style} onChange={setStyle} />
+        <CertPreview info={info} style={style} g={{ gid: 'preview', obj: id, name: name.trim() || tt('cert.sample'), from: from.trim(), message: message.trim(), at, photo }} />
+        <p className="credit" style={{ textAlign: 'center' }}>{tt('cert.designOnce')}</p>
         {!purchases().real && <p className="credit">{tt('buy.testMode')}</p>}
         <div className="bar"><button className="primary" disabled={busy || !name.trim()} onClick={() => void buy()} style={name.trim() ? undefined : { opacity: 0.6 }}>{tt('buy.cta', { price })}</button></div>
       </div>
@@ -109,7 +131,6 @@ function GiftView({ g, info }: { g: StarGift; info: ObjInfo }) {
       <div className="screen-in">
         <div className="head"><BackButton onClick={pop} /></div>
         {picture ? <img className="certpic" src={picture} alt={`${tt('cert.title')}: ${g.name}`} /> : <div className="cert making"><Logo size={96} /><h2>{g.name}</h2><span className="muted">{tt('cert.making')}</span></div>}
-        <StylePicker value={style} onChange={st => updateGift(g.gid, { style: st === 'charter' || st === 'atlas' ? st : undefined })} />
         <button className="primary" style={{ flex: 'none' }} onClick={() => showInSky(g.obj)}><Icon name="go" size={18} />{tt('obj.show')}</button>
         <div className="actions">
           <button className="secondary" style={{ flex: 1 }} onClick={() => void share()}><Icon name="arrow" size={18} flip={isRtl()} />{tt('gift.share')}</button>

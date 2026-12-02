@@ -19,7 +19,7 @@ import { ART_FRAG, ART_VERT, BG_FRAG, DIR_VERT, DSO_FRAG, DSO_VERT, GROUND_FRAG,
 
 const MW_OPACITY = 0.42;             // Milky Way strength (0 hidden … 1 full photo)
 const DEEP_LIMIT = 8.1;              // faintest magnitude drawn once the fainter stars have loaded (zoomed right in)
-const MIN_FOV = 5;                   // closest zoom, in degrees of view height: still shows a nebula photo large and labels Jupiter's moons, but stops before the sky turns empty and the drawings blurry
+const MIN_FOV = 8;                   // closest zoom, in degrees of view height: a nebula photo is still a good size and Jupiter's moons still get their names, but it stops before the sky turns empty and the drawings blurry
 const R = 800;                       // radius of the celestial sphere in scene units
 const GOLD = '#F2C879', GOLD_SOFT = '#F6D696', ICE = '#9CCBFF', TEXT = '#EEF2FF';
 const PLANET_RGB: Record<string, Vec3> = {
@@ -643,7 +643,7 @@ export class SkyRenderer {
       }
       // the moons of Jupiter and Saturn, once zoomed in far enough to separate them
       if (this.layers.planets && this.fov < 12) for (const m of this.jmoons) { if (!vis(m.v)) continue; g.fillStyle = 'rgba(232,236,255,0.95)'; g.beginPath(); g.arc(p.x, p.y, 1.6, 0, 7); g.fill();
-        if (this.fov < 6) { g.font = `500 10px ${this.fontBody}`; const tw = g.measureText(m.name).width; for (const dy of [12, -12, 24, -24]) if (free(p.x - tw / 2 - 2, p.y + dy - 7, tw + 4, 13)) { text(m.name, p.x, p.y + dy, `500 10px ${this.fontBody}`, 'rgba(232,236,255,0.85)', 'center'); break; } } }
+        if (this.fov < 9.5) { g.font = `500 10px ${this.fontBody}`; const tw = g.measureText(m.name).width; for (const dy of [12, -12, 24, -24]) if (free(p.x - tw / 2 - 2, p.y + dy - 7, tw + 4, 13)) { text(m.name, p.x, p.y + dy, `500 10px ${this.fontBody}`, 'rgba(232,236,255,0.85)', 'center'); break; } } }
       // satellites: only the named headline ones get text
       if (this.layers.satellites) for (const s of this.sats) {
         if (!s.sunlit || !s.name) continue; w3.set(s.dir[0], s.dir[1], s.dir[2]); if (w3.y < 0 || w3.dot(fwd) < cosLim) continue; this.toScreen(w3, p); if (!p.front) continue;
