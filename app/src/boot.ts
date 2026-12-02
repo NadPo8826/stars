@@ -22,7 +22,21 @@ function fitHomeScreenApp() {
   apply(); window.addEventListener('resize', apply); window.addEventListener('orientationchange', () => window.setTimeout(apply, 300));
 }
 
+/** An installed web app keeps its old page alive for days. When the server has a newer build, load it (once per build, so it can never loop). */
+async function checkForUpdate() {
+  if (import.meta.env.DEV) return;
+  try {
+    const r = await fetch('./version.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
+    const build = String((await r.json())?.build ?? ''); if (!build || build === __BUILD__) return;
+    if (sessionStorage.getItem('starloom.update') === build) return;
+    sessionStorage.setItem('starloom.update', build);
+    const u = new URL(location.href); u.searchParams.set('v', build); location.replace(u.toString());   // a new address, so the cached page is not reused
+  } catch { /* offline: keep the build we have */ }
+}
+
 export async function boot() {
+  void checkForUpdate();
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') void checkForUpdate(); });
   fitHomeScreenApp();
   await setLanguage(useApp.getState().lang);
   const catalog = await loadCatalog();
