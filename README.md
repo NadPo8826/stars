@@ -15,6 +15,7 @@ It is a web app (Vite + React + three.js). The same code runs in a browser, as a
 | `tools/fetch-content.mjs` | Downloads Wikipedia articles and photos for the bundled objects |
 | `data/`, `art/` | Source catalogues and artwork the scripts read |
 | `design/` | Mock-up sources |
+| `store/` | Store listing: texts in English and Hebrew (`listing.md`), ready screenshots, and the scripts that make them |
 | `.github/workflows/deploy.yml` | Builds and publishes the web app to GitHub Pages; refreshes satellite orbits daily |
 
 ## Run it
@@ -54,7 +55,7 @@ Star, constellation and planet names for about twenty languages already ship in 
 
 ## Paid tiers
 
-Everything is free today. Every sellable feature is named in `app/src/core/entitlements.ts` and checked through `can()` / `withFeature()`. To start selling: move feature names from the `free` tier to `plus`, implement the `PurchaseProvider` interface for the stores, and fill in the product ids. The paywall screen already exists.
+The free tier has the sky map, search and guided finding with a daily allowance, the first lessons and the first tour stops. Starloom Plus opens the rest, and names for stars are sold one at a time. Every sellable feature is named in `app/src/core/entitlements.ts` and checked through `can()` / `withFeature()`; naming products are in `app/src/core/naming.ts`. Until a `PurchaseProvider` for the stores is plugged in, the built-in stand-in unlocks purchases on the device without taking payment, and the purchase screens say so. Product ids, prices and store texts are listed in `store/listing.md`.
 
 ## Data and licences
 

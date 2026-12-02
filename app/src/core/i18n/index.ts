@@ -56,7 +56,9 @@ export function t(key: StringKey, vars?: Record<string, string | number>): strin
 export function useT() { useApp(s => s.lang); return t; }
 
 // ---- formatting -------------------------------------------------------------
-const loc = () => (active === 'he' ? 'he-IL' : active);
+/** Locale for dates and times: the app's language, in the regional form the device uses when it is the same
+ *  language (so English shows "3 Dec" on a British phone and "Dec 3" on an American one). */
+export const loc = () => { const dev = typeof navigator !== 'undefined' ? navigator.language || '' : ''; return active === 'he' ? 'he-IL' : dev.toLowerCase().startsWith(active) ? dev : active; };
 export const fmtTime = (d: Date | null | undefined) => d ? new Intl.DateTimeFormat(loc(), { hour: '2-digit', minute: '2-digit', hour12: false }).format(d) : '–';
 export const fmtDate = (d: Date) => new Intl.DateTimeFormat(loc(), { weekday: 'long', day: 'numeric', month: 'long' }).format(d);
 export const fmtDateShort = (d: Date) => new Intl.DateTimeFormat(loc(), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).format(d);

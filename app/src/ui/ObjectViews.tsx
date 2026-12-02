@@ -160,7 +160,12 @@ function MoonsStrip({ planet, compact }: { planet: 'jupiter' | 'saturn'; compact
   const tt = useT(); useApp(s => s.bodies); useApp(s => s.satVersion);
   let moons: PlanetMoon[] = []; try { moons = planet === 'jupiter' ? jupiterMoons(new Date(simNow())) : saturnMoons(new Date(simNow())); } catch { return null; }
   if (!moons.length) return null;
-  const span = Math.max(planet === 'jupiter' ? 14 : 22, ...moons.map(m => Math.abs(m.east))) * 1.12, W = 320, H = compact ? 46 : 64, cy = compact ? 16 : 24, k = (W / 2 - 14) / span, X = (east: number) => W / 2 - east * k, r = Math.max(4, k);
+  const span = Math.max(planet === 'jupiter' ? 14 : 22, ...moons.map(m => Math.abs(m.east))) * 1.12, W = 320, cy = compact ? 16 : 24, k = (W / 2 - 14) / span, X = (east: number) => W / 2 - east * k, r = Math.max(4, k);
+  // Names sit under their moons. Moons that are close together would print their names over each other, so a name
+  // that does not fit beside the one before it drops to the next row.
+  const rowEnd: number[] = [], names = moons.map(m => { const name = tt(`moon.${m.id}` as StringKey); return { m, name, x: X(m.east), w: name.length * 6.2 + 8, row: 0 }; }).sort((a, b) => a.x - b.x);
+  for (const n of names) { let row = 0; while (rowEnd[row] !== undefined && rowEnd[row] > n.x - n.w / 2) row++; rowEnd[row] = n.x + n.w / 2; n.row = row; }
+  const H = (compact ? 46 : 64) + (rowEnd.length - 1) * 13;
   const title = tt(planet === 'jupiter' ? 'moons.title' : 'moons.titleSaturn');
   return (
     <div className={'jmoons' + (compact ? ' compact' : '')}>
@@ -170,7 +175,7 @@ function MoonsStrip({ planet, compact }: { planet: 'jupiter' | 'saturn'; compact
         {planet === 'jupiter'
           ? <><circle cx={W / 2} cy={cy} r={r} fill="#E6C99A" /><ellipse cx={W / 2} cy={cy - r * 0.28} rx={r * 0.92} ry={r * 0.12} fill="#B98E5E" opacity="0.7" /></>
           : <><ellipse cx={W / 2} cy={cy} rx={r * 2.25} ry={r * 0.5} fill="none" stroke="#CDB57F" strokeWidth="1.3" transform={`rotate(-8 ${W / 2} ${cy})`} /><circle cx={W / 2} cy={cy} r={r} fill="#E6D3A3" /></>}
-        {moons.map(m => <g key={m.id}><circle cx={X(m.east)} cy={cy - m.north * k} r="2.4" fill="#EEF2FF" /><text x={X(m.east)} y={cy + (compact ? 22 : 26)} textAnchor="middle" fontSize="10.5" fill="#B6C1E6">{tt(`moon.${m.id}` as StringKey)}</text></g>)}
+        {names.map(n => <g key={n.m.id}><circle cx={n.x} cy={cy - n.m.north * k} r="2.4" fill="#EEF2FF" /><text x={n.x} y={cy + (compact ? 22 : 26) + n.row * 13} textAnchor="middle" fontSize="10.5" fill="#B6C1E6">{n.name}</text></g>)}
         {!compact && <><text x="6" y={H - 4} fontSize="9.5" fill="#7F8BB5">{tt('moons.east')}</text><text x={W - 6} y={H - 4} textAnchor="end" fontSize="9.5" fill="#7F8BB5">{tt('moons.west')}</text></>}
       </svg>
       {!compact && <span className="muted">{tt(planet === 'jupiter' ? 'moons.note' : 'moons.noteSaturn')}</span>}

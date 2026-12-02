@@ -249,6 +249,10 @@ ol.steps { margin-block: 0; padding: 0; list-style: none; }
 .ov-time .ov-close, .ov-time .ov-dial { transition: opacity 0.25s; }
 .panel.ov-time.aside { overflow: visible; background: transparent; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; pointer-events: none; text-shadow: 0 1px 8px rgba(4, 6, 15, 0.95), 0 0 3px rgba(4, 6, 15, 0.9); }
 .ov-time.aside .ov-dial svg { filter: drop-shadow(0 1px 3px rgba(4, 6, 15, 0.95)); }
+/* A soft darkening of the sky behind the see-through panel, running off the screen edges so it has no outline:
+   the clock stays readable over the Milky Way and over star names. */
+.panel.ov-time.aside { isolation: isolate; }
+.panel.ov-time.aside::before { content: ''; position: absolute; z-index: -1; inset: -56px -40px -60px; background: linear-gradient(to bottom, transparent, rgba(4, 6, 15, 0.5) 34%, rgba(4, 6, 15, 0.66)); pointer-events: none; }
 .ov-time.aside .ov-presets, .ov-time.aside .ov-pick, .ov-time.drag .ov-transport { max-height: 0; margin-top: -12px; opacity: 0; overflow: hidden; }
 .ov-time.drag .ov-close { opacity: 0; }
 .ov-time.run .ov-dial { opacity: 0.55; }

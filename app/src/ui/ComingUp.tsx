@@ -3,10 +3,10 @@ import { withFeature } from '../core/entitlements';
 import { useMemo } from 'react';
 import { upcomingEvents, type SkyEvent } from '../core/events';
 import { goSky, setRate, setSimTime, simNow, toast, useApp } from '../core/store';
-import { currentLang, useT } from '../core/i18n';
+import { currentLang, loc, useT } from '../core/i18n';
 import { Chevron, skyRef } from './common';
 
-const fmtDay = (d: Date, withYear: boolean) => new Intl.DateTimeFormat(currentLang() === 'he' ? 'he-IL' : currentLang(), { day: 'numeric', month: 'short', ...(withYear ? { year: 'numeric' } : {}) }).format(d);
+const fmtDay = (d: Date, withYear: boolean) => new Intl.DateTimeFormat(loc(), { day: 'numeric', month: 'short', ...(withYear ? { year: 'numeric' } : {}) }).format(d);
 
 export function ComingUp() {
   const tt = useT(), loc = useApp(s => s.location), lang = useApp(s => s.lang), day = Math.floor(simNow() / 86400e3);

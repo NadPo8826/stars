@@ -5,7 +5,7 @@ import { bodyStates } from '../core/astro';
 import type { CertData, ChartSpec } from '../core/certificate';
 import { certNumber } from '../core/naming';
 import { useApp } from '../core/store';
-import { currentLang, isRtl, t } from '../core/i18n';
+import { currentLang, isRtl, loc, t } from '../core/i18n';
 import type { StarGift } from '../core/types';
 import { fmtMag, type ObjInfo } from './common';
 
@@ -30,7 +30,7 @@ function formal(o: ObjInfo['obj']): string {
 }
 const hm = (deg: number) => { const h = deg / 15, H = Math.floor(h), M = Math.round((h - H) * 60); return `${M === 60 ? H + 1 : H}h ${String(M === 60 ? 0 : M).padStart(2, '0')}m`; };
 const dm = (deg: number) => { const a = Math.abs(deg), D = Math.floor(a), M = Math.round((a - D) * 60); return `⁦${deg < 0 ? '−' : '+'}${M === 60 ? D + 1 : D}° ${String(M === 60 ? 0 : M).padStart(2, '0')}′⁩`; };
-const fmtDay = (ms: number) => new Intl.DateTimeFormat(currentLang() === 'he' ? 'he-IL' : currentLang(), { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(ms));
+const fmtDay = (ms: number) => new Intl.DateTimeFormat(loc(), { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(ms));
 
 export function buildCertData(g: StarGift, info: ObjInfo, cat: Catalog): CertData {
   const o = info.obj, lang = currentLang(), kind = o.kind === 'constellation' ? 'con' : o.kind === 'planet' ? 'planet' : o.kind === 'moon' ? 'moon' : 'star', s = useApp.getState();
