@@ -166,7 +166,7 @@ export const en = {
   'shower.qua': 'Quadrantids', 'shower.lyr': 'Lyrids', 'shower.eta': 'Eta Aquariids', 'shower.sda': 'Delta Aquariids', 'shower.per': 'Perseids',
   'shower.ori': 'Orionids', 'shower.leo': 'Leonids', 'shower.gem': 'Geminids', 'shower.urs': 'Ursids',
   'buy.entry': 'Buy this star', 'buy.entryCon': 'Buy this constellation', 'buy.title': 'Buy a star',
-  'buy.disclaimer': 'Names live inside Starloom. They are not official astronomical names, and every person’s sky can carry a name of its own.',
+  'buy.disclaimer': 'Names live inside Starloom. They are not official astronomical names, and anyone can give the same star a name of their own.',
   'buy.name': 'Name for the star', 'buy.from': 'From (optional)', 'buy.message': 'Message (optional)', 'buy.photo': 'Add a photo (optional)',
   'buy.photoNote': 'The photo stays on this phone and on the certificate picture.',
   'buy.cta': 'Buy for {price}', 'buy.failed': 'The purchase did not go through.',

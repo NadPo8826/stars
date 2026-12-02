@@ -44,6 +44,12 @@ for (const v of Object.values(names)) if (v.n?.he) v.n.he = heMarks(v.n.he);
 for (const v of Object.values(names)) if (v.n?.en === 'Kochab') v.n.he = 'קוכב';   // the source has the ordinary word for "star"   // a stray "or" in the source list
 // Zeta Centauri: the source calls it Alnair, which is officially Alpha Gruis; its IAU name since 2024 is Leepwal
 if (names['68002']?.n) Object.assign(names['68002'].n, { en: 'Leepwal', he: 'ליפוואל' });
+// Names checked against the IAU's list of approved star names: see star-name-fixes.json
+const fix = JSON.parse(fs.readFileSync(path.join(here, 'star-name-fixes.json'), 'utf8'));
+for (const [hip, [en, he]] of Object.entries(fix.rename)) if (names[hip]) names[hip].n = he ? { en, he } : { en };
+for (const hip of fix.unname) if (names[hip]) delete names[hip].n;
+for (const [hip, he] of Object.entries(fix.he)) if (names[hip]?.n) names[hip].n.he = he;
+for (const [hip, b] of Object.entries(fix.bayer)) if (names[hip]) names[hip].b = b;
 fs.writeFileSync(path.join(OUT, 'starnames.json'), JSON.stringify(names));
 
 // ---- constellations: names, label position, stick figure, artwork anchors

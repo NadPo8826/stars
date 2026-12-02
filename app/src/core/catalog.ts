@@ -75,7 +75,7 @@ export function getObj(cat: Catalog, id: ObjId, bodies: BodyState[] = []): SkyOb
     const hip = +id.slice(5), i = cat.hipIndex.get(hip); if (i === undefined) return null;
     const sn = cat.starNames[hip], names: Record<string, string> = sn?.n ? { ...sn.n } : {};
     if (!names.en) names.en = sn?.b ? `${sn.b} ${sn.c}` : sn?.f ? `${sn.f} ${sn.c}` : `HIP ${hip}`;
-    return { id, kind: 'star', ra: cat.ra[i], dec: cat.dec[i], mag: cat.mag[i], bv: cat.bv[i], names: sn?.n ? withWikiNames(cat, id, names) : names, con: sn?.c, bayer: sn?.b, flam: sn?.f };
+    return { id, kind: 'star', ra: cat.ra[i], dec: cat.dec[i], mag: cat.mag[i], bv: cat.bv[i], names: withWikiNames(cat, id, names), con: sn?.c, bayer: sn?.b, flam: sn?.f };
   }
   if (id.startsWith('con:')) {
     const c = cat.conById.get(id.slice(4)); if (!c) return null;
