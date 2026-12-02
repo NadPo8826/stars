@@ -270,7 +270,9 @@
  {
   "id": "ophiuchus",
   "obj": "con:Oph",
-  "also": [],
+  "also": [
+   "con:Ser"
+  ],
   "title": "Ophiuchus, the healer",
   "origin": "Greek myth",
   "teaser": "A healer grew so skilled that he could raise the dead, and that worried the gods.",
@@ -314,5 +316,208 @@
   "origin": "Greek legend",
   "teaser": "Robbed at sea and forced overboard, a singer was saved by a music-loving dolphin.",
   "text": "Arion was a poet and musician from the island of Lesbos, the most famous lyre-player of his day. After a tour of Italy and Sicily, where his songs earned him a fortune, he took a ship home to Corinth. Out at sea the sailors decided to rob him and throw him overboard.\n\nArion asked for one favour: to sing a last song. He put on his finest robes, stood at the stern and sang, and then leapt into the waves. But a dolphin, drawn by the music, had been following the ship. It took him on its back and carried him safely to the coast of Greece. When the sailors reached Corinth and claimed that Arion had stayed in Italy, he stepped out to face them.\n\nThe dolphin was given a place among the stars. Delphinus is tiny but charming: a little diamond of stars with a tail, leaping through the summer sky not far from Altair."
+ },
+ {
+  "id": "auriga",
+  "obj": "con:Aur",
+  "also": [
+   "star:24608"
+  ],
+  "title": "The charioteer and the little goat",
+  "origin": "Greek myth",
+  "teaser": "An inventor who could not walk built the first four-horse chariot, and the goat that nursed a god rides on his shoulder.",
+  "text": "Erichthonius, an early king of Athens, was raised by the goddess Athena herself. In some tellings he was lame from birth, and Athena taught him another way to get about: how to tame horses and harness them. He became the first person to yoke four horses to a single chariot, in imitation of the chariot of the Sun. Zeus was so impressed by the invention that he placed the charioteer among the stars.\n\nThe brightest star of the constellation has a story of its own. Capella means \"little she-goat\" in Latin, and the ancients saw her carried on the charioteer's shoulder. She is Amalthea, the goat that fed the infant Zeus with her milk while he was hidden in a cave on Crete, out of his father's sight. A small triangle of fainter stars beside her is known as the Kids.\n\nCapella is the sixth brightest star in the night sky, a golden light that rides high overhead on winter evenings in the northern hemisphere."
+ },
+ {
+  "id": "canis-minor",
+  "obj": "con:CMi",
+  "also": [
+   "star:37279"
+  ],
+  "title": "Maera, the faithful dog",
+  "origin": "Greek myth",
+  "teaser": "A dog that would not leave her master, and a star whose name says it rises first.",
+  "text": "Icarius was a farmer near Athens who welcomed the god Dionysus into his home. In thanks, the god taught him a secret no mortal knew: how to make wine. Icarius loaded a cart with wineskins and set off to share the gift. Some shepherds drank deeply, grew dizzy and decided they had been poisoned. They killed Icarius and fled.\n\nHis dog Maera ran home, took hold of the dress of his daughter Erigone and led her to the place where he lay. Neither of them recovered from the grief. The gods, moved by such loyalty, lifted all three into the sky. In this telling Icarius became Boötes, Erigone became Virgo, and Maera became the Little Dog.\n\nIts bright star, Procyon, has a Greek name meaning \"before the dog\". Seen from northern latitudes it rises a little ahead of Sirius, the Dog Star, announcing that the greater dog is on its way."
+ },
+ {
+  "id": "eridanus",
+  "obj": "con:Eri",
+  "also": [
+   "sun",
+   "star:7588"
+  ],
+  "title": "Phaethon and the chariot of the Sun",
+  "origin": "Greek myth",
+  "teaser": "A boy begged to drive the Sun for one day, and the river that caught him still winds across the sky.",
+  "text": "Phaethon grew up being told that his father was Helios, the god who drove the Sun across the sky each day. When his friends laughed at the claim, he travelled to the palace of the Sun to ask for proof. Helios, delighted to see his son, swore to grant him any wish. Phaethon asked to drive the chariot of the Sun for a single day.\n\nHelios pleaded with him to choose something else, but an oath was an oath. At dawn the boy took the reins, and the four fiery horses felt at once that the hands holding them were too light. They bolted. The chariot climbed so high that the Earth froze, then plunged so low that forests burned and rivers boiled. To save the world, Zeus struck the chariot with a thunderbolt, and Phaethon fell, blazing like a shooting star, into the river Eridanus.\n\nThe river still winds through the sky. It begins beside Rigel, at Orion's foot, and flows far to the south, ending at the bright star Achernar, whose Arabic name means \"the river's end\"."
+ },
+ {
+  "id": "corvus",
+  "obj": "con:Crv",
+  "also": [
+   "con:Crt",
+   "con:Hya"
+  ],
+  "title": "The raven, the cup and the water snake",
+  "origin": "Greek myth",
+  "teaser": "A bird that stopped for figs, a poor excuse, and a full cup it will never reach.",
+  "text": "The raven was once the bird of Apollo, and in those days its feathers were as white as snow. One day the god handed it a cup and sent it to fetch fresh water from a spring. On the way the raven noticed a fig tree heavy with fruit that was not quite ripe. It could not resist. It settled on a branch, waited several days for the figs to sweeten, and ate until it was full.\n\nOnly then did it remember its errand. It needed an excuse, so it snatched a water snake from the spring and flew back, claiming that the snake had blocked the way. Apollo saw through the lie at once. He turned the raven's feathers black and flung bird, cup and snake into the sky.\n\nThere they remain, side by side. The Raven and the Cup both rest on the back of Hydra, the Water Snake, the largest of all the constellations. The cup is full, but the snake guards it, and the raven stays thirsty."
+ },
+ {
+  "id": "lepus",
+  "obj": "con:Lep",
+  "also": [],
+  "title": "The hare at the hunter's feet",
+  "origin": "Greek legend",
+  "teaser": "One hare came to an island that had none. A few years later the islanders were desperate to be rid of them.",
+  "text": "The people of the Greek island of Leros had never seen a hare. Then a traveller brought a single female, already expecting young, and the islanders were charmed. Soon everyone wanted hares of their own, and every household was raising them.\n\nHares do not stay few for long. Within a few years there were thousands, far more than anyone could feed. They spilled out into the fields and ate the wheat, the vines and the vegetables down to the ground. The islanders, facing famine, joined together and drove the hares off the island.\n\nThe Greek writers who told this story said the hare was placed in the sky as a reminder that you can have too much of a good thing. Others simply saw the swift animal that hunters love to chase. Either way it has chosen a risky spot. It crouches at the feet of Orion, the great hunter, with his Great Dog close behind. Look for a small group of stars right by Orion's feet."
+ },
+ {
+  "id": "libra",
+  "obj": "con:Lib",
+  "also": [
+   "star:72622",
+   "star:74785"
+  ],
+  "title": "The scales of justice",
+  "origin": "Babylonian, Greek and Roman tradition",
+  "teaser": "The only sign of the zodiac that is not alive was once a pair of scorpion's claws.",
+  "text": "Every other constellation of the zodiac is a person or an animal. Libra alone is an object, and for a long time it was not even that. The Greeks saw its stars as the outstretched claws of the neighbouring Scorpion. The two brightest still carry Arabic names that remember this: Zubenelgenubi, \"the southern claw\", and Zubeneschamali, \"the northern claw\".\n\nThe Babylonians had seen a pair of scales here long before, and the Romans brought the idea back. In their time the Sun passed through these stars at the September equinox, when day and night are equal in length, as if weighed against each other.\n\nThe scales soon found someone to hold them. Beside them stands Virgo, whom some identified with Astraea, the goddess of justice. In the Golden Age she lived among people, but as they grew greedy and violent the gods left the Earth one by one. Astraea was the last to go. She took her place in the sky, and her scales hang beside her to this day."
+ },
+ {
+  "id": "sagitta",
+  "obj": "con:Sge",
+  "also": [
+   "con:Aql"
+  ],
+  "title": "The arrow that freed Prometheus",
+  "origin": "Greek myth",
+  "teaser": "One of the smallest constellations remembers one of the greatest shots ever made.",
+  "text": "Prometheus was a Titan who took pity on humankind. People were shivering in the dark, so he stole fire from the gods, hid a glowing ember inside a hollow fennel stalk and carried it down to Earth. With fire came cooking, metalwork and every craft that followed.\n\nZeus was furious. He had Prometheus chained to a rock in the Caucasus mountains, and each day he sent an eagle to tear at the Titan's liver. Each night the liver grew back, and in the morning the eagle returned. This went on for generations.\n\nAt last the hero Heracles passed that way on one of his journeys. He saw the eagle coming, drew his bow and brought it down with a single arrow. Then he broke the chains and set Prometheus free.\n\nThe arrow is still in flight. Sagitta is the third smallest constellation in the sky, a short, straight line of faint stars in the Milky Way. It lies just north of Aquila, the Eagle, close to the bright star Altair."
+ },
+ {
+  "id": "crux",
+  "obj": "con:Cru",
+  "also": [
+   "star:60718",
+   "star:62434",
+   "star:61084"
+  ],
+  "title": "The Southern Cross: an anchor and an emu",
+  "origin": "Māori and Aboriginal Australian tradition",
+  "teaser": "The smallest constellation has guided sailors, anchored a canoe and marked the head of a giant bird.",
+  "text": "The Southern Cross is the smallest of the 88 constellations and one of the easiest to recognise: four bright stars in the shape of a kite. European sailors who crossed the equator in the 1500s learned to use it as a compass. Follow the long arm of the cross about four and a half times its own length and you arrive close to the south pole of the sky.\n\nPeople of the south had their own stories long before. For Māori it is Te Punga, the anchor of a great canoe that sails along the Milky Way, and the two bright Pointer stars nearby are its rope.\n\nMany Aboriginal peoples of Australia look not at the stars but at the darkness beside them. Next to the Cross is a black patch called the Coalsack, a cloud of dust that hides the Milky Way behind it. It is the head of the Emu in the Sky, whose long neck and body stretch away along the dark lanes of the Milky Way. When the emu stands out clearly in the evening sky, it is the season to collect emu eggs."
+ },
+ {
+  "id": "piscis-austrinus",
+  "obj": "con:PsA",
+  "also": [
+   "star:113368"
+  ],
+  "title": "The fish that saved a goddess",
+  "origin": "Syrian and Greek myth",
+  "teaser": "A lonely bright star marks the mouth of a fish that drinks a river of stars.",
+  "text": "On a dark night you can trace a faint stream of stars pouring from the jar of Aquarius, the Water Carrier. Follow it to its end and you reach a single bright star in an otherwise empty part of the sky. This is Fomalhaut, and its Arabic name means \"the mouth of the fish\". The Southern Fish lies on its back and drinks the falling water.\n\nThe Greeks said its story came from Syria. The goddess Derceto once fell into a deep lake near the river Euphrates and would have drowned, but a great fish swam beneath her and carried her to the shore. In gratitude the fish was placed among the stars, and people who honoured the goddess would not eat fish.\n\nThe same writers added a family tie. This, they said, is the parent of the two smaller fish of Pisces, which swim a little further north.\n\nBecause so few bright stars lie near it, Fomalhaut is sometimes called the Lonely One."
+ },
+ {
+  "id": "canes-venatici",
+  "obj": "con:CVn",
+  "also": [
+   "star:63125"
+  ],
+  "title": "The hunting dogs and the heart of a king",
+  "origin": "History and legend",
+  "teaser": "Two dogs added to the sky in 1687, and a star named for a king who lost his head.",
+  "text": "Not every constellation is ancient. In 1687 the Polish astronomer Johannes Hevelius looked at the dim stars near the handle of the Big Dipper, which belonged to no figure, and drew two hunting dogs there. He put their leashes in the hand of Boötes, the Herdsman, so that the dogs strain forward for ever at the heels of the Great Bear. He even named them: Asterion and Chara.\n\nThe brightest star here has an older and stranger story. It is called Cor Caroli, Latin for \"the heart of Charles\". The name honours Charles I of England, who was executed in 1649 after losing a civil war. Eleven years later his son returned from exile to take the throne as Charles II, and a court physician claimed that on the night the new king rode into London, this star shone with unusual brilliance.\n\nAstronomers do not believe that it did. But the name stayed on the charts, and a small telescope shows a pretty surprise: the heart of Charles is a double star."
+ },
+ {
+  "id": "mercury",
+  "obj": "planet:mercury",
+  "also": [],
+  "title": "Mercury, the swift messenger",
+  "origin": "Greek and Roman myth",
+  "teaser": "The fastest planet is named after a god who stole a herd of cattle on the day he was born.",
+  "text": "Hermes was born at dawn in a mountain cave, and by midday he was bored. He slipped out of his cradle, found the cattle of his half-brother Apollo and stole fifty of them. To hide the theft he drove them backwards, so that their tracks pointed the wrong way. On the way home he picked up a tortoise shell, stretched strings across it and invented the lyre.\n\nApollo tracked him down in a rage, and the infant began to play. Apollo was enchanted. He let Hermes keep the cattle in exchange for the instrument, and the two became friends. Zeus, amused, made the quick-witted child the messenger of the gods and gave him winged sandals.\n\nThe Romans called him Mercury, god of travellers and traders, and gave his name to the planet that behaves just like him. It races around the Sun in only 88 days, faster than any other planet. It never strays far from the Sun, and darts between the evening and the morning sky before most people notice it."
+ },
+ {
+  "id": "venus",
+  "obj": "planet:venus",
+  "also": [],
+  "title": "Venus: one star with two names",
+  "origin": "Mesopotamian, Greek and Roman tradition",
+  "teaser": "The brightest planet vanishes and returns, and the oldest story about it explains why.",
+  "text": "Venus is the brightest light in the sky after the Sun and the Moon, but it is never there all night. For months it blazes in the west after sunset. Then it disappears, and some time later it returns in the east before dawn. The early Greeks took it for two different stars and gave them two names: Hesperus, the evening star, and Phosphorus, the bringer of light.\n\nThe peoples of Mesopotamia had already understood that it was one. To the Sumerians it was Inanna, queen of heaven, and they told how she went down into the underworld. At each of its seven gates she had to give up a jewel or a garment, until she arrived with nothing and was held among the dead. The gods sent help, and she rose again to the sky. So the star that sinks out of sight always comes back.\n\nThe Babylonians called her Ishtar. The Greeks gave the planet to Aphrodite, goddess of love and beauty, and the Romans to their own goddess of love, Venus."
+ },
+ {
+  "id": "mars",
+  "obj": "planet:mars",
+  "also": [],
+  "title": "Mars, the red god of war",
+  "origin": "Babylonian, Greek and Roman myth",
+  "teaser": "A planet the colour of blood was always going to belong to a god of battle.",
+  "text": "Mars is the only planet that looks plainly red to the naked eye, and red made ancient skywatchers think of fire and blood. The Babylonians named it after Nergal, their god of war and plague. The Greeks gave it to Ares, a god of battle whom even the other gods disliked for his love of fighting.\n\nThe Romans thought better of him. Their Mars was a protector of the city and the father of Romulus and Remus, the twins who founded Rome. Roman armies set out on campaign in the month that still bears his name: March.\n\nAres never rode to war alone. His sons Phobos and Deimos, whose names mean Fear and Dread, drove his chariot. In 1877 the astronomer Asaph Hall discovered two tiny moons circling Mars and named them after the pair.\n\nThe real cause of the colour is calmer than the myths. The surface of Mars is covered with dust rich in iron oxide. The planet of war is, quite literally, rusty."
+ },
+ {
+  "id": "jupiter",
+  "obj": "planet:jupiter",
+  "also": [],
+  "title": "Jupiter, king of the gods",
+  "origin": "Greek and Roman myth",
+  "teaser": "The largest planet carries the name of the god who won the sky, and its moons keep him company.",
+  "text": "When Zeus came of age he went to war against his father Cronus and the Titans who ruled the world. The fight lasted ten years. Zeus freed the one-eyed Cyclopes from their prison, and in thanks they forged him the thunderbolt. With it he won.\n\nThe three victorious brothers then drew lots for the world. Poseidon received the sea, Hades the underworld, and Zeus the sky, which made him king of gods and men. The Romans knew him as Jupiter.\n\nThe ancients could not know that the planet they gave him is the largest of all, big enough to hold every other planet inside it. They saw only a bright, steady light that moves through the zodiac at a stately pace, taking twelve years to go around.\n\nHis name still shapes what we find there. Jupiter's four great moons, Io, Europa, Ganymede and Callisto, are named after figures whom Zeus loved. And the spacecraft that arrived in 2016 to peer beneath the clouds is called Juno, after his wife, who always knew what he was hiding."
+ },
+ {
+  "id": "saturn",
+  "obj": "planet:saturn",
+  "also": [],
+  "title": "Saturn, the father who feared his children",
+  "origin": "Greek and Roman myth",
+  "teaser": "The slowest of the bright planets is named after an old king who tried to cheat fate.",
+  "text": "Cronus, youngest of the Titans, ruled the world in what the Greeks remembered as the Golden Age, when no one had to work or grow old. But he had taken the throne from his own father, and a prophecy warned that one of his children would do the same to him. So each time his wife Rhea gave birth, Cronus swallowed the baby whole.\n\nFive children vanished this way. When the sixth was born, Rhea hid him in a cave on Crete and handed her husband a stone wrapped in a blanket. He swallowed it without a glance. The hidden child was Zeus, and when he grew up he forced Cronus to bring up his brothers and sisters, alive and well.\n\nThe Romans identified Cronus with Saturn, their god of sowing and harvest, and honoured him each December with the feast of Saturnalia. They gave his name to the slowest planet they knew, which takes almost thirty years to circle the sky, like an old man in no hurry. Saturday is his day."
+ },
+ {
+  "id": "uranus",
+  "obj": "planet:uranus",
+  "also": [],
+  "title": "Uranus, the sky himself",
+  "origin": "Greek myth and the story of a name",
+  "teaser": "The first planet found with a telescope was nearly called George.",
+  "text": "For thousands of years the list of planets ended with Saturn. Then, in 1781, the musician and amateur astronomer William Herschel noticed a small pale disc moving slowly among the stars. It was a new planet, the first ever discovered with a telescope.\n\nHerschel wanted to name it the Georgian Star, after King George III of Britain. Astronomers elsewhere were not keen, and some simply called it Herschel. The German astronomer Johann Bode proposed a better fit. In the old myths Saturn was the father of Jupiter, so the planet beyond Saturn should be named after Saturn's father.\n\nThat father was Ouranos, the Sky. In the Greek story of creation he was the first ruler of the universe, husband of Gaia, the Earth, and father of the Titans, until his son Cronus overthrew him.\n\nThe name took decades to win everywhere, but it left its mark quickly. A metal discovered in 1789 was named uranium in honour of the new planet. Its moons broke with tradition too. They are named after characters from Shakespeare and Pope, such as Titania, Oberon and Ariel."
+ },
+ {
+  "id": "neptune",
+  "obj": "planet:neptune",
+  "also": [],
+  "title": "Neptune, lord of the sea",
+  "origin": "Greek and Roman myth",
+  "teaser": "A planet found with pen and paper turned out to be as blue as the god's own kingdom.",
+  "text": "When the three sons of Cronus divided the world, Poseidon drew the sea. He ruled it from a palace beneath the waves, carried a three-pronged spear called the trident, and was quick to anger. Sailors prayed to him for calm water. When he struck the ground with his trident the earth shook, so the Greeks also called him the Earth-Shaker.\n\nHe once competed with the goddess Athena for a new city. Poseidon struck the rock of its hill and a spring burst out, but the water was salty. Athena planted the first olive tree. The people chose her gift, and the city has been called Athens ever since. The Romans knew the sea god as Neptune.\n\nThe planet was found by calculation. Uranus was drifting off its predicted path, and the mathematician Urbain Le Verrier worked out where an unseen planet must be pulling on it. In 1846 astronomers in Berlin pointed a telescope at the spot and found it that same night. Nobody yet knew how well the name would fit: Neptune is a deep ocean blue."
+ },
+ {
+  "id": "pluto",
+  "obj": "planet:pluto",
+  "also": [],
+  "title": "Pluto, the hidden king",
+  "origin": "Greek myth and a breakfast in Oxford",
+  "teaser": "A god with a cap of invisibility, and an eleven-year-old who knew her myths.",
+  "text": "Hades received the gloomiest share when the world was divided: the underworld, the kingdom of the dead. He rarely left it. He owned a cap that made its wearer invisible, and the Greeks avoided saying his name aloud. They preferred to call him Pluto, \"the wealthy one\", because gold, silver and the seeds of every harvest lie underground.\n\nIn 1930 a young American, Clyde Tombaugh, found a faint new world far beyond Neptune. The news reached Oxford, where a retired librarian read it out at breakfast. His granddaughter Venetia Burney, aged eleven, loved the old myths. A cold, dark place that had stayed hidden for so long, she said, should be called Pluto. Her grandfather passed the idea on, and the astronomers agreed.\n\nThe underworld has kept filling up since. Pluto's large moon is Charon, the ferryman who rowed the dead across the river. The smaller ones are Styx, the river itself, Nix, the night, Kerberos, the three-headed guard dog, and Hydra. Since 2006 Pluto has been classed as a dwarf planet."
+ },
+ {
+  "id": "sun",
+  "obj": "sun",
+  "also": [],
+  "title": "The Sun who hid in a cave",
+  "origin": "Japanese myth",
+  "teaser": "When the sun goddess shut herself away, it took a mirror and a dance to bring the light back.",
+  "text": "Amaterasu, the goddess of the Sun, ruled the heavens and lit the world. Her brother Susanoo, god of storms, was wild and jealous. One day he rampaged through her realm, ruined her rice fields and wrecked her weaving hall. Hurt and frightened, Amaterasu shut herself in a cave and rolled a boulder across the entrance.\n\nThe world went dark. Crops failed and evil spirits roamed freely. All the gods gathered outside the cave to work out a plan. They hung a bronze mirror and strings of jewels on a tree, and the goddess Ame-no-Uzume climbed on an upturned tub and began a dance so funny that the gods roared with laughter.\n\nAmaterasu could not understand what there was to celebrate. She opened the cave a crack and saw a brilliant face looking back at her from the mirror. As she leaned out to look, a strong god pulled her free, and another stretched a rope across the entrance behind her. Light returned to the world. On the flag of Japan she is still rising."
+ },
+ {
+  "id": "moon",
+  "obj": "moon",
+  "also": [],
+  "title": "Chang'e and the Jade Rabbit",
+  "origin": "Chinese legend",
+  "teaser": "A woman who drank the elixir of immortality lives on the Moon, and her rabbit has since ridden a real spacecraft there.",
+  "text": "Long ago, the legend says, ten suns rose together and scorched the Earth. The great archer Hou Yi shot nine of them out of the sky and saved the world. As a reward he was given a single dose of the elixir of immortality. He did not want to live for ever without his wife, Chang'e, so he asked her to keep it safe.\n\nOne day, while Hou Yi was out hunting, a greedy pupil of his broke into the house and demanded the elixir. Chang'e could not fight him off, so she drank it herself. At once she grew light and floated out through the window, higher and higher, until she came to rest on the Moon, the nearest place to her husband.\n\nShe lives there still, with a rabbit that pounds herbs in a mortar. Look at the dark patches on the full Moon and you may see it. Each year, at the Mid-Autumn Festival, families share round mooncakes in her memory. And China's Moon probes are all called Chang'e, while the rovers they carry are named Yutu: the Jade Rabbit."
  }
 ]
