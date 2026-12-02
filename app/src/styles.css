@@ -241,6 +241,15 @@ ol.steps { margin-block: 0; padding: 0; list-style: none; }
 .ov-pick { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 10px; font-size: 13px; color: var(--muted); }
 .panel .ov-pick input { flex: 0 1 auto; min-width: 0; font-size: 16px; color: var(--text); }
 @media (max-height: 700px) { .ov-stack > .panel { gap: 8px; padding-block: 12px; } .ov-stack .bigtime { font-size: 34px; } }
+/* The time panel steps aside while the dial is dragged or time is running: it turns see-through, keeps only what is in use,
+   and lets touches through to the sky. Nothing changes place, so a finger on the dial or on Pause stays where it was. */
+.panel.ov-time { transition: background-color 0.25s, border-color 0.25s, box-shadow 0.25s; }
+.ov-time > *, .ov-time .ov-close { transition: opacity 0.25s; }
+.panel.ov-time.aside { background: transparent; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; pointer-events: none; text-shadow: 0 1px 8px rgba(4, 6, 15, 0.95), 0 0 3px rgba(4, 6, 15, 0.9); }
+.ov-time.aside .ov-dial svg { filter: drop-shadow(0 1px 3px rgba(4, 6, 15, 0.95)); }
+.ov-time.aside .ov-presets, .ov-time.aside .ov-pick, .ov-time.drag .ov-transport, .ov-time.drag .ov-close { opacity: 0; }
+.ov-time.run .ov-dial { opacity: 0.55; }
+.ov-time.run .ov-transport button, .ov-time.run .ov-close, .ov-time.aside .ov-scrub { pointer-events: auto; }
 /* Guide */
 .arrow.ov-arrow { transition: transform 0.12s linear; }
 .panel.ov-guide { max-width: 520px; margin-inline: auto; }

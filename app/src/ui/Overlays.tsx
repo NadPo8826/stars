@@ -69,17 +69,28 @@ function TimeControls() {
   const act = (f: () => void) => () => { setDraft(null); f(); };
   const preset = (k: Preset) => act(() => { const ms = tonight(simNow(), loc.lat, loc.lon)[k] ?? night[k]; if (ms !== null) jumpTo(ms); });
   const onPick = (v: string) => { setDraft(v); const ms = v ? new Date(v).getTime() : NaN; if (Number.isFinite(ms)) jumpTo(ms); };
+  // The panel steps aside so the sky can be watched: while the dial is dragged only the clock and the dial stay,
+  // and while time runs only the clock and the player buttons. Nothing moves, the rest just fades and lets touches through.
+  const [dragging, setDragging] = useState(false), held = useRef(false), calm = useRef(0);
+  const settle = (ms: number) => { held.current = false; window.clearTimeout(calm.current); calm.current = window.setTimeout(() => setDragging(false), ms); };
+  const grab = () => {
+    held.current = true; window.clearTimeout(calm.current); setDragging(true);
+    const up = () => { for (const ev of ['pointerup', 'pointercancel', 'touchend'] as const) window.removeEventListener(ev, up, true); settle(700); };
+    for (const ev of ['pointerup', 'pointercancel', 'touchend'] as const) window.addEventListener(ev, up, true);
+  };
+  useEffect(() => () => window.clearTimeout(calm.current), []);
+  const aside = dragging ? ' aside drag' : lapse ? ' aside run' : '';
 
   return (
     <div className="ov-stack">
       {!live && <button className="primary ov-now" onClick={act(resetTime)}><Icon name="reset" size={16} />{tt('time.backToNow')}</button>}
-      <section className="panel glass" aria-label={tt('time.title')}>
+      <section className={'panel glass ov-time' + aside} aria-label={tt('time.title')}>
         <div className="ov-head">
           <div>
             <div className="eyebrow num">{offset}</div>
             <div className="ov-clock"><span className="bigtime num">{fmtTime(date)}</span><span className="muted num">{fmtDateShort(date)}</span></div>
           </div>
-          <button className="round ov-soft" aria-label={tt('common.close')} onClick={() => useApp.setState({ timePanel: false })}><Icon name="close" size={16} /></button>
+          <button className="round ov-soft ov-close" aria-label={tt('common.close')} onClick={() => useApp.setState({ timePanel: false })}><Icon name="close" size={16} /></button>
         </div>
 
         {/* Like the transport buttons of any player, the time axis runs left to right in every language. */}
@@ -87,7 +98,8 @@ function TimeControls() {
           <label className="ov-hidden" htmlFor={uid + 'dial'}>{tt('time.title')}</label>
           <svg aria-hidden="true" viewBox="0 0 24 10" preserveAspectRatio="none"><path d={TICKS} vectorEffect="non-scaling-stroke" /></svg>
           <input id={uid + 'dial'} className="ov-scrub" type="range" min={-SPAN} max={SPAN} step={STEP} value={thumb} aria-valuetext={`${fmtTime(date)} · ${offset}`}
-            onChange={e => { setDraft(null); jumpTo(Date.now() + Number(e.target.value) * 60000); }} />
+            onPointerDown={grab} onTouchStart={grab}
+            onChange={e => { setDraft(null); jumpTo(Date.now() + Number(e.target.value) * 60000); if (!held.current) { setDragging(true); settle(1200); } }} />
           <div className="ov-ends num" aria-hidden="true">
             <span dir={dir}>{tt('time.behind', { d: fmtDuration(SPAN * 60000) })}</span>
             <span dir={dir}>{tt('common.now')}</span>
@@ -108,7 +120,7 @@ function TimeControls() {
           </div>
         </div>
 
-        <div className="chips">
+        <div className="chips ov-presets">
           {PRESETS.filter(k => night[k] !== null).map(k => <button key={k} className="chip plain" onClick={preset(k)}>{tt(`time.${k}`)}</button>)}
         </div>
 
