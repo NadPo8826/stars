@@ -5,7 +5,7 @@ import type { SkyRenderer, Hud } from '../sky/SkyRenderer';
 import { assetUrl, designationOf, getObj, nameOf } from '../core/catalog';
 import { altAzOf, bvToClass, bvToRgb, riseTransitSet, type RiseSet, type Vec3 } from '../core/astro';
 import { celebrateArrival, goSky, select, simNow, startGuide, toast, useApp } from '../core/store';
-import { compassName, compassShort, fmtNum, fmtTime, isRtl, t } from '../core/i18n';
+import { compassName, compassShort, fmtNum, fmtTime, isRtl, t, useT } from '../core/i18n';
 import type { StringKey } from '../core/i18n/en';
 import type { ObjId, SkyObj } from '../core/types';
 import { nextVisiblePass, satInfo, satName, ISS_ID } from '../core/satellites';
@@ -106,6 +106,13 @@ export function hiddenHint(info: ObjInfo, rs?: RiseSet | null): string | null {
 
 /** Address of the terms or privacy page (plain pages shipped with the app), in the app's language. */
 export const legalUrl = (page: 'terms' | 'privacy', part?: string) => `${assetUrl(page + '.html')}?lang=${useApp.getState().lang === 'he' ? 'he' : 'en'}${part ? '#' + part : ''}`;
+/** The line shown beside a buy button: buying means accepting the terms and the privacy policy, each a link to its page.
+ *  `part` opens the terms at one section (the naming screen points at the naming terms). */
+export function LegalAgree({ part }: { part?: string }) {
+  const tt = useT();
+  return <>{tt('legal.agree').split(/(\{terms\}|\{privacy\})/).map((w, i) => w === '{terms}' ? <a key={i} href={legalUrl('terms', part)} target="_blank" rel="noopener">{tt('legal.agreeTerms')}</a>
+    : w === '{privacy}' ? <a key={i} href={legalUrl('privacy')} target="_blank" rel="noopener">{tt('legal.agreePrivacy')}</a> : w)}</>;
+}
 
 export function showInSky(id: ObjId) {
   const s = useApp.getState();

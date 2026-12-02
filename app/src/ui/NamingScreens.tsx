@@ -8,7 +8,7 @@ import { addGift, pop, removeGift, replaceTop, toast, updateGift, useApp } from 
 import { isRtl, t, useT } from '../core/i18n';
 import type { StringKey } from '../core/i18n/en';
 import type { ObjId, StarGift } from '../core/types';
-import { BackButton, legalUrl, objInfo, orbStyle, showInSky, type ObjInfo } from './common';
+import { BackButton, LegalAgree, objInfo, orbStyle, showInSky, type ObjInfo } from './common';
 import { Icon } from './icons';
 import { Logo } from './Splash';
 
@@ -75,7 +75,7 @@ export function BuyStarScreen({ id }: { id: ObjId }) {
         <div className="promise">
           <b><Icon name="sky" size={18} />{tt('buy.promise')}</b>
           <ul>{(['buy.get1', 'buy.get2', 'buy.get3'] as StringKey[]).map(k => <li key={k}><Icon name="check" size={15} />{tt(k)}</li>)}</ul>
-          <small>{tt('buy.disclaimer')} <a href={legalUrl('terms', 'naming')} target="_blank" rel="noopener">{tt('legal.namingTerms')}</a></small>
+          <small>{tt('buy.disclaimer')} <LegalAgree part="naming" /></small>
         </div>
         <TextField label={tt(info.obj.kind === 'moon' ? 'buy.nameMoon' : 'buy.name')} max={LIMITS.name} value={name} onChange={setName} />
         <TextField label={tt('buy.from')} max={LIMITS.from} value={from} onChange={setFrom} />

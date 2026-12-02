@@ -8,7 +8,7 @@ import { vibrate } from '../core/sensors';
 import { fmtDateShort, fmtDuration, fmtNum, fmtTime, isRtl, t, useT } from '../core/i18n';
 import type { ObjId } from '../core/types';
 import type { Hud } from '../sky/SkyRenderer';
-import { legalUrl, useHud, useObjInfo, useTick } from './common';
+import { LegalAgree, useHud, useObjInfo, useTick } from './common';
 import { Icon } from './icons';
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -313,7 +313,7 @@ function PaywallCard({ feature }: { feature: PaywallReason }) {
           <button className="secondary" onClick={closePaywall}>{tt('pay.notNow')}</button>
         </div>
         <p className="ov-note muted" role="status">{note}</p>
-        <p className="credit pay-legal">{products.some(p => p.period !== 'once') && <>{tt('pay.renew')}<br /></>}<a href={legalUrl('terms')} target="_blank" rel="noopener">{tt('legal.terms')}</a> · <a href={legalUrl('privacy')} target="_blank" rel="noopener">{tt('legal.privacy')}</a></p>
+        <p className="credit pay-legal">{products.some(p => p.period !== 'once') && <>{tt('pay.renew')}<br /></>}<LegalAgree /></p>
       </div>
     </div>
   );

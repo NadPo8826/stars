@@ -174,7 +174,7 @@ export const he: Strings = {
   'learn.locked': 'השיעור הזה כלול ב־Plus', 'learn.lockedSub': '{n} השיעורים הראשונים חינמיים. Plus פותח את כולם.',
   'art.more': 'לקריאת הערך המלא', 'sat.plus': 'זמני המעבר כלולים ב־Plus', 'tonight.passLocked': 'תחנת החלל עוברת הלילה בשמיים',
   'feature.unlimitedSearch': 'חיפוש בלי הגבלה', 'feature.unlimitedGuide': 'הכוונה בלי הגבלה',
-  'legal.title': 'תנאים ופרטיות', 'legal.terms': 'תנאי שימוש', 'legal.privacy': 'מדיניות פרטיות', 'legal.namingTerms': 'התנאים המלאים',
+  'legal.title': 'תנאים ופרטיות', 'legal.terms': 'תנאי שימוש', 'legal.privacy': 'מדיניות פרטיות', 'legal.agree': 'בקנייה אתם מאשרים את {terms} ואת {privacy}.', 'legal.agreeTerms': 'תנאי השימוש', 'legal.agreePrivacy': 'מדיניות הפרטיות',
   'pay.renew': 'מינוי חודשי ומינוי שנתי מתחדשים אוטומטית עד שמבטלים אותם. אפשר לבטל בכל רגע בהגדרות החשבון בחנות.',
   'pay.restore': 'שחזור רכישה', 'pay.notNow': 'לא עכשיו', 'pay.once': 'רכישה חד־פעמית', 'pay.year': 'לשנה', 'pay.month': 'לחודש',
   'feature.ar': 'תצוגת המצלמה', 'feature.timeTravel': 'המסע בזמן', 'feature.guide': 'ההכוונה אל עצמים', 'feature.fullArticles': 'הערכים המלאים',

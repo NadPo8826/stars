@@ -173,7 +173,7 @@ export const en = {
   'learn.locked': 'This lesson is part of Plus', 'learn.lockedSub': 'The first {n} lessons are free. Plus opens all of them.',
   'art.more': 'Read the full article', 'sat.plus': 'Pass times are part of Plus', 'tonight.passLocked': 'The Space Station passes over tonight',
   'feature.unlimitedSearch': 'unlimited search', 'feature.unlimitedGuide': 'unlimited guided finding',
-  'legal.title': 'Terms and privacy', 'legal.terms': 'Terms of use', 'legal.privacy': 'Privacy policy', 'legal.namingTerms': 'Full terms',
+  'legal.title': 'Terms and privacy', 'legal.terms': 'Terms of use', 'legal.privacy': 'Privacy policy', 'legal.agree': 'By purchasing you agree to the {terms} and the {privacy}.', 'legal.agreeTerms': 'terms of use', 'legal.agreePrivacy': 'privacy policy',
   'pay.renew': 'Monthly and yearly plans renew automatically until cancelled. You can cancel at any time in your store account settings.',
   'pay.restore': 'Restore purchase', 'pay.notNow': 'Not now', 'pay.once': 'One-time purchase', 'pay.year': 'Per year', 'pay.month': 'Per month',
   'feature.ar': 'the camera view', 'feature.timeTravel': 'time travel', 'feature.guide': 'guided finding', 'feature.fullArticles': 'full articles',

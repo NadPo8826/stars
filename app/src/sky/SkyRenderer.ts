@@ -660,10 +660,12 @@ export class SkyRenderer {
       for (const future of [false, true]) { g.strokeStyle = future ? 'rgba(226,234,255,0.8)' : 'rgba(226,234,255,0.38)'; g.beginPath(); let open = false;
         for (const pt of pts) { if (future ? pt.t < now - 3 * 86400e3 : pt.t > now + 3 * 86400e3) { open = false; continue; } if (!on(pt.v)) { open = false; continue; } if (open) g.lineTo(q.x, q.y); else g.moveTo(q.x, q.y); open = true; }
         g.stroke(); }
-      g.restore(); let lx = -1e9, ly = -1e9; const self = this.selected ? this.dirOf(this.selected) : null, sp = { x: -1e9, y: -1e9, front: true }; if (self) this.toScreen(self, sp);
-      for (const pt of pts) { if (!pt.month || !on(pt.v) || Math.hypot(q.x - lx, q.y - ly) < 46 || Math.hypot(q.x - sp.x, q.y - sp.y) < 40) continue; const col = pt.t > now ? 'rgba(226,234,255,0.9)' : 'rgba(226,234,255,0.5)';
+      g.restore(); const marks: [number, number][] = []; const self = this.selected ? this.dirOf(this.selected) : null, sp = { x: -1e9, y: -1e9, front: true }; if (self) this.toScreen(self, sp);
+      // A month mark is left out when it would crowd the planet itself or a mark already drawn. The path can double
+      // back on itself (a planet's retrograde loop), so marks far apart in time can land side by side.
+      for (const pt of pts) { if (!pt.month || !on(pt.v) || Math.hypot(q.x - sp.x, q.y - sp.y) < 64 || marks.some(m => Math.hypot(q.x - m[0], q.y - m[1]) < 46)) continue; const col = pt.t > now ? 'rgba(226,234,255,0.9)' : 'rgba(226,234,255,0.5)';
         g.font = `500 10px ${this.fontBody}`; const tw = g.measureText(pt.month).width; if (!free(q.x - tw / 2 - 3, q.y + 7, tw + 6, 13)) continue;
-        g.strokeStyle = col; g.lineWidth = 1.2; g.beginPath(); g.arc(q.x, q.y, 2.6, 0, 7); g.stroke(); text(pt.month, q.x, q.y + 14, `500 10px ${this.fontBody}`, col, 'center'); lx = q.x; ly = q.y; }
+        g.strokeStyle = col; g.lineWidth = 1.2; g.beginPath(); g.arc(q.x, q.y, 2.6, 0, 7); g.stroke(); text(pt.month, q.x, q.y + 14, `500 10px ${this.fontBody}`, col, 'center'); marks.push([q.x, q.y]); }
     }
     // Track of the selected object: a dashed line, dim where it has been and gold where it is going, with times along it.
     if (this.layers.paths && this.track && this.track.pts.length > 1) {
