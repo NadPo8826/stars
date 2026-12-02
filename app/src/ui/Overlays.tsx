@@ -93,20 +93,18 @@ function TimeControls() {
           <button className="round ov-soft ov-close" aria-label={tt('common.close')} onClick={() => useApp.setState({ timePanel: false })}><Icon name="close" size={16} /></button>
         </div>
 
-        {/* Like the transport buttons of any player, the time axis runs left to right in every language. */}
-        <div className="ov-dial" dir="ltr">
-          <label className="ov-hidden" htmlFor={uid + 'dial'}>{tt('time.title')}</label>
-          <svg aria-hidden="true" viewBox="0 0 24 10" preserveAspectRatio="none"><path d={TICKS} vectorEffect="non-scaling-stroke" /></svg>
-          <input id={uid + 'dial'} className="ov-scrub" type="range" min={-SPAN} max={SPAN} step={STEP} value={thumb} aria-valuetext={`${fmtTime(date)} · ${offset}`}
-            onPointerDown={grab} onTouchStart={grab}
-            onChange={e => { setDraft(null); jumpTo(Date.now() + Number(e.target.value) * 60000); if (!held.current) { setDragging(true); settle(1200); } }} />
-          <div className="ov-ends num" aria-hidden="true">
-            <span dir={dir}>{tt('time.behind', { d: fmtDuration(SPAN * 60000) })}</span>
-            <span dir={dir}>{tt('common.now')}</span>
-            <span dir={dir}>{tt('time.ahead', { d: fmtDuration(SPAN * 60000) })}</span>
-          </div>
+        <div className="chips ov-presets">
+          {PRESETS.filter(k => night[k] !== null).map(k => <button key={k} className="chip plain" onClick={preset(k)}>{tt(`time.${k}`)}</button>)}
         </div>
 
+        <label className="ov-pick" htmlFor={uid + 'pick'}>
+          <span>{tt('time.pick')}</span>
+          <input id={uid + 'pick'} ref={pick} className="num" type="datetime-local" min="0001-01-01T00:00" max="9999-12-31T23:59"
+            value={editing ? draft : toLocalInput(now)} onFocus={() => setDraft(toLocalInput(simNow()))} onBlur={() => setDraft(null)} onChange={e => onPick(e.target.value)} />
+        </label>
+
+        {/* The dial comes last and the player buttons just above it, so that when the panel steps aside everything not in use
+            folds away above them and whatever the finger is on stays exactly where it was, at the bottom of the screen. */}
         <div className="transport ov-transport" dir="ltr">
           <button className="ov-skip ov-soft" aria-label={tt('time.rewind')} onClick={act(rewind)}><Icon name="rw" size={20} /></button>
           <button className="play" aria-label={tt(lapse ? 'time.pause' : 'time.play')} onClick={act(playPause)}><Icon name={lapse ? 'pause' : 'play'} size={24} /></button>
@@ -120,15 +118,19 @@ function TimeControls() {
           </div>
         </div>
 
-        <div className="chips ov-presets">
-          {PRESETS.filter(k => night[k] !== null).map(k => <button key={k} className="chip plain" onClick={preset(k)}>{tt(`time.${k}`)}</button>)}
+        {/* Like the transport buttons of any player, the time axis runs left to right in every language. */}
+        <div className="ov-dial" dir="ltr">
+          <label className="ov-hidden" htmlFor={uid + 'dial'}>{tt('time.title')}</label>
+          <svg aria-hidden="true" viewBox="0 0 24 10" preserveAspectRatio="none"><path d={TICKS} vectorEffect="non-scaling-stroke" /></svg>
+          <input id={uid + 'dial'} className="ov-scrub" type="range" min={-SPAN} max={SPAN} step={STEP} value={thumb} aria-valuetext={`${fmtTime(date)} · ${offset}`}
+            onPointerDown={grab} onTouchStart={grab}
+            onChange={e => { setDraft(null); jumpTo(Date.now() + Number(e.target.value) * 60000); if (!held.current) { setDragging(true); settle(1200); } }} />
+          <div className="ov-ends num" aria-hidden="true">
+            <span dir={dir}>{tt('time.behind', { d: fmtDuration(SPAN * 60000) })}</span>
+            <span dir={dir}>{tt('common.now')}</span>
+            <span dir={dir}>{tt('time.ahead', { d: fmtDuration(SPAN * 60000) })}</span>
+          </div>
         </div>
-
-        <label className="ov-pick" htmlFor={uid + 'pick'}>
-          <span>{tt('time.pick')}</span>
-          <input id={uid + 'pick'} ref={pick} className="num" type="datetime-local" min="0001-01-01T00:00" max="9999-12-31T23:59"
-            value={editing ? draft : toLocalInput(now)} onFocus={() => setDraft(toLocalInput(simNow()))} onBlur={() => setDraft(null)} onChange={e => onPick(e.target.value)} />
-        </label>
       </section>
     </div>
   );
