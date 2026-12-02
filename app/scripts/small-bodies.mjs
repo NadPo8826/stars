@@ -2,13 +2,16 @@
 // public/data/smallbodies.json. Run by the deploy workflow every day; the committed copy is the fallback.
 //   node scripts/small-bodies.mjs
 import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as A from 'astronomy-engine';
 
 const OUT = path.join(path.dirname(fileURLToPath(import.meta.url)), '../public/data/smallbodies.json');
 const UA = { 'User-Agent': 'StarloomApp/0.1 (content build script)' };
-const get = async url => { const r = await fetch(url, { headers: UA }); if (!r.ok) throw new Error(`${r.status} ${url}`); return r.text(); };
+// fetch first; curl as a fallback, because it honours proxy settings that Node's fetch ignores
+const get = async url => { try { const r = await fetch(url, { headers: UA }); if (!r.ok) throw new Error(`${r.status} ${url}`); return await r.text(); }
+  catch { return execFileSync('curl', ['-fsS', '--max-time', '90', '-A', UA['User-Agent'], url], { encoding: 'utf8', maxBuffer: 64e6 }); } };
 const K = 0.01720209895, EPS = 23.4392911 * Math.PI / 180, D2R = Math.PI / 180;
 
 /** Heliocentric distance and geocentric distance of a body on a (q, e, tp) orbit at Julian day jd: enough to predict brightness. */

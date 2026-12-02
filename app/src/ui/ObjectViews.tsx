@@ -14,6 +14,7 @@ import type { ObjId, SkyObj } from '../core/types';
 import { BackButton, Chevron, fmtAlt, fmtDir, fmtMag, hiddenHint, orbStyle, showInSky, statusText, useObjInfo, useRiseSet } from './common';
 import { Icon } from './icons';
 import { photoCredit, StarPortrait, usePhotos } from './Pictures';
+import { perihelionDate, smallBody, smallInfo } from '../core/smallbodies';
 import { getAbout, type About } from '../core/content';
 import { useMyths } from './LearnScreens';
 
@@ -51,7 +52,7 @@ export function ObjectSheet() {
   const tt = useT(), id = useApp(s => s.selected), info = useObjInfo(id), rs = useRiseSet(info?.obj ?? null), facts = useStarFacts(id);
   if (!id || !info) return null;
   const { obj } = info, isSat = obj.kind === 'satellite', sat = isSat ? satInfo(id, new Date(simNow()), useApp.getState().location.lat, useApp.getState().location.lon) : null;
-  const isShower = obj.kind === 'shower', minor = isSat || isShower;
+  const isShower = obj.kind === 'shower', small = obj.kind === 'comet' || obj.kind === 'asteroid' ? smallInfo(id, new Date(simNow())) : null, minor = isSat || isShower || !!small, smallOrbit = small ? smallBody(id) : null;
   const dist = minor ? null : distanceTile(obj, facts), isCon = obj.kind === 'constellation';
   const hidden = hiddenHint(info, isSat ? undefined : rs);
   return (
@@ -68,11 +69,13 @@ export function ObjectSheet() {
           {!minor && <FavButton id={id} />}
           <button className="round" aria-label={tt('common.close')} onClick={() => select(null)} style={{ background: 'var(--tile)' }}><Icon name="close" size={16} /></button></div>
       </div>
-      <div className={'tiles' + (dist || sat ? '' : isCon ? ' three' : ' three')}>
+      <div className={'tiles' + (dist || sat || small ? '' : isCon ? ' three' : ' three')}>
+        {small && <div className="tile"><b className="num">{fmtMag(small.mag)}</b><span>{tt('obj.magnitude')}</span></div>}
         {!isCon && !minor && <div className="tile"><b className="num">{fmtMag(obj.mag)}</b><span>{tt('obj.magnitude')}</span></div>}
         <div className="tile"><b className="num">{fmtAlt(info.alt)}</b><span>{tt('obj.altitude')}</span></div>
         <div className="tile"><b className="num">{fmtDir(info.az)}</b><span>{tt('obj.direction')}</span></div>
         {dist && <div className="tile"><b className="num">{dist.v}</b><span>{dist.k}</span></div>}
+        {small && <div className="tile"><b className="num">{tt('small.mkm', { n: fmtNum(Math.round(small.earthAu * 149.6)) })}</b><span>{tt('small.fromEarth')}</span></div>}
         {sat && <div className="tile"><b className="num">{tt('u.km', { n: fmtNum(Math.round(sat.heightKm)) })}</b><span>{tt('sat.height')}</span></div>}
         {sat && <div className="tile"><b className="num">{tt('u.kms', { n: fmtNum(sat.speedKms, 1) })}</b><span>{tt('sat.speed')}</span></div>}
         {isCon && <div className="tile"><b>{info.up ? tt('obj.upNow') : tt('obj.belowNow')}</b><span>{obj.names.la}</span></div>}
@@ -83,6 +86,7 @@ export function ObjectSheet() {
       {rs?.alwaysUp && <div className="times"><span>{tt('obj.alwaysUp')}</span></div>}
       {rs?.neverUp && <div className="times"><span>{tt('obj.neverUp')}</span></div>}
       {sat && <div className="times"><span>{sat.sunlit ? tt('sat.visible') : tt('sat.shadow')}</span></div>}
+      {small && <div className="times"><span style={{ whiteSpace: 'normal' }}>{small.comet && smallOrbit ? tt('small.cometNote', { date: new Intl.DateTimeFormat(useApp.getState().lang, { day: 'numeric', month: 'long', year: 'numeric' }).format(perihelionDate(smallOrbit)) }) : tt('small.asteroidNote')}{' '}{small.mag > 6.5 ? tt(small.mag > 9.5 ? 'obj.telescope' : 'obj.binoculars') : ''}</span></div>}
       {isShower && <div className="times"><span style={{ whiteSpace: 'normal' }}>{tt('shower.tip')}</span></div>}
       {id === 'planet:jupiter' && <JupiterMoonsStrip compact />}
       {hidden && <div className="times below"><span><Icon name="clock" size={14} /> {tt('obj.belowNow')}{hidden !== tt('obj.belowNow') && <> · {hidden}</>}</span></div>}

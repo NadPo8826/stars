@@ -9,6 +9,7 @@ import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { assetUrl, getObj, nameOf, type Catalog } from '../core/catalog';
 import { bodyDir, bodyStates, bvToRgb, DEG, jupiterMoons, equToVec, mul, skyMatrix, worldFromAltAz, type BodyState, type Vec3 } from '../core/astro';
 import { satInfo } from '../core/satellites';
+import { isSmallBody, smallBodiesNow, smallCount, smallInfo } from '../core/smallbodies';
 import { fmtTime, t } from '../core/i18n';
 import type { StringKey } from '../core/i18n/en';
 import { activeShowers, showerById } from '../core/events';
@@ -61,6 +62,9 @@ export class SkyRenderer {
   /** Meteor showers active now (radiant in the star frame) and Jupiter's four big moons. */
   private showers: { id: ObjId; v: THREE.Vector3; text: string }[] = [];
   private jmoons: { v: THREE.Vector3; name: string }[] = [];
+  private minorSeen = 0;
+  /** Comets and asteroids (star frame), with a point just beyond each comet for the direction of its tail. */
+  private minor: { id: ObjId; v: THREE.Vector3; tail: THREE.Vector3; name: string; mag: number; comet: boolean }[] = [];
   /** Where the selected object was and will be in the sky (horizon frame), with the time of each point. */
   private track: { key: string; step: number; pts: { v: THREE.Vector3; t: number }[] } | null = null;
   /** Where a planet or the Sun moves among the stars over the months (star frame), one point every three days. */
@@ -291,12 +295,14 @@ export class SkyRenderer {
     const date = new Date(ms), m = skyMatrix(date, lat, lon);
     this.skyM.set(m[0], m[1], m[2], 0, m[3], m[4], m[5], 0, m[6], m[7], m[8], 0, 0, 0, 0, 1);
     this.sky.matrix.copy(this.skyM); this.sky.matrixWorldNeedsUpdate = true;
-    if (Math.abs(ms - this.lastBodies) > 120e3) { this.lastBodies = ms; this.updateBodies(date); }
+    // also when the comet and asteroid list arrives, which is after the first frames
+    if (Math.abs(ms - this.lastBodies) > 120e3 || this.minorSeen !== smallCount()) { this.lastBodies = ms; this.minorSeen = smallCount(); this.updateBodies(date); }
   }
   private updateBodies(date: Date) {
     this.bodies = bodyStates(date, this.lat, this.lon);
     const day = new Intl.DateTimeFormat(document.documentElement.lang || undefined, { day: 'numeric', month: 'short' });
     this.showers = activeShowers(date).map(({ s, peak }) => ({ id: 'shower:' + s.id, v: v3(equToVec(s.ra, s.dec)), text: `${t(`shower.${s.id}` as StringKey)} · ${t('shower.peak', { date: day.format(peak) })}` }));
+    this.minor = smallBodiesNow(date).map(m => ({ id: m.id, v: v3(m.dir), tail: v3(m.tail), name: m.name, mag: m.mag, comet: m.comet }));
     try { this.jmoons = jupiterMoons(date).map(m => ({ v: v3(equToVec(m.ra, m.dec)), name: t(`moon.${m.id}` as StringKey) })); } catch { this.jmoons = []; }
     const pos = this.bodyGeo.getAttribute('position') as THREE.BufferAttribute, mag = this.bodyGeo.getAttribute('aMag') as THREE.BufferAttribute;
     Object.keys(PLANET_RGB).forEach((id, i) => { const b = this.bodies.find(x => x.id === id)!, e = equToVec(b.ra, b.dec); pos.setXYZ(i, e[0] * R, e[1] * R, e[2] * R); mag.setX(i, id === 'planet:pluto' ? 6.4 : Math.min(b.mag, 2.2) - 0.8); });   // Pluto is far too faint to see: a marker that appears only when zoomed in
@@ -340,6 +346,7 @@ export class SkyRenderer {
 
   /** World-frame unit direction of any object right now, or null if unknown. */
   dirOf(id: ObjId): THREE.Vector3 | null {
+    if (isSmallBody(id)) { const m = this.minor.find(x => x.id === id) ?? smallInfo(id, new Date(this.time)); return m ? ('v' in m ? m.v.clone() : v3(m.dir)).applyMatrix4(this.skyM) : null; }
     if (id.startsWith('shower:')) { const sh = showerById(id.slice(7)); return sh ? v3(equToVec(sh.ra, sh.dec)).applyMatrix4(this.skyM) : null; }
     if (id.startsWith('sat:')) { const s = this.sats.find(x => x.id === id); return s ? v3(s.dir) : null; }
     const o = getObj(this.cat, id, this.bodies); if (!o) return null;
@@ -438,7 +445,9 @@ export class SkyRenderer {
     if (sat) { for (let k = -n; k <= n; k++) { const t = t0 + k * step, l = satInfo(id, new Date(t), this.lat, this.lon); if (l) pts.push({ v: v3(worldFromAltAz(l.alt, l.az)), t }); } }
     else {
       const o = id.startsWith('star:') || id.startsWith('dso:') ? getObj(this.cat, id) : null; let at: (t: number) => Vec3;
-      if (o) { const j = equToVec(o.ra, o.dec); at = () => j; }
+      const sm = isSmallBody(id) ? smallInfo(id, new Date(t0)) : null;
+      if (sm) { const j = sm.dir; at = () => j; }
+      else if (o) { const j = equToVec(o.ra, o.dec); at = () => j; }
       else {
         // The Sun, Moon and planets move against the stars: take their place 12 h before, now and 12 h after, and blend.
         const pos = [-1, 0, 1].map(q => { const b = bodyStates(new Date(t0 + q * 12 * 3600e3), this.lat, this.lon).find(x => x.id === id); return b ? equToVec(b.ra, b.dec) : null; });
@@ -451,10 +460,10 @@ export class SkyRenderer {
   }
   /** Half a year back and ahead of a planet's (or the Sun's) place among the stars. */
   private buildWander() {
-    const id = this.selected; if (!id || !(id === 'sun' || id.startsWith('planet:'))) { this.wander = null; return; }
+    const id = this.selected; if (!id || !(id === 'sun' || id.startsWith('planet:') || isSmallBody(id))) { this.wander = null; return; }
     const day = 86400e3, t0 = Math.round(this.time / day) * day, key = `${id}|${t0}`; if (this.wander?.key === key) return;
     const fmt = new Intl.DateTimeFormat(document.documentElement.lang || undefined, { month: 'short' }), pts: { v: THREE.Vector3; t: number; month: string }[] = []; let last = -1;
-    for (let k = -60; k <= 60; k++) { const t = t0 + k * 3 * day, d = new Date(t), j = bodyDir(id, d, this.lat, this.lon); if (!j) continue;
+    for (let k = -60; k <= 60; k++) { const t = t0 + k * 3 * day, d = new Date(t), j = isSmallBody(id) ? smallInfo(id, d)?.dir ?? null : bodyDir(id, d, this.lat, this.lon); if (!j) continue;
       const m = d.getMonth(); pts.push({ v: v3(j), t, month: m !== last && last !== -1 ? fmt.format(d) : '' }); last = m; }
     this.wander = { key, pts };
   }
@@ -592,6 +601,16 @@ export class SkyRenderer {
       for (const sh of this.showers) { if (!vis(sh.v)) continue; g.save(); g.strokeStyle = 'rgba(186,244,214,0.9)'; g.lineWidth = 1.3; g.lineCap = 'round'; g.beginPath();
         for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + 0.2, r1 = k % 2 ? 9 : 12; g.moveTo(p.x + Math.cos(a) * 4.5, p.y + Math.sin(a) * 4.5); g.lineTo(p.x + Math.cos(a) * r1, p.y + Math.sin(a) * r1); } g.stroke(); g.restore();
         g.font = `500 11.5px ${this.fontBody}`; const tw = g.measureText(sh.text).width; if (free(p.x + 15, p.y - 8, tw + 4, 16)) text(sh.text, p.x + 16, p.y, `500 11.5px ${this.fontBody}`, 'rgba(186,244,214,0.95)'); }
+      // comets (a head with a tail pointing away from the Sun) and asteroids (a small diamond)
+      for (const m of this.minor) { const sel = m.id === this.selected, show = sel || (m.comet ? m.mag < 11.5 : m.mag < 9) || (this.fov < 25 && m.mag < 12.5); if (!show || !vis(m.v)) continue;
+        const x0 = p.x, y0 = p.y; g.save();
+        if (m.comet) { w3.copy(m.tail).applyMatrix4(this.skyM); this.toScreen(w3, p); let dx = p.x - x0, dy = p.y - y0; const n = Math.hypot(dx, dy) || 1; dx /= n; dy /= n; const L = clamp(26 - m.mag * 1.5, 8, 22);
+          g.strokeStyle = 'rgba(176,236,255,0.8)'; g.lineCap = 'round'; for (const [a, l, w] of [[0, L, 1.6], [0.32, L * 0.7, 1], [-0.32, L * 0.7, 1]]) { const ca = Math.cos(a), sa = Math.sin(a), ux = dx * ca - dy * sa, uy = dx * sa + dy * ca; g.lineWidth = w; g.beginPath(); g.moveTo(x0 + ux * 3, y0 + uy * 3); g.lineTo(x0 + ux * l, y0 + uy * l); g.stroke(); }
+          g.fillStyle = 'rgba(214,246,255,0.95)'; g.beginPath(); g.arc(x0, y0, 2.4, 0, 7); g.fill(); }
+        else { g.strokeStyle = 'rgba(236,220,176,0.9)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x0, y0 - 4); g.lineTo(x0 + 4, y0); g.lineTo(x0, y0 + 4); g.lineTo(x0 - 4, y0); g.closePath(); g.stroke(); g.fillStyle = 'rgba(236,220,176,0.9)'; g.beginPath(); g.arc(x0, y0, 1, 0, 7); g.fill(); }
+        g.restore();
+        if (sel || (m.comet ? m.mag < 10.5 : m.mag < 8.6) || this.fov < 25) { g.font = `500 11.5px ${this.fontBody}`; const tw = g.measureText(m.name).width; if (free(x0 + 8, y0 - 8, tw + 4, 16)) text(m.name, x0 + 9, y0, `500 11.5px ${this.fontBody}`, m.comet ? 'rgba(176,236,255,0.95)' : 'rgba(236,220,176,0.95)'); }
+      }
       // Jupiter's moons, once zoomed in far enough to separate them
       if (this.layers.planets && this.fov < 12) for (const m of this.jmoons) { if (!vis(m.v)) continue; g.fillStyle = 'rgba(232,236,255,0.95)'; g.beginPath(); g.arc(p.x, p.y, 1.6, 0, 7); g.fill();
         if (this.fov < 6) { g.font = `500 10px ${this.fontBody}`; const tw = g.measureText(m.name).width; for (const dy of [12, -12, 24, -24]) if (free(p.x - tw / 2 - 2, p.y + dy - 7, tw + 4, 13)) { text(m.name, p.x, p.y + dy, `500 10px ${this.fontBody}`, 'rgba(232,236,255,0.85)', 'center'); break; } } }
@@ -660,6 +679,7 @@ export class SkyRenderer {
     }
     if (this.layers.dsos) for (const o of this.dsoLabels) { w3.copy(o.v).applyMatrix4(this.skyM); consider(o.id, w3, 4, 22); }
     for (const sh of this.showers) { w3.copy(sh.v).applyMatrix4(this.skyM); consider(sh.id, w3, 5, 26); }
+    for (const m of this.minor) if ((m.comet ? m.mag < 11.5 : m.mag < 9) || (this.fov < 25 && m.mag < 12.5) || m.id === this.selected) { w3.copy(m.v).applyMatrix4(this.skyM); consider(m.id, w3, 5, 24); }
     if (!best) for (const r of this.conRects) if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) return r.id;
     return best;
   }

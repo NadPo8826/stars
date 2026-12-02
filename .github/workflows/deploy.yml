@@ -36,6 +36,9 @@ jobs:
             curl -fsS --retry 3 --max-time 60 "https://celestrak.org/NORAD/elements/gp.php?GROUP=$g&FORMAT=tle" >> /tmp/tle.txt || echo "could not fetch $g"
           done
           if [ -s /tmp/tle.txt ]; then cp /tmp/tle.txt app/public/data/tle.txt; fi
+      - name: Refresh comet and asteroid orbits (Minor Planet Center, JPL)
+        working-directory: app
+        run: node scripts/small-bodies.mjs || echo "could not refresh comets and asteroids; using the committed copy"
       - name: Build
         working-directory: app
         run: npm run build

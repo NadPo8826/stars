@@ -3,6 +3,7 @@ import { loadCatalog } from './core/catalog';
 import { refreshTier } from './core/entitlements';
 import { setLanguage } from './core/i18n';
 import { loadSatellites } from './core/satellites';
+import { loadSmallBodies } from './core/smallbodies';
 import { locate, setDeclinationFor } from './core/sensors';
 import { addGift, push, setLocation, useApp } from './core/store';
 import { decodeGift } from './core/naming';
@@ -39,6 +40,7 @@ export async function boot() {
   }
   const loc = useApp.getState().location; setDeclinationFor(loc.lat, loc.lon);
   void loadSatellites().then(ok => { if (ok) useApp.setState(s => ({ satVersion: s.satVersion + 1 })); });
+  void loadSmallBodies().then(ok => { if (ok) useApp.setState(s => ({ satVersion: s.satVersion + 1 })); });
   void refreshTier();
   // Never prompt for location on launch; only use it silently if the user allowed it before.
   if (loc.source !== 'manual') {

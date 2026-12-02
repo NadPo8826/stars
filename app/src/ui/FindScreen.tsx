@@ -6,13 +6,14 @@ import { simNow, useApp, push } from '../core/store';
 import { compassShort, t, useT } from '../core/i18n';
 import type { StringKey } from '../core/i18n/en';
 import { ISS_ID, satCount, satInfo, satList, satellitesNow } from '../core/satellites';
+import { smallBodiesNow, smallCount } from '../core/smallbodies';
 import type { Constellation, ObjId, SkyObj } from '../core/types';
 import { hiddenHint, objInfo, orbStyle, satLabel, showInSky, useTick, type ObjInfo } from './common';
 import { Icon } from './icons';
 import { MoonDisc } from './TonightScreen';
 
-type Cat = 'up' | 'planets' | 'constellations' | 'stars' | 'deepsky' | 'satellites';
-const CATS: [Cat, StringKey][] = [['up', 'find.upNow'], ['planets', 'find.planets'], ['constellations', 'find.constellations'], ['stars', 'find.stars'], ['deepsky', 'find.deepsky'], ['satellites', 'find.satellites']];
+type Cat = 'up' | 'planets' | 'constellations' | 'stars' | 'deepsky' | 'small' | 'satellites';
+const CATS: [Cat, StringKey][] = [['up', 'find.upNow'], ['planets', 'find.planets'], ['constellations', 'find.constellations'], ['stars', 'find.stars'], ['deepsky', 'find.deepsky'], ['small', 'find.small'], ['satellites', 'find.satellites']];
 const SHOWPIECES: ObjId[] = ['dso:M31', 'dso:M42', 'dso:M45'];
 const infos = (ids: ObjId[]) => ids.map(id => objInfo(id)).filter((x): x is ObjInfo => !!x);
 
@@ -100,6 +101,9 @@ function Glyph({ obj }: { obj: SkyObj }) {
       return <Svg halo="rgba(242,200,121,0.1)"><path d={f.d} fill="none" stroke="#F2C879" strokeWidth="1.1" strokeLinejoin="round" strokeLinecap="round" />{f.dots.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={f.dots.length > 16 ? 1 : 1.4} fill="#F6D696" />)}</Svg>;
     }
     case 'dso': return <Svg halo="rgba(156,203,255,0.1)">{DSO[obj.dsoKind ?? 'nebula']}</Svg>;
+    case 'comet': return <Svg halo="rgba(176,236,255,0.1)"><path d="M22 14L9 27M24.5 18.5L14 29M17.5 11.5L7 22" stroke="#B0ECFF" strokeWidth="1.5" strokeLinecap="round" opacity="0.75" /><circle cx="24" cy="12" r="4" fill="#D6F6FF" /></Svg>;
+    case 'asteroid': return <Svg halo="rgba(236,220,176,0.1)"><path d="M12 11l8-3 7 5 2 8-6 7-9 1-5-7z" fill="#B9A67A" stroke="#ECDCB0" strokeWidth="1.2" strokeLinejoin="round" /><circle cx="16" cy="16" r="1.6" fill="#8C7B55" /><circle cx="22" cy="21" r="2" fill="#8C7B55" /></Svg>;
+    case 'shower': return <Svg halo="rgba(186,244,214,0.1)"><path d="M18 6v6M18 24v6M6 18h6M24 18h6M9.5 9.5l4 4M22.5 22.5l4 4M9.5 26.5l4-4M22.5 13.5l4-4" stroke="#BAF4D6" strokeWidth="1.5" strokeLinecap="round" /></Svg>;
     default: return <Svg halo="rgba(156,203,255,0.1)"><path d="M8 18h20M13 13h10v10H13zM6 15v6M30 15v6" fill="none" stroke="#9CCBFF" strokeWidth="1.6" strokeLinecap="round" /></Svg>;
   }
 }
@@ -114,9 +118,15 @@ function satHits(query: string): ObjInfo[] {
   return ids.map(id => objInfo(id)).filter((x): x is ObjInfo => !!x);
 }
 
+/** Comets and asteroids whose name matches the search. */
+function smallHits(query: string): ObjInfo[] {
+  const q = query.toLowerCase().trim(); if (q.length < 2 || !smallCount()) return [];
+  return smallBodiesNow(new Date(simNow())).filter(m => m.name.toLowerCase().includes(q)).sort((a, b) => a.mag - b.mag).slice(0, 8).map(m => objInfo(m.id)).filter((x): x is ObjInfo => !!x);
+}
+
 function Row({ info }: { info: ObjInfo }) {
   return (
-    <button className={'item' + (info.up ? '' : ' below')} aria-disabled={!info.up} onClick={() => info.up || info.obj.kind === 'satellite' ? showInSky(info.obj.id) : push({ name: 'object', id: info.obj.id })}>
+    <button className={'item' + (info.up ? '' : ' below')} aria-disabled={!info.up} onClick={() => info.up || info.obj.kind === 'satellite' || info.obj.kind === 'comet' || info.obj.kind === 'asteroid' ? showInSky(info.obj.id) : push({ name: 'object', id: info.obj.id })}>
       <Glyph obj={info.obj} />
       <span className="grow"><span className="t">{info.name}</span><span className="s">{info.kindLine}</span></span>
       <span className="end num">{info.up ? <>{compassShort(info.az)}<br />{t('sky.up', { alt: Math.round(info.alt) })}</> : hiddenHint(info)}</span>
@@ -143,13 +153,14 @@ export function FindScreen() {
     };
   }, [cat, lang]);
   const rows = useMemo(() => {
-    if (query) return [...satHits(query), ...infos(searchObjects(cat, query, lang, 30, Object.fromEntries(useApp.getState().gifts.map(g => [g.obj, g.name]))).map(h => h.id))];
+    if (query) return [...smallHits(query), ...satHits(query), ...infos(searchObjects(cat, query, lang, 30, Object.fromEntries(useApp.getState().gifts.map(g => [g.obj, g.name]))).map(h => h.id))];
     switch (category) {
       case 'up': return upNow(lists.stars);
       case 'planets': return infos(BODY_IDS);
       case 'constellations': return infos(lists.constellations);
       case 'stars': return infos(lists.stars.slice(0, 40));
       case 'deepsky': return infos(lists.deepsky);
+      case 'small': return smallBodiesNow(new Date(simNow())).filter(m => m.comet ? m.mag < 13 : m.mag < 10.5).sort((a, b) => +b.comet - +a.comet || a.mag - b.mag).map(m => objInfo(m.id)).filter((x): x is ObjInfo => !!x);
       case 'satellites': return satsNow();
     }
   }, [cat, lang, lists, query, category, tick, satV]);
@@ -169,7 +180,7 @@ export function FindScreen() {
         {query && !hasSats && ISS_ALIASES.some(al => al.includes(query.toLowerCase()) || query.toLowerCase().includes(al)) && query.length > 1 && <p className="muted" role="status" style={{ marginInline: 6 }}>{tt('sat.offline')}</p>}
         {query ? (rows.length ? <List rows={rows} /> : <p className="muted" role="status" style={{ marginInline: 6 }}>{tt('find.empty')}</p>) : <>
           <div className="chips">
-            {CATS.filter(([id]) => id !== 'satellites' || hasSats).map(([id, key]) => (
+            {CATS.filter(([id]) => (id !== 'satellites' || hasSats) && (id !== 'small' || smallCount() > 0)).map(([id, key]) => (
               <button key={id} className={'chip ' + (id === category ? 'on' : 'plain')} aria-pressed={id === category} onClick={() => setPicked(id)}>{tt(key)}</button>))}
           </div>
           {category === 'up' && <div className="label" role="heading" aria-level={2}>{tt('find.brightest')}</div>}
