@@ -33,7 +33,7 @@ const dm = (deg: number) => { const a = Math.abs(deg), D = Math.floor(a), M = Ma
 const fmtDay = (ms: number) => new Intl.DateTimeFormat(currentLang() === 'he' ? 'he-IL' : currentLang(), { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(ms));
 
 export function buildCertData(g: StarGift, info: ObjInfo, cat: Catalog): CertData {
-  const o = info.obj, lang = currentLang(), kind = o.kind === 'constellation' ? 'con' : o.kind === 'planet' ? 'planet' : 'star', s = useApp.getState();
+  const o = info.obj, lang = currentLang(), kind = o.kind === 'constellation' ? 'con' : o.kind === 'planet' ? 'planet' : o.kind === 'moon' ? 'moon' : 'star', s = useApp.getState();
   let real = info.realName, chart: ChartSpec, facts: CertData['facts'];
   if (kind === 'star') {
     const des = lang === 'en' ? formal(o) : designationOf(cat, o, lang), named = !!cat.starNames[o.id.slice(5)]?.n;
@@ -46,13 +46,13 @@ export function buildCertData(g: StarGift, info: ObjInfo, cat: Catalog): CertDat
     chart = { ra: o.ra, dec: o.dec, radius: Math.min(48, far + 5), target: null, host: o.id.slice(4) };
     facts = [...(la && la !== info.realName ? [{ label: t('cert.f.latin'), value: la }] : []), { label: t('cert.f.ra'), value: hm(o.ra) }, { label: t('cert.f.dec'), value: dm(o.dec) }];
   } else {
-    // A planet moves: the certificate records where it stood on the day it was named.
+    // A planet or the Moon moves: the certificate records where it stood on the day it was named.
     const b = bodyStates(new Date(g.at), s.location.lat, s.location.lon).find(x => x.id === o.id), ra = b?.ra ?? o.ra, dec = b?.dec ?? o.dec;
     chart = { ra, dec, radius: 24, target: { ra, dec } };
-    facts = [{ label: t('cert.f.type'), value: t('kind.planet') }, { label: t('cert.f.ra'), value: hm(ra) }, { label: t('cert.f.dec'), value: dm(dec) }];
+    facts = [{ label: t('cert.f.type'), value: t(kind === 'moon' ? 'kind.moon' : 'kind.planet') }, { label: t('cert.f.ra'), value: hm(ra) }, { label: t('cert.f.dec'), value: dm(dec) }];
   }
   return {
-    rtl: isRtl(), lang, title: t(kind === 'con' ? 'cert.titleCon' : kind === 'planet' ? 'cert.titlePlanet' : 'cert.title'), pre: t(`cert.pre.${kind}`), real, verb: t(`cert.verb.${kind}`), name: g.name,
+    rtl: isRtl(), lang, title: t(kind === 'con' ? 'cert.titleCon' : kind === 'planet' ? 'cert.titlePlanet' : kind === 'moon' ? 'cert.titleMoon' : 'cert.title'), pre: t(`cert.pre.${kind}`), real, verb: t(`cert.verb.${kind}`), name: g.name,
     message: g.message, from: g.from ? t('gift.from', { name: g.from }) : '', facts, dateLabel: t('cert.date'), date: fmtDay(g.at), noLabel: t('cert.no'), no: certNumber(g), note: '',   // the wording above already says the name is the one used in the Starloom sky
     year: new Date(g.at).getFullYear(), cardinals: [t('dir.N'), t('dir.E'), t('dir.S'), t('dir.W')], photo: g.photo, chart,
   };

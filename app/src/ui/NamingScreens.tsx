@@ -1,6 +1,6 @@
 // "Buy a star": the purchase form and the certificate screen.
 import { useEffect, useState } from 'react';
-import { giftLink, NAMING, shrinkPhoto, tierOf } from '../core/naming';
+import { buyEntryKey, giftLink, NAMING, shrinkPhoto, tierOf } from '../core/naming';
 import { drawCertificate, type CertStyle } from '../core/certificate';
 import { buildCertData } from './certData';
 import { purchases } from '../core/entitlements';
@@ -34,7 +34,7 @@ export function BuyStarScreen({ id }: { id: ObjId }) {
   const [prices, setPrices] = useState<Record<string, string>>({});
   useEffect(() => { void purchases().prices().then(setPrices).catch(() => undefined); }, []);
   if (!info) return null;
-  const tier = tierOf(info.obj), price = prices[NAMING[tier].product] ?? NAMING[tier].price, isCon = info.obj.kind === 'constellation';
+  const tier = tierOf(info.obj), price = prices[NAMING[tier].product] ?? NAMING[tier].price;
   const pick = async (f?: File) => { if (f) { try { setPhoto(await shrinkPhoto(f)); } catch { /* unreadable picture: ignore */ } } };
   const buy = async () => {
     setBusy(true);
@@ -47,7 +47,7 @@ export function BuyStarScreen({ id }: { id: ObjId }) {
   return (
     <div className="screen solid">
       <div className="screen-in">
-        <div className="head"><BackButton onClick={pop} /><h1>{tt(isCon ? 'buy.entryCon' : info.obj.kind === 'planet' ? 'buy.entryPlanet' : 'buy.title')}</h1></div>
+        <div className="head"><BackButton onClick={pop} /><h1>{tt(info.obj.kind === 'star' ? 'buy.title' : buyEntryKey(info.obj))}</h1></div>
         <div className="card padded" style={{ flexDirection: 'row', alignItems: 'center' }}>
           <span className="orb" style={{ ...orbStyle(info.obj.bv ?? 0.5), width: 52, height: 52, borderRadius: 26, flex: 'none' }} />
           <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontSize: 17, fontWeight: 600 }}>{info.realName}</div><div className="muted" style={{ fontSize: 12 }}>{info.kindLine}</div></div>
@@ -58,7 +58,7 @@ export function BuyStarScreen({ id }: { id: ObjId }) {
           <ul>{(['buy.get1', 'buy.get2', 'buy.get3'] as StringKey[]).map(k => <li key={k}><Icon name="check" size={15} />{tt(k)}</li>)}</ul>
           <small>{tt('buy.disclaimer')}</small>
         </div>
-        <TextField label={tt('buy.name')} max={LIMITS.name} value={name} onChange={setName} />
+        <TextField label={tt(info.obj.kind === 'moon' ? 'buy.nameMoon' : 'buy.name')} max={LIMITS.name} value={name} onChange={setName} />
         <TextField label={tt('buy.from')} max={LIMITS.from} value={from} onChange={setFrom} />
         <TextField label={tt('buy.message')} max={LIMITS.message} value={message} onChange={setMessage} area />
         <div className="field">
@@ -122,7 +122,7 @@ function GiftView({ g, info }: { g: StarGift; info: ObjInfo }) {
           <ul>{(['buy.get1', 'buy.get2', 'buy.get3'] as StringKey[]).map(k => <li key={k}><Icon name="check" size={15} />{tt(k)}</li>)}</ul>
           <small>{tt('buy.disclaimer')}</small>
         </div>
-        <TextField label={tt('buy.name')} max={LIMITS.name} value={name} onChange={setName} />
+        <TextField label={tt(info.obj.kind === 'moon' ? 'buy.nameMoon' : 'buy.name')} max={LIMITS.name} value={name} onChange={setName} />
           <TextField label={tt('buy.from')} max={LIMITS.from} value={from} onChange={setFrom} />
           <TextField label={tt('buy.message')} max={LIMITS.message} value={message} onChange={setMessage} area />
           <p className="credit">{tt('gift.linkNote')}</p>

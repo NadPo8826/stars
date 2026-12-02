@@ -5,7 +5,7 @@
 // service can close that gap.) Photos stay on the device and on the certificate picture only.
 import type { ObjId, SkyObj, StarGift } from './types';
 
-export type PriceTier = 'faint' | 'bright' | 'famous' | 'constellation' | 'planet';
+export type PriceTier = 'faint' | 'bright' | 'famous' | 'constellation' | 'planet' | 'moon';
 /** Store product per tier. Prices here are placeholders shown until the store reports real, localized prices. */
 export const NAMING: Record<PriceTier, { product: string; price: string }> = {
   faint: { product: 'starloom_star_faint', price: '$4.99' },
@@ -13,13 +13,18 @@ export const NAMING: Record<PriceTier, { product: string; price: string }> = {
   famous: { product: 'starloom_star_famous', price: '$19.99' },
   constellation: { product: 'starloom_constellation', price: '$24.99' },
   planet: { product: 'starloom_planet', price: '$29.99' },
+  moon: { product: 'starloom_moon', price: '$39.99' },
 };
-/** Stars, constellations and the seven planets can be bought; the Sun and Moon cannot. */
-export const canBuy = (o: SkyObj) => o.kind === 'star' || o.kind === 'constellation' || o.kind === 'planet';
+/** Stars, constellations, the seven planets and the Moon can be bought. The Sun cannot: a name is something to go and find in the sky,
+ *  and the app must never lead anyone to look for the Sun. */
+export const canBuy = (o: SkyObj) => o.kind === 'star' || o.kind === 'constellation' || o.kind === 'planet' || o.kind === 'moon';
+/** The wording of the "buy this" button for an object. */
+export const buyEntryKey = (o: SkyObj): 'buy.entryCon' | 'buy.entryPlanet' | 'buy.entryMoon' | 'buy.entry' => (o.kind === 'constellation' ? 'buy.entryCon' : o.kind === 'planet' ? 'buy.entryPlanet' : o.kind === 'moon' ? 'buy.entryMoon' : 'buy.entry');
 /** Popularity estimate from what we know offline: whether the star has a traditional name and how bright it is. */
 export function tierOf(o: SkyObj): PriceTier {
   if (o.kind === 'constellation') return 'constellation';
   if (o.kind === 'planet') return 'planet';
+  if (o.kind === 'moon') return 'moon';
   const named = !!o.names.en && !/^(HIP |\S+ [A-Z][A-Za-z]{2}$)/.test(o.names.en) && !o.names.en.startsWith(o.bayer ?? '\u0000');
   if (named && o.mag < 2.6) return 'famous';
   return named || o.mag < 4 ? 'bright' : 'faint';
@@ -31,7 +36,7 @@ export const giftCode = (g: StarGift) => b64(JSON.stringify([g.obj, g.name, g.fr
 export function decodeGift(code: string): StarGift | null {
   try {
     const [obj, name, from, message, at, style] = JSON.parse(unb64(code));
-    if (typeof obj !== 'string' || typeof name !== 'string' || !/^(star:\d+|con:[A-Za-z]{3}|planet:[a-z]+)$/.test(obj)) return null;
+    if (typeof obj !== 'string' || typeof name !== 'string' || !/^(star:\d+|con:[A-Za-z]{3}|planet:[a-z]+|moon)$/.test(obj)) return null;
     return { gid: 'r' + code.slice(0, 24), obj, name: name.slice(0, 40), from: String(from ?? '').slice(0, 40), message: String(message ?? '').slice(0, 140), at: +at || Date.now(), received: true, ...(style === 'charter' || style === 'atlas' ? { style } : {}) };
   } catch { return null; }
 }

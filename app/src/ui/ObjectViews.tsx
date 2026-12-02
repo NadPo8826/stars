@@ -7,7 +7,7 @@ import { addRecent, pop, push, select, simNow, toggleFav, useApp } from '../core
 import { fmtNum, fmtSmart, fmtTime, t, useT } from '../core/i18n';
 import type { StringKey } from '../core/i18n/en';
 import { PLANETS, SUN } from '../data/planets';
-import { canBuy } from '../core/naming';
+import { buyEntryKey, canBuy } from '../core/naming';
 import { satInfo } from '../core/satellites';
 import { can, openPaywall, useEntitlements, withFeature } from '../core/entitlements';
 import type { ObjId, SkyObj } from '../core/types';
@@ -225,7 +225,7 @@ export function ObjectPage({ id }: { id: ObjId }) {
           {id === 'planet:jupiter' && <MoonsStrip planet="jupiter" />}
           {id === 'planet:saturn' && <MoonsStrip planet="saturn" />}
           {canBuy(obj) && mineP && <button className="secondary buy" onClick={() => push({ name: 'gift', gid: mineP.gid })}><Icon name="sky" size={18} />{tt('gift.view')}</button>}
-          {canBuy(obj) && !mineP && <button className="secondary buy" onClick={() => push({ name: 'buy', id })}><Icon name="sky" size={18} />{tt(isCon ? 'buy.entryCon' : obj.kind === 'planet' ? 'buy.entryPlanet' : 'buy.entry')}</button>}
+          {canBuy(obj) && !mineP && <button className="secondary buy" onClick={() => push({ name: 'buy', id })}><Icon name="sky" size={18} />{tt(buyEntryKey(obj))}</button>}
           {about ? <><h2>{tt('obj.about')}</h2><div className="prose"><Paras text={about.summary} /></div></>
             : art?.summary && <><h2>{tt('obj.about')}</h2><div className="prose" dir={dirAttr}><Paras text={art.summary} /></div></>}
 

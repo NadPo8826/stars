@@ -19,6 +19,7 @@ import { ART_FRAG, ART_VERT, BG_FRAG, DIR_VERT, DSO_FRAG, DSO_VERT, GROUND_FRAG,
 
 const MW_OPACITY = 0.42;             // Milky Way strength (0 hidden … 1 full photo)
 const DEEP_LIMIT = 8.1;              // faintest magnitude drawn once the fainter stars have loaded (zoomed right in)
+const MIN_FOV = 5;                   // closest zoom, in degrees of view height: still shows a nebula photo large and labels Jupiter's moons, but stops before the sky turns empty and the drawings blurry
 const R = 800;                       // radius of the celestial sphere in scene units
 const GOLD = '#F2C879', GOLD_SOFT = '#F6D696', ICE = '#9CCBFF', TEXT = '#EEF2FF';
 const PLANET_RGB: Record<string, Vec3> = {
@@ -362,7 +363,7 @@ export class SkyRenderer {
     this.vAz = this.vAlt = 0;
   }
   fling(vx: number, vy: number) { if (this.mode !== 'touch') return; const k = this.degPerPx(); this.vAz = -vx * k / Math.max(0.25, Math.cos(this.alt * DEG)); this.vAlt = vy * k; }
-  zoomBy(factor: number) { if (this.ar) return; this.fov = clamp(this.fov / factor, 1.5, 110); }   // close enough to separate Titan from Saturn
+  zoomBy(factor: number) { if (this.ar) return; this.fov = clamp(this.fov / factor, MIN_FOV, 110); }
 
   /** World-frame unit direction of any object right now, or null if unknown. */
   dirOf(id: ObjId): THREE.Vector3 | null {
@@ -378,8 +379,8 @@ export class SkyRenderer {
     const d = this.dirOf(id); if (!d || this.mode !== 'touch') return;
     let toAlt = Math.asin(clamp(d.y, -1, 1)) / DEG; const toAz = (Math.atan2(d.x, -d.z) / DEG + 360) % 360;
     this.fly = { fromAz: this.az, fromAlt: this.alt, toAz, toAlt, t: 0, dur: 900 }; this.vAz = this.vAlt = 0;
-    const pic = this.dsoPics.get(id); if (!zoomTo && pic && !this.ar) zoomTo = Math.min(this.fov, clamp(pic.deg * 4.5, 4, 40));   // close enough for the photo to fill a good part of the view
-    if (zoomTo) this.fov = clamp(zoomTo, 1.5, 110);
+    const pic = this.dsoPics.get(id); if (!zoomTo && pic && !this.ar) zoomTo = Math.min(this.fov, clamp(pic.deg * 4.5, MIN_FOV, 40));   // close enough for the photo to fill a good part of the view
+    if (zoomTo) this.fov = clamp(zoomTo, MIN_FOV, 110);
     if (lift) { toAlt = clamp(toAlt - lift * this.vfov(), -89, 89); this.fly.toAlt = toAlt; }
   }
 
