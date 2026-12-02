@@ -30,7 +30,7 @@ export const he: Strings = {
   'loc.search': 'חיפוש עיר',
   'loc.current': 'המיקום הנוכחי',
   'loc.choose': 'בחירת מיקום',
-  'loc.default': 'ירושלים (ברירת מחדל)',
+  'loc.default': 'מיקום משוער (לפי אזור הזמן)',
   'loc.timeNote': 'השעות מוצגות לפי אזור הזמן של הטלפון.',
 
   'settings.title': 'הגדרות שמיים',

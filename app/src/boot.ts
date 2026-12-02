@@ -26,6 +26,17 @@ export async function boot() {
   // A shared "star name" link: keep it and open its certificate.
   const m = location.hash.match(/^#gift=([\w-]+)/), gift = m ? decodeGift(m[1]) : null;
   if (gift) { addGift(gift); push({ name: 'gift', gid: gift.gid }); history.replaceState(null, '', location.pathname + location.search); }
+  // Until the person shares or picks a place, start from the city their time zone is named after (or, failing that,
+  // from the longitude the clock implies): close enough for the sky to look right, wherever they are.
+  if (useApp.getState().location.source === 'default') {
+    try {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '', name = tz.split('/').pop()!.replace(/_/g, ' ').toLowerCase();
+      const alias: Record<string, string> = { kolkata: 'mumbai', calcutta: 'mumbai', saigon: 'ho chi minh city', kiev: 'kyiv' };
+      const city = catalog.cities.find(c => c.n.en.toLowerCase() === (alias[name] ?? name));
+      if (city) useApp.setState({ location: { lat: city.lat, lon: city.lon, name: '', source: 'default' } });
+      else { const lon = -new Date().getTimezoneOffset() / 4; useApp.setState({ location: { lat: tz.startsWith('Australia') || tz.startsWith('Pacific/Auckland') ? -34 : 38, lon: Math.max(-180, Math.min(180, lon)), name: '', source: 'default' } }); }
+    } catch { /* keep the built-in starting point */ }
+  }
   const loc = useApp.getState().location; setDeclinationFor(loc.lat, loc.lon);
   void loadSatellites().then(ok => { if (ok) useApp.setState(s => ({ satVersion: s.satVersion + 1 })); });
   void refreshTier();

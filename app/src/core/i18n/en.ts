@@ -29,7 +29,7 @@ export const en = {
   'loc.search': 'Search for a city',
   'loc.current': 'Current location',
   'loc.choose': 'Choose location',
-  'loc.default': 'Jerusalem (default)',
+  'loc.default': 'Approximate place (from your time zone)',
   'loc.timeNote': 'Times are shown in this phone’s time zone.',
 
   'settings.title': 'Sky settings',

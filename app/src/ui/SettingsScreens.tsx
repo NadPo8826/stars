@@ -73,7 +73,9 @@ export function LocationScreen() {
     catch { if (alive.current) { setBusy(false); toast(t('loc.gpsDenied')); } }
   };
   const needle = q.trim().toLowerCase(), has = (s: string | undefined) => !!s && s.toLowerCase().includes(needle);
-  const hits = needle ? cities.filter(c => has(c.n[lang]) || has(c.n.en)) : cities;
+  const far = (c: City) => { const dl = ((c.lon - loc.lon + 540) % 360 - 180) * Math.cos(loc.lat * Math.PI / 180); return dl * dl + (c.lat - loc.lat) ** 2; };
+  // Without a search the nearest places come first, so the list makes sense anywhere in the world.
+  const hits = needle ? cities.filter(c => has(c.n[lang]) || has(c.n.en)) : [...cities].sort((a, b) => far(a) - far(b));
   // A GPS fix is not a city; the default place is one, so it is ticked like a chosen city.
   const isSel = (c: City) => loc.source !== 'gps' && c.lat === loc.lat && c.lon === loc.lon;
   return (
