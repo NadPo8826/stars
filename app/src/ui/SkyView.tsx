@@ -94,7 +94,7 @@ export async function toggleSensors() {
 function ModeBar() {
   const tt = useT(), mode = useApp(s => s.mode), ar = useApp(s => s.ar);
   const [open, setOpen] = useState(false), timer = useRef(0), box = useRef<HTMLDivElement>(null);
-  const arm = () => { clearTimeout(timer.current); timer.current = window.setTimeout(() => setOpen(false), 4000); };
+  const arm = (ms: number) => { clearTimeout(timer.current); timer.current = window.setTimeout(() => setOpen(false), ms); };
   useEffect(() => () => clearTimeout(timer.current), []);
   // A touch anywhere else (the sky, the dock) folds it away at once.
   useEffect(() => {
@@ -102,19 +102,19 @@ function ModeBar() {
     const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
     window.addEventListener('pointerdown', away, true); return () => window.removeEventListener('pointerdown', away, true);
   }, [open]);
-  if (!open) return (
-    <div className="modebar">
-      <button className={'round glass' + (mode === 'sensor' ? ' on' : '')} aria-label={tt('sky.mode')} aria-expanded={false} onClick={() => { setOpen(true); arm(); }}>
+  const HOLD = 3000, AFTER_PRESS = 1800, off = open ? 0 : -1;
+  // Both states stay in the page, so the button can grow into the panel and shrink back instead of popping.
+  return (
+    <div className={'modebar' + (open ? ' open' : '')} ref={box}>
+      <button className={'round glass modebtn' + (mode === 'sensor' ? ' on' : '')} aria-label={tt('sky.mode')} aria-expanded={open} tabIndex={open ? -1 : 0} onClick={() => { setOpen(true); arm(HOLD); }}>
         <Icon name={ar ? 'camera' : mode === 'sensor' ? 'compass' : 'hand'} size={18} />
       </button>
-    </div>
-  );
-  return (
-    <div className="modebar open" ref={box}>
-      {mode === 'sensor' && <button className={'chip glass' + (ar ? ' on' : '')} aria-pressed={ar} onClick={() => { arm(); withFeature('ar', () => useApp.setState({ ar: !ar })); }}><Icon name="camera" size={16} />{tt('nav.ar')}</button>}
-      <div className="seg glass" role="group" aria-label={tt('sky.mode')}>
-        <button className={mode === 'sensor' ? 'on' : ''} aria-pressed={mode === 'sensor'} onClick={() => { arm(); if (mode !== 'sensor') void toggleSensors(); }}><Icon name="compass" size={16} />{tt('sky.point')}</button>
-        <button className={mode === 'touch' ? 'on' : ''} aria-pressed={mode === 'touch'} onClick={() => { arm(); if (mode === 'sensor') void toggleSensors(); }}><Icon name="hand" size={16} />{tt('sky.drag')}</button>
+      <div className="modepanel" aria-hidden={!open}>
+        {mode === 'sensor' && <button className={'chip glass' + (ar ? ' on' : '')} aria-pressed={ar} aria-label={tt('nav.ar')} tabIndex={off} onClick={() => { arm(AFTER_PRESS); withFeature('ar', () => useApp.setState({ ar: !ar })); }}><Icon name="camera" size={16} /><span className="lbl">{tt('nav.ar')}</span></button>}
+        <div className="seg glass" role="group" aria-label={tt('sky.mode')}>
+          <button className={mode === 'sensor' ? 'on' : ''} aria-pressed={mode === 'sensor'} tabIndex={off} onClick={() => { arm(AFTER_PRESS); if (mode !== 'sensor') void toggleSensors(); }}><Icon name="compass" size={16} />{tt('sky.point')}</button>
+          <button className={mode === 'touch' ? 'on' : ''} aria-pressed={mode === 'touch'} tabIndex={off} onClick={() => { arm(AFTER_PRESS); if (mode === 'sensor') void toggleSensors(); }}><Icon name="hand" size={16} />{tt('sky.drag')}</button>
+        </div>
       </div>
     </div>
   );
