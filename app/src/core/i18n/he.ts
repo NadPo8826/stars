@@ -196,7 +196,7 @@ export const he: Strings = {
   'shower.qua': 'הקוואדרנטידים', 'shower.lyr': 'הלירידים', 'shower.eta': 'האטא־אקווארידים', 'shower.sda': 'הדלתא־אקווארידים', 'shower.per': 'הפרסאידים',
   'shower.ori': 'האוריונידים', 'shower.leo': 'הלאונידים', 'shower.gem': 'הגמינידים', 'shower.urs': 'האורסידים',
   'buy.entry': 'קנו את הכוכב הזה', 'buy.entryCon': 'קנו את קבוצת הכוכבים הזו', 'buy.title': 'קנו כוכב',
-  'buy.disclaimer': 'השמות חיים בתוך Starloom. הם לא שמות אסטרונומיים רשמיים, וכל אחד יכול לתת לאותו כוכב שם משלו.',
+  'buy.disclaimer': 'השמות חיים בתוך Starloom. הם לא שמות אסטרונומיים רשמיים.',
   'buy.name': 'השם שתיתנו לכוכב', 'buy.from': 'ממי (לא חובה)', 'buy.message': 'הקדשה (לא חובה)', 'buy.photo': 'הוספת תמונה (לא חובה)',
   'buy.photoNote': 'התמונה נשמרת בטלפון הזה ובתמונת התעודה בלבד.',
   'buy.cta': 'קנייה ב־{price}', 'buy.failed': 'הרכישה לא הושלמה.',

@@ -2,6 +2,7 @@
 // Starting from a tap matters: iOS only shows its motion-access prompt in response to one.
 import { useEffect, useState } from 'react';
 import { useT } from '../core/i18n';
+import { opening, resumedAfterUpdate, updateChecked } from '../boot';
 import { toggleSensors } from './SkyView';
 import { Icon } from './icons';
 
@@ -25,13 +26,23 @@ export function Logo({ size = 200, animate = false }: { size?: number; animate?:
   );
 }
 
+/** The longest the weaving waits for the update check, in ms. */
+const HOLD = 700;
+
 export function Splash({ ready, onDone }: { ready: boolean; onDone: () => void }) {
-  const tt = useT(), [woven, setWoven] = useState(false), [busy, setBusy] = useState(false);
-  useEffect(() => { const id = window.setTimeout(() => setWoven(true), 1750); return () => window.clearTimeout(id); }, []);
+  // After an update that reloaded the page mid-animation, the mark is shown finished instead of weaving a second time.
+  const tt = useT(), [go, setGo] = useState(resumedAfterUpdate), [woven, setWoven] = useState(resumedAfterUpdate), [busy, setBusy] = useState(false);
+  // The weaving waits a moment for the update check: if a newer build is about to replace this page, that should happen before the animation.
+  useEffect(() => {
+    if (go) return; let live = true; const start = () => { if (live) setGo(true); };
+    const id = window.setTimeout(start, HOLD); void updateChecked.then(start);
+    return () => { live = false; window.clearTimeout(id); };
+  }, []);
+  useEffect(() => { if (!go || woven) return; opening.begun = true; const id = window.setTimeout(() => setWoven(true), 1750); return () => window.clearTimeout(id); }, [go]);
   const point = async () => { setBusy(true); await toggleSensors(); onDone(); };
   return (
     <div className="splash">
-      <Logo size={210} animate />
+      {go ? <Logo size={210} animate={!resumedAfterUpdate} /> : <div style={{ width: 210, height: 210 }} aria-hidden="true" />}
       <h1 className={'wordmark' + (woven ? ' in' : '')}>{tt('app.name').toUpperCase()}</h1>
       <p className={'tag' + (woven ? ' in' : '')}>{tt('start.tagline')}</p>
       <div className="start">

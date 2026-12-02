@@ -41,23 +41,25 @@ export function App() {
   const touring = useTour(s => s.on);
   useEffect(() => { boot().catch(() => setFailed(true)); }, []);
   if (failed) return <div className="app"><div className="center"><h1 className="display" style={{ fontSize: 34, color: 'var(--gold)' }}>{tt('app.name')}</h1><p className="muted">{tt('app.loadError')}</p></div></div>;
-  if (!catalog) return <div className="app"><Splash ready={false} onDone={() => setStarted(true)} /></div>;
   const top = stack[stack.length - 1], onSky = !top;
   return (
     <div className="app">
-      <ARLayer />
-      <SkyView />
-      <Chrome />
-      {onSky && selected && !timePanel && !guiding && !touring && <ObjectSheet />}
-      {onSky && !touring && <GuideOverlay />}
-      {onSky && <TourOverlay />}
-      {onSky && <TimePanel />}
-      {top && screenFor(top)}
-      <ArrivalWatcher />
-      <Celebration />
-      <Toast />
-      <Paywall />
-      {!started && <Splash ready onDone={() => setStarted(true)} />}
+      {catalog && <>
+        <ARLayer />
+        <SkyView />
+        <Chrome />
+        {onSky && selected && !timePanel && !guiding && !touring && <ObjectSheet />}
+        {onSky && !touring && <GuideOverlay />}
+        {onSky && <TourOverlay />}
+        {onSky && <TimePanel />}
+        {top && screenFor(top)}
+        <ArrivalWatcher />
+        <Celebration />
+        <Toast />
+        <Paywall />
+      </>}
+      {/* One opening screen from the first moment until the user starts: it keeps its place while the data loads, so its animation plays once. */}
+      {!started && <Splash ready={!!catalog} onDone={() => setStarted(true)} />}
       {night && <div className="night-veil" />}
     </div>
   );

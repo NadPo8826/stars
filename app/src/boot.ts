@@ -22,20 +22,31 @@ function fitHomeScreenApp() {
   apply(); window.addEventListener('resize', apply); window.addEventListener('orientationchange', () => window.setTimeout(apply, 300));
 }
 
-/** An installed web app keeps its old page alive for days. When the server has a newer build, load it (once per build, so it can never loop). */
-async function checkForUpdate() {
+/** Set by the opening screen once its animation has begun, so that an update which reloads the page after that can say so. */
+export const opening = { begun: false };
+const RESUME = 'starloom.resume';
+/** True when this page is the reload of an update that cut into the opening animation: the animation is not played a second time. */
+export const resumedAfterUpdate = (() => { try { const v = sessionStorage.getItem(RESUME) === '1'; sessionStorage.removeItem(RESUME); return v; } catch { return false; } })();
+
+/** An installed web app keeps its old page alive for days. When the server has a newer build, load it (once per build, so it can never loop).
+ *  When it does reload, the promise never settles, so nothing that waits for the check starts on a page that is about to go. */
+async function checkForUpdate(): Promise<void> {
   if (import.meta.env.DEV) return;
   try {
     const r = await fetch('./version.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
     const build = String((await r.json())?.build ?? ''); if (!build || build === __BUILD__) return;
     if (sessionStorage.getItem('starloom.update') === build) return;
     sessionStorage.setItem('starloom.update', build);
+    if (opening.begun) sessionStorage.setItem(RESUME, '1');
     const u = new URL(location.href); u.searchParams.set('v', build); location.replace(u.toString());   // a new address, so the cached page is not reused
+    return new Promise<void>(() => { /* leaving this page */ });
   } catch { /* offline: keep the build we have */ }
 }
 
+/** The check made as the app opens. The opening animation waits briefly for it, so an update lands before the animation and not in the middle of it. */
+export const updateChecked = checkForUpdate();
+
 export async function boot() {
-  void checkForUpdate();
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') void checkForUpdate(); });
   fitHomeScreenApp();
   await setLanguage(useApp.getState().lang);
