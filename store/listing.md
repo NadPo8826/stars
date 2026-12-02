@@ -20,6 +20,9 @@ Texts in code blocks are final wording, and each one is checked against the stor
 |---|---|
 | Bundle id / package name | `app.starloom.skymap` (placeholder in `app/capacitor.config.ts`; it cannot change after the first upload) |
 | Primary language | English (U.S.), plus a Hebrew localisation |
+| Countries | All countries and regions, in both stores |
+| Who sees which page | A phone set to Hebrew gets the Hebrew page (name, texts, pictures). Every other phone gets the English page |
+| Languages shown on the store page | The native builds must declare English and Hebrew (iOS: `CFBundleLocalizations` with `en` and `he`; Android: `resourceConfigurations`), so that the stores list both languages |
 | Category (Apple) | Primary: Education. Secondary: Reference |
 | Category (Google Play) | Education |
 | Price | Free, with in-app purchases |
