@@ -26,6 +26,8 @@ export function satLabel(id: ObjId, raw = satName(id)) { return id === ISS_ID ? 
 /** `name` is what the UI shows as the title: the name the user bought for the object if there is one, otherwise its
  *  real name. `realName` is always the real one, and with a bought name it also leads `kindLine`. */
 export interface ObjInfo { obj: SkyObj; name: string; realName: string; kindLine: string; alt: number; az: number; up: boolean; }
+/** Names to look an object up by, besides its real ones: other people's public names first, the user's own on top. */
+export const givenNames = (): Record<string, string> => { const s = useApp.getState(); return { ...Object.fromEntries(Object.values(s.publicNames).map(p => [p.obj, p.name])), ...Object.fromEntries(s.gifts.map(g => [g.obj, g.name])) }; };
 /** Everything the UI shows about an object right now (name in the current language, where it is in the sky). */
 export function objInfo(id: ObjId): ObjInfo | null {
   const s = useApp.getState(), cat = s.catalog; if (!cat) return null;

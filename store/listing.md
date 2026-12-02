@@ -306,6 +306,8 @@ Plus לתמיד
 שם משלכם לירח, בתוך Starloom
 ```
 
+Public names (one per star, seen by every user) are built but switched off, and their three products must not be created yet. See `store/public-names.md`.
+
 Apple also asks for a screenshot of each purchase screen for review: the Plus screen for the three Plus products and the naming screen for the rest (taken at the native-build stage, from the real build).
 
 ---

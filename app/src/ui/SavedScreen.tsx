@@ -34,7 +34,7 @@ export function SavedScreen() {
           <div className="card list">{gifts.map(g => (
             <button className="item" key={g.gid} onClick={() => push({ name: 'gift', gid: g.gid })}>
               <span className="gold" style={{ display: 'inline-flex', width: 36, justifyContent: 'center' }}><Icon name="sky" size={24} /></span>
-              <span className="grow"><span className="t">{g.name}</span><span className="s">{objInfo(g.obj)?.realName}{g.received ? ' · ' + tt('gift.received') : ''}</span></span>
+              <span className="grow"><span className="t">{g.name}</span><span className="s">{objInfo(g.obj)?.realName}{g.received ? ' · ' + tt('gift.received') : ''}{g.scope === 'public' && !g.received ? ' · ' + tt('pub.badge') : ''}</span></span>
               <Chevron />
             </button>))}</div>
         </>}

@@ -8,7 +8,7 @@ import type { StringKey } from '../core/i18n/en';
 import { ISS_ID, satCount, satInfo, satList, satellitesNow } from '../core/satellites';
 import { smallBodiesNow, smallCount } from '../core/smallbodies';
 import type { Constellation, ObjId, SkyObj } from '../core/types';
-import { hiddenHint, objInfo, orbStyle, satLabel, showInSky, useTick, type ObjInfo } from './common';
+import { givenNames, hiddenHint, objInfo, orbStyle, satLabel, showInSky, useTick, type ObjInfo } from './common';
 import { Icon } from './icons';
 import { DAILY_FREE, openPaywall, quotaLeft, useEntitlements, useQuota, withQuota } from '../core/entitlements';
 import { MoonDisc } from './TonightScreen';
@@ -156,7 +156,7 @@ export function FindScreen() {
     };
   }, [cat, lang]);
   const rows = useMemo(() => {
-    if (query) return [...smallHits(query), ...satHits(query), ...infos(searchObjects(cat, query, lang, 30, Object.fromEntries(useApp.getState().gifts.map(g => [g.obj, g.name]))).map(h => h.id))];
+    if (query) return [...smallHits(query), ...satHits(query), ...infos(searchObjects(cat, query, lang, 30, givenNames()).map(h => h.id))];
     switch (category) {
       case 'up': return upNow(lists.stars);
       case 'planets': return infos(BODY_IDS);

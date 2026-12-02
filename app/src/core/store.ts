@@ -2,7 +2,8 @@
 import { create } from 'zustand';
 import type { Catalog } from './catalog';
 import type { BodyState } from './astro';
-import type { GeoLocation, Layers, ObjId, StarGift } from './types';
+import type { GeoLocation, Layers, ObjId, PublicName, StarGift } from './types';
+import { nameRegistry, publicNamesOn } from './registry';
 
 export type Screen =
   | { name: 'find' } | { name: 'tonight' } | { name: 'learn' } | { name: 'lesson'; id: string }
@@ -34,6 +35,8 @@ export interface AppState {
   favs: ObjId[];
   /** Bought or received star names. Kept in their own storage entry because they can hold a photo. */
   gifts: StarGift[];
+  /** Public names by star, as last heard from the naming server. Empty while public names are switched off. */
+  publicNames: Record<string, PublicName>;
   recent: ObjId[];
   /** Bumped when satellite data arrives so views re-read it. */
   satVersion: number;
@@ -61,7 +64,7 @@ export const useApp = create<AppState>(() => ({
   night: !!prefs.night,
   layers: { ...DEFAULT_LAYERS, ...(prefs.layers || {}) },
   selected: null, guide: null, timePanel: false, stack: [], bodies: [], toast: null, celebrate: null, satVersion: 0,
-  favs: prefs.favs || [], recent: prefs.recent || [], gifts: loadGifts(),
+  favs: prefs.favs || [], recent: prefs.recent || [], gifts: loadGifts(), publicNames: {},
 }));
 useApp.subscribe(savePrefs);
 useApp.subscribe((s, prev) => { if (s.gifts !== prev.gifts) { try { localStorage.setItem(GKEY, JSON.stringify(s.gifts)); } catch { /* storage full or blocked */ } } });
@@ -86,6 +89,30 @@ export const toggleFav = (id: ObjId) => set(s => ({ favs: s.favs.includes(id) ? 
 export const addGift = (g: StarGift) => set(s => ({ gifts: [g, ...s.gifts.filter(x => x.gid !== g.gid)] }));
 export const updateGift = (gid: string, patch: Partial<StarGift>) => set(s => ({ gifts: s.gifts.map(g => g.gid === gid ? { ...g, ...patch } : g) }));
 export const removeGift = (gid: string) => set(s => ({ gifts: s.gifts.filter(g => g.gid !== gid) }));
+
+// ---- public names (switched off: see core/registry.ts)
+const PNKEY = 'starloom.publicNames';
+/** Brings the public names up to date: first the list kept from the last visit, then the server's, then any of this
+ *  device's own public names that were still waiting. Does nothing while public names are switched off. */
+export async function syncPublicNames() {
+  if (!publicNamesOn()) return;
+  const index = (rows: PublicName[]) => Object.fromEntries(rows.map(r => [r.obj, r]));
+  if (!Object.keys(get().publicNames).length) { try { set({ publicNames: index(JSON.parse(localStorage.getItem(PNKEY) || '[]')) }); } catch { /* nothing kept */ } }
+  const reg = nameRegistry();
+  for (const g of get().gifts) {
+    if (g.scope !== 'public' || g.received) continue;
+    try {
+      if (g.unsent) {   // paid for, but the server never confirmed: finish the claim
+        const r = await reg.claim(g.unsent, g);
+        updateGift(g.gid, r.state === 'taken' ? { scope: undefined, status: undefined, unsent: undefined } : { status: r.state, key: r.key, unsent: undefined });
+      } else if (g.key && g.status === 'pending') {
+        const st = await reg.status(g.obj, g.key);
+        if (st === 'gone') updateGift(g.gid, { scope: undefined, status: undefined, key: undefined }); else if (st !== 'pending') updateGift(g.gid, { status: st });
+      }
+    } catch { /* no connection: try again next time the app opens */ }
+  }
+  try { const rows = await reg.all(); set({ publicNames: index(rows) }); localStorage.setItem(PNKEY, JSON.stringify(rows)); } catch { /* no connection: keep the list we have */ }
+}
 /** Plays the one-time celebration for a bought star the first time its owner reaches it. */
 export function celebrateArrival(id: ObjId) {
   const g = get().gifts.find(x => x.obj === id && !x.celebrated); if (!g) return;

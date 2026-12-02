@@ -4,7 +4,8 @@ import { buyEntryKey, giftLink, NAMING, shrinkPhoto, tierOf } from '../core/nami
 import { drawCertificate, type CertStyle } from '../core/certificate';
 import { buildCertData } from './certData';
 import { purchases } from '../core/entitlements';
-import { addGift, pop, removeGift, replaceTop, toast, updateGift, useApp } from '../core/store';
+import { addGift, pop, removeGift, replaceTop, syncPublicNames, toast, updateGift, useApp } from '../core/store';
+import { canBuyPublic, nameRegistry, PUBLIC_NAMING, publicNamesOn, publicTier } from '../core/registry';
 import { isRtl, t, useT } from '../core/i18n';
 import type { StringKey } from '../core/i18n/en';
 import type { ObjId, StarGift } from '../core/types';
@@ -52,16 +53,33 @@ export function BuyStarScreen({ id }: { id: ObjId }) {
   const [style, setStyle] = useState<CertStyle>('midnight'), [at] = useState(() => Date.now());
   const [prices, setPrices] = useState<Record<string, string>>({});
   useEffect(() => { void purchases().prices().then(setPrices).catch(() => undefined); }, []);
+  // Public names (switched off: see core/registry.ts). While they are off there is no choice to make and `scope` stays private.
+  const [scope, setScope] = useState<'private' | 'public'>('private'), held = useApp(s => s.publicNames[id]);
   if (!info) return null;
-  const tier = tierOf(info.obj), price = prices[NAMING[tier].product] ?? NAMING[tier].price;
+  const tier = tierOf(info.obj), pubTier = publicNamesOn() && canBuyPublic(info.obj) ? publicTier(tier) : null;
+  const priceOf = (p: { product: string; price: string }) => prices[p.product] ?? p.price;
+  const product = scope === 'public' && pubTier ? PUBLIC_NAMING[pubTier] : NAMING[tier], price = priceOf(product);
   const pick = async (f?: File) => { if (f) { try { setPhoto(await shrinkPhoto(f)); } catch { /* unreadable picture: ignore */ } } };
   const buy = async () => {
     setBusy(true);
-    const ok = await purchases().buy(NAMING[tier].product).catch(() => false);
-    setBusy(false);
-    if (!ok) { toast(tt('buy.failed')); return; }
+    // A public name is held for this buyer before any money moves, so two people cannot pay for the same star.
+    let hold: string | undefined;
+    if (scope === 'public') {
+      const h = await nameRegistry().reserve(id).catch(() => undefined);
+      if (!h) { setBusy(false); if (h === null) { setScope('private'); void syncPublicNames(); } toast(tt(h === null ? 'pub.lost' : 'pub.offline'), 6000); return; }
+      hold = h.hold;
+    }
+    const ok = await purchases().buy(product.product).catch(() => false);
+    if (!ok) { setBusy(false); toast(tt('buy.failed')); return; }
     const g: StarGift = { gid: 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), obj: id, name: name.trim(), from: from.trim(), message: message.trim(), at: Date.now(), photo, ...(style === 'charter' || style === 'atlas' ? { style } : {}) };
-    addGift(g); replaceTop({ name: 'gift', gid: g.gid });
+    if (hold) {
+      const r = await nameRegistry().claim(hold, g).catch(() => null);
+      if (!r) Object.assign(g, { scope: 'public', status: 'pending', unsent: hold });   // paid, not confirmed yet: finished the next time the app opens
+      else if (r.state === 'taken') toast(tt('pub.lostPaid'), 10000);
+      else Object.assign(g, { scope: 'public', status: r.state, key: r.key });
+    }
+    setBusy(false); addGift(g); replaceTop({ name: 'gift', gid: g.gid });
+    if (hold) void syncPublicNames();
   };
   return (
     <div className="screen solid">
@@ -72,9 +90,16 @@ export function BuyStarScreen({ id }: { id: ObjId }) {
           <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontSize: 17, fontWeight: 600 }}>{info.realName}</div><div className="muted" style={{ fontSize: 12 }}>{info.kindLine}</div></div>
           <span className="pricetag num">{tt(`tier.${tier}` as StringKey)} · {price}</span>
         </div>
+        {pubTier && <div className="scope-pick" role="radiogroup">
+          {(['private', 'public'] as const).map(sc => { const gone = sc === 'public' && !!held; return (
+            <button key={sc} type="button" role="radio" aria-checked={scope === sc} disabled={gone} className={'scope' + (scope === sc ? ' on' : '')} onClick={() => setScope(sc)}>
+              <span className="row"><b>{tt(`pub.${sc}` as StringKey)}</b>{!gone && <span className="num">{priceOf(sc === 'public' ? PUBLIC_NAMING[pubTier] : NAMING[tier])}</span>}</span>
+              <small>{gone ? tt('pub.taken', { name: held.name }) : tt(`pub.${sc}Sub` as StringKey)}</small>
+            </button>); })}
+        </div>}
         <div className="promise">
           <b><Icon name="sky" size={18} />{tt('buy.promise')}</b>
-          <ul>{(['buy.get1', 'buy.get2', 'buy.get3'] as StringKey[]).map(k => <li key={k}><Icon name="check" size={15} />{tt(k)}</li>)}</ul>
+          <ul>{((scope === 'public' ? ['pub.get1', 'buy.get2', 'buy.get3', 'pub.get4'] : ['buy.get1', 'buy.get2', 'buy.get3']) as StringKey[]).map(k => <li key={k}><Icon name="check" size={15} />{tt(k)}</li>)}</ul>
           <small>{tt('buy.disclaimer')} <LegalAgree part="naming" /></small>
         </div>
         <TextField label={tt(info.obj.kind === 'moon' ? 'buy.nameMoon' : 'buy.name')} max={LIMITS.name} value={name} onChange={setName} />
@@ -109,9 +134,20 @@ function GiftView({ g, info }: { g: StarGift; info: ObjInfo }) {
   const [editing, setEditing] = useState(false), [asking, setAsking] = useState(false);
   const [name, setName] = useState(g.name), [from, setFrom] = useState(g.from), [message, setMessage] = useState(g.message);
   const [picture, setPicture] = useState('');
+  // A public name of our own (switched off: see core/registry.ts): its state is shown, and changes go through the server.
+  const pub = g.scope === 'public' && !g.received && publicNamesOn();
+  const saveChanges = async () => {
+    const patch: Partial<StarGift> = { name: name.trim(), from: from.trim(), message: message.trim() };
+    if (pub && g.key && patch.name !== g.name) { try { patch.status = await nameRegistry().rename(g.obj, g.key, patch.name!); } catch { toast(tt('pub.offline')); return; } }
+    updateGift(g.gid, patch); setEditing(false); if (pub) void syncPublicNames();
+  };
+  const remove = async () => {
+    if (pub && g.key) { try { await nameRegistry().release(g.obj, g.key); } catch { toast(tt('pub.offline')); return; } }
+    removeGift(g.gid); pop(); if (pub) void syncPublicNames();
+  };
   const cat = useApp(st => st.catalog), lang = useApp(st => st.lang), style: CertStyle = g.style ?? 'midnight';
   // Redraw when anything printed on the certificate changes (the photo is long, so only its presence and size are keyed).
-  const key = JSON.stringify([g.obj, g.name, g.from, g.message, g.at, g.photo?.length ?? 0, style, lang, !!cat]);
+  const key = JSON.stringify([g.obj, g.name, g.from, g.message, g.at, g.photo?.length ?? 0, style, lang, !!cat, g.scope, g.status]);
   const render = async () => { const c = await drawCertificate(style, buildCertData(g, info, cat!), cat!); return new Promise<Blob>((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('picture')), 'image/jpeg', 0.93)); };
   useEffect(() => { if (!cat) return; let live = true, url = ''; setPicture(''); void render().then(b => { if (live) { url = URL.createObjectURL(b); setPicture(url); } }, () => undefined); return () => { live = false; if (url) URL.revokeObjectURL(url); }; }, [key]);
   const share = async () => {
@@ -135,6 +171,7 @@ function GiftView({ g, info }: { g: StarGift; info: ObjInfo }) {
           <button className="secondary" style={{ flex: 1 }} onClick={() => void share()}><Icon name="arrow" size={18} flip={isRtl()} />{tt('gift.share')}</button>
           <button className="secondary" style={{ flex: 1 }} onClick={() => void save()}><Icon name="check" size={18} />{tt('gift.save')}</button>
         </div>
+        {pub && <div className="note">{tt(`pub.${g.status ?? 'pending'}` as StringKey)}</div>}
         <p className="credit" style={{ textAlign: 'center' }}>{t('gift.note')}</p>
         {editing && <>
           <div className="promise">
@@ -145,16 +182,16 @@ function GiftView({ g, info }: { g: StarGift; info: ObjInfo }) {
         <TextField label={tt(info.obj.kind === 'moon' ? 'buy.nameMoon' : 'buy.name')} max={LIMITS.name} value={name} onChange={setName} />
           <TextField label={tt('buy.from')} max={LIMITS.from} value={from} onChange={setFrom} />
           <TextField label={tt('buy.message')} max={LIMITS.message} value={message} onChange={setMessage} area />
-          <p className="credit">{tt('gift.linkNote')}</p>
+          <p className="credit">{tt('gift.linkNote')}{pub ? ' ' + tt('pub.editNote') : ''}</p>
           <div className="actions">
-            <button className="primary" disabled={!name.trim()} onClick={() => { updateGift(g.gid, { name: name.trim(), from: from.trim(), message: message.trim() }); setEditing(false); }}>{tt('gift.saveChanges')}</button>
+            <button className="primary" disabled={!name.trim()} onClick={() => void saveChanges()}>{tt('gift.saveChanges')}</button>
             <button className="secondary" onClick={() => { setName(g.name); setFrom(g.from); setMessage(g.message); setEditing(false); }}>{tt('common.cancel')}</button>
           </div>
         </>}
         {asking && <div className="note" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <span>{tt('gift.removeAsk')}</span>
+          <span>{tt(pub ? 'pub.removeAsk' : 'gift.removeAsk')}</span>
           <div className="actions">
-            <button className="secondary danger" style={{ flex: 1 }} onClick={() => { removeGift(g.gid); pop(); }}>{tt('gift.remove')}</button>
+            <button className="secondary danger" style={{ flex: 1 }} onClick={() => void remove()}>{tt('gift.remove')}</button>
             <button className="secondary" style={{ flex: 1 }} onClick={() => setAsking(false)}>{tt('common.cancel')}</button>
           </div>
         </div>}

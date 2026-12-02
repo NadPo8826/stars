@@ -3,11 +3,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { getArticle, imageUrl, starFacts, type ArticleResult, type StarFacts } from '../core/content';
 import { assetUrl, getObj, nameOf } from '../core/catalog';
 import { bvToClass, moonPhaseAngle, jupiterMoons } from '../core/astro';
-import { addRecent, pop, push, select, simNow, toggleFav, useApp } from '../core/store';
+import { addRecent, pop, push, select, simNow, toast, toggleFav, useApp } from '../core/store';
 import { fmtNum, fmtSmart, fmtTime, t, useT } from '../core/i18n';
 import type { StringKey } from '../core/i18n/en';
 import { PLANETS, SUN } from '../data/planets';
 import { buyEntryKey, canBuy } from '../core/naming';
+import { nameRegistry, publicNamesOn } from '../core/registry';
 import { satInfo } from '../core/satellites';
 import { can, openPaywall, useEntitlements, withFeature } from '../core/entitlements';
 import type { ObjId, SkyObj } from '../core/types';
@@ -47,6 +48,20 @@ export function FavButton({ id, glass = false }: { id: ObjId; glass?: boolean })
     style={{ background: glass ? undefined : 'var(--tile)', color: on ? 'var(--gold)' : undefined }}><Icon name="heart" size={18} solid={on} /></button>;
 }
 
+/** The public name someone else gave this star, with a way to report it. Nothing while public names are switched
+ *  off (see core/registry.ts), and nothing when the public name is the user's own: then it is already the title. */
+function PublicNameLine({ id }: { id: ObjId }) {
+  const tt = useT(), pn = useApp(s => s.publicNames[id]), own = useApp(s => s.gifts.some(g => g.obj === id && g.scope === 'public' && !g.received)), [asking, setAsking] = useState(false);
+  if (!pn || own || !publicNamesOn()) return null;
+  const send = () => { setAsking(false); void nameRegistry().report(id).then(() => toast(tt('pub.reported')), () => toast(tt('pub.offline'))); };
+  return (
+    <div className="pubname">
+      <span><Icon name="sky" size={15} /><b><bdi>{pn.name}</bdi></b><i>{tt('pub.label')}</i></span>
+      {asking ? <span>{tt('pub.reportAsk')}<button className="link" onClick={send}>{tt('pub.reportSend')}</button><button className="link" onClick={() => setAsking(false)}>{tt('common.cancel')}</button></span>
+        : <button className="link" onClick={() => setAsking(true)}>{tt('pub.report')}</button>}
+    </div>);
+}
+
 /** Compact card for the selected object, sitting above the dock. */
 export function ObjectSheet() {
   const mine = useApp(s => s.gifts.find(g => g.obj === s.selected));
@@ -64,6 +79,7 @@ export function ObjectSheet() {
         <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 5 }}>
           <div className="eyebrow plain">{info.kindLine}</div>
           <h2>{info.name}</h2>
+          <PublicNameLine id={id} />
         </div>
         <div className="row-gap">
           {canBuy(obj) && (mine
@@ -229,6 +245,7 @@ export function ObjectPage({ id }: { id: ObjId }) {
 
           {id === 'planet:jupiter' && <MoonsStrip planet="jupiter" />}
           {id === 'planet:saturn' && <MoonsStrip planet="saturn" />}
+          <PublicNameLine id={id} />
           {canBuy(obj) && mineP && <button className="secondary buy" onClick={() => push({ name: 'gift', gid: mineP.gid })}><Icon name="sky" size={18} />{tt('gift.view')}</button>}
           {canBuy(obj) && !mineP && <button className="secondary buy" onClick={() => push({ name: 'buy', id })}><Icon name="sky" size={18} />{tt(buyEntryKey(obj))}</button>}
           {about ? <><h2>{tt('obj.about')}</h2><div className="prose"><Paras text={about.summary} /></div></>

@@ -53,7 +53,7 @@ export function buildCertData(g: StarGift, info: ObjInfo, cat: Catalog): CertDat
   }
   return {
     rtl: isRtl(), lang, title: t(kind === 'con' ? 'cert.titleCon' : kind === 'planet' ? 'cert.titlePlanet' : kind === 'moon' ? 'cert.titleMoon' : 'cert.title'), pre: t(`cert.pre.${kind}`), real, verb: t(`cert.verb.${kind}`), name: g.name,
-    message: g.message, from: g.from ? t('gift.from', { name: g.from }) : '', facts, dateLabel: t('cert.date'), date: fmtDay(g.at), noLabel: t('cert.no'), no: certNumber(g), note: '',   // the wording above already says the name is the one used in the Starloom sky
+    message: g.message, from: g.from ? t('gift.from', { name: g.from }) : '', facts, dateLabel: t('cert.date'), date: fmtDay(g.at), noLabel: t('cert.no'), no: certNumber(g), note: g.scope === 'public' && g.status === 'live' ? t('cert.notePublic') : '',   // the wording above already says the name is the one used in the Starloom sky
     year: new Date(g.at).getFullYear(), cardinals: [t('dir.N'), t('dir.E'), t('dir.S'), t('dir.W')], photo: g.photo, chart,
   };
 }

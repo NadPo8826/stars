@@ -6,7 +6,7 @@ import { loadSatellites } from './core/satellites';
 import { loadSmallBodies } from './core/smallbodies';
 import { loadMoons } from './core/moons';
 import { locate, setDeclinationFor } from './core/sensors';
-import { addGift, push, setLocation, useApp } from './core/store';
+import { addGift, push, setLocation, syncPublicNames, useApp } from './core/store';
 import { decodeGift } from './core/naming';
 
 /** Installed on an iPhone's home screen, the page can come up shorter than the screen by about the height of the
@@ -67,6 +67,7 @@ export async function boot() {
     } catch { /* keep the built-in starting point */ }
   }
   const loc = useApp.getState().location; setDeclinationFor(loc.lat, loc.lon);
+  void syncPublicNames();   // does nothing while public names are switched off
   void loadSatellites().then(ok => { if (ok) useApp.setState(s => ({ satVersion: s.satVersion + 1 })); });
   void loadSmallBodies().then(ok => { if (ok) useApp.setState(s => ({ satVersion: s.satVersion + 1 })); });
   void loadMoons().then(ok => { if (ok) useApp.setState(s => ({ satVersion: s.satVersion + 1 })); });

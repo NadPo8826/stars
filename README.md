@@ -55,7 +55,7 @@ Star, constellation and planet names for about twenty languages already ship in 
 
 ## Paid tiers
 
-The free tier has the sky map, search and guided finding with a daily allowance, the first lessons and the first tour stops. Starloom Plus opens the rest, and names for stars are sold one at a time. Every sellable feature is named in `app/src/core/entitlements.ts` and checked through `can()` / `withFeature()`; naming products are in `app/src/core/naming.ts`. Until a `PurchaseProvider` for the stores is plugged in, the built-in stand-in unlocks purchases on the device without taking payment, and the purchase screens say so. Product ids, prices and store texts are listed in `store/listing.md`.
+The free tier has the sky map, search and guided finding with a daily allowance, the first lessons and the first tour stops. Starloom Plus opens the rest, and names for stars are sold one at a time. Every sellable feature is named in `app/src/core/entitlements.ts` and checked through `can()` / `withFeature()`; naming products are in `app/src/core/naming.ts`. Until a `PurchaseProvider` for the stores is plugged in, the built-in stand-in unlocks purchases on the device without taking payment, and the purchase screens say so. Product ids, prices and store texts are listed in `store/listing.md`. A second kind of name, public and one per star, is built behind a switch that is off (`app/src/core/registry.ts`, `store/public-names.md`).
 
 ## Data and licences
 

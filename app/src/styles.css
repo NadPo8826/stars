@@ -448,3 +448,20 @@ button.promise { text-align: start; width: 100%; }
 .pay-legal { margin: 0; text-align: center; line-height: 1.5; }
 .pay-legal a, .promise small a { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
 a.item { text-decoration: none; color: inherit; }
+
+/* Public names (prepared, switched off: see core/registry.ts): the private/public choice on the buy screen, and the
+   line that shows someone else's public name on a star. */
+.scope-pick { display: flex; flex-direction: column; gap: 8px; }
+.scope { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 16px; text-align: start; background: var(--tile); border: 1px solid rgba(170, 195, 255, 0.18); color: var(--text); }
+.scope .row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.scope b { font-size: 15.5px; font-weight: 600; }
+.scope .num { font-size: 14px; font-weight: 600; color: var(--gold-soft); }
+.scope small { font-size: 12.5px; line-height: 1.45; color: var(--muted); }
+.scope.on { border-color: rgba(242, 200, 121, 0.7); background: rgba(242, 200, 121, 0.1); }
+.scope:disabled { opacity: 0.6; }
+.pubname { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 10px; font-size: 13.5px; }
+.pubname > span { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; min-width: 0; }
+.pubname svg { flex: none; color: var(--gold); }
+.pubname b { font-weight: 600; color: var(--gold-soft); }
+.pubname i { font-style: normal; color: var(--muted); font-size: 12.5px; }
+.pubname .link { min-height: 32px; padding: 0 4px; font-size: 12.5px; }

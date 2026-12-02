@@ -92,6 +92,9 @@ export class SkyRenderer {
   sats: SatPoint[] = [];
   /** Objects carrying a name the user bought, drawn with that name on the map. */
   named: { id: ObjId; name: string }[] = [];
+  /** Public names given by other people (see core/registry.ts): drawn more quietly than the user's own, and only
+   *  once the view is zoomed in or the star is selected. Empty while public names are switched off. */
+  publicNamed: { id: ObjId; name: string }[] = [];
   private focus: string | null = null;
   private lang = 'en'; private fontDisplay = 'serif'; private fontBody = 'sans-serif'; private rtl = false;
   private cardinals: string[] = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
@@ -603,6 +606,13 @@ export class SkyRenderer {
         g.fillStyle = GOLD; g.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 - Math.PI / 2, rr = k % 2 ? 2.6 : 8; g.lineTo(p.x + Math.cos(a) * rr, p.y - 18 + Math.sin(a) * rr); } g.fill();
         g.font = `600 13px ${this.fontBody}`; const tw = g.measureText(nm.name).width; free(p.x - tw / 2 - 4, p.y - 46, tw + 8, 18);
         text(nm.name, p.x, p.y - 36, `600 13px ${this.fontBody}`, GOLD_SOFT, 'center');
+      }
+      for (const nm of this.publicNamed) {
+        const picked = nm.id === this.selected; if (!picked && this.fov > 45) continue;
+        const d = this.dirOf(nm.id); if (!d || d.dot(fwd) < cosLim || (this.layers.ground && !this.ar && d.y < 0)) continue; this.toScreen(d, p); if (!p.front) continue;
+        g.font = `500 11.5px ${this.fontBody}`; const tw = g.measureText(nm.name).width; if (!free(p.x - tw / 2 - 10, p.y - 30, tw + 20, 15) && !picked) continue;
+        g.fillStyle = 'rgba(246,214,150,0.85)'; g.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 - Math.PI / 2, rr = k % 2 ? 1.5 : 4.5; g.lineTo(p.x - tw / 2 - 7 + Math.cos(a) * rr, p.y - 23 + Math.sin(a) * rr); } g.fill();
+        text(nm.name, p.x + 3, p.y - 22, `500 11.5px ${this.fontBody}`, 'rgba(246,214,150,0.85)', 'center');
       }
       // constellation names
       if (this.fov > 22) for (const c of this.conLabels) {
