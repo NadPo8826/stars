@@ -22,6 +22,7 @@ const CAPTIONS = {
     '5-time': ['Travel through time', 'The sky on any night, past or future'],
     '6-certificate': ['Name a star', 'A gift with a personal certificate, for someone you love'],
     '7-learn': ['Get to know the sky', 'Short lessons, myths and legends'],
+    '8-night': ['Easy on your eyes in the dark', 'A red night mode that keeps your night vision'],
     feature: 'Every star in the sky, and its story',
   },
   he: {
@@ -32,6 +33,7 @@ const CAPTIONS = {
     '5-time': ['מסע בזמן', 'השמיים בכל לילה, בעבר או בעתיד'],
     '6-certificate': ['תנו שם לכוכב', 'מתנה עם תעודה אישית, למי שאוהבים'],
     '7-learn': ['להכיר את השמיים', 'שיעורים קצרים, מיתוסים ואגדות'],
+    '8-night': ['לא מסנוור בחושך', 'מצב לילה אדום ששומר על ראיית הלילה'],
     feature: 'כל כוכב בשמיים, עם הסיפור שלו',
   },
 };

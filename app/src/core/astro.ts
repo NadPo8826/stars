@@ -43,16 +43,16 @@ export function worldFromAltAz(altDeg: number, azDeg: number): Vec3 {
   return [c * Math.sin(z), Math.sin(a), -c * Math.cos(z)];
 }
 
-export interface BodyState { id: ObjId; ra: number; dec: number; distAu: number; mag: number; phase: number; }
+export interface BodyState { id: ObjId; ra: number; dec: number; distAu: number; mag: number; phase: number; /** Saturn only: how far its rings are opened toward us, in degrees. */ ringTilt?: number; }
 
 /** Topocentric J2000 position and brightness of the Sun, Moon and planets. */
 export function bodyStates(date: Date, lat: number, lon: number): BodyState[] {
   const t = A.MakeTime(date), obs = new A.Observer(lat, lon, 0);
   return BODY_IDS.map(id => {
     const b = BODIES[id], e = A.Equator(b, t, obs, false, true);
-    let mag = id === 'sun' ? -26.7 : 0, phase = 1;
-    try { const il = A.Illumination(b, t); mag = il.mag; phase = il.phase_fraction; } catch { /* keep defaults */ }
-    return { id, ra: e.ra * 15, dec: e.dec, distAu: e.dist, mag, phase };
+    let mag = id === 'sun' ? -26.7 : 0, phase = 1, ringTilt: number | undefined;
+    try { const il = A.Illumination(b, t); mag = il.mag; phase = il.phase_fraction; ringTilt = il.ring_tilt ?? undefined; } catch { /* keep defaults */ }
+    return { id, ra: e.ra * 15, dec: e.dec, distAu: e.dist, mag, phase, ringTilt };
   });
 }
 

@@ -11,6 +11,7 @@ import { LocationScreen, SettingsScreen } from './ui/SettingsScreens';
 import { TourOverlay, useTour } from './ui/Tour';
 import { ARLayer, GuideOverlay, Paywall, TimePanel, Toast } from './ui/Overlays';
 import { Splash } from './ui/Splash';
+import { CalibrateScreen } from './ui/FirstSteps';
 import { ArrivalWatcher, Celebration } from './ui/Celebration';
 import { SavedScreen } from './ui/SavedScreen';
 import { BuyStarScreen, GiftScreen } from './ui/NamingScreens';
@@ -26,6 +27,7 @@ function screenFor(s: Screen) {
     case 'object': return <ObjectPage id={s.id} key={s.id} />;
     case 'settings': return <SettingsScreen />;
     case 'location': return <LocationScreen />;
+    case 'calibrate': return <CalibrateScreen />;
     case 'saved': return <SavedScreen />;
     case 'buy': return <BuyStarScreen id={s.id} key={s.id} />;
     case 'gift': return <GiftScreen gid={s.gid} key={s.gid} />;

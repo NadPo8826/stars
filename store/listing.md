@@ -210,7 +210,7 @@ Release notes for the first version:
 
 ## 4. Screenshots
 
-Seven screens, in this order. Ready-made images are in `store/screenshots/`:
+Eight screens, in this order (Google Play takes at most eight, Apple ten). Ready-made images are in `store/screenshots/`:
 
 - `apple/en`, `apple/he` – 1290 × 2796 (iPhone 6.7" / 6.9" slot, the only size Apple needs for an iPhone-only app)
 - `play/en`, `play/he` – 1080 × 2160
@@ -226,6 +226,7 @@ Seven screens, in this order. Ready-made images are in `store/screenshots/`:
 | 5 | Time travel | Travel through time | מסע בזמן |
 | 6 | Certificate | Name a star | תנו שם לכוכב |
 | 7 | Learn | Get to know the sky | להכיר את השמיים |
+| 8 | Night vision | Easy on your eyes in the dark | לא מסנוור בחושך |
 
 Each picture also carries a second, smaller line under the caption (the wording is in `store/frame-shots.js`).
 The pictures come from the real app (`store/make-shots.js` captures them, `store/frame-shots.js` adds the caption and frame), so they can be made again after any change to the app.

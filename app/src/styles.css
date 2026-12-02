@@ -465,3 +465,38 @@ a.item { text-decoration: none; color: inherit; }
 .pubname b { font-weight: 600; color: var(--gold-soft); }
 .pubname i { font-style: normal; color: var(--muted); font-size: 12.5px; }
 .pubname .link { min-height: 32px; padding: 0 4px; font-size: 12.5px; }
+
+/* First-launch screens (place, pointing the phone) on the opening screen's backdrop, and the compass-calibration screen. */
+.first-art { width: min(100%, 250px); height: auto; margin-bottom: 6px; }
+.splash.first { gap: 12px; }
+.splash.first > * { animation: rise 0.3s ease-out; }
+.splash.first h1 { font: 400 30px/1.15 var(--font-display); color: var(--gold-soft); }
+.splash.first p { max-width: 330px; color: #C9D3F2; font-size: 15px; line-height: 1.55; }
+.splash.first p.fine { color: var(--muted); font-size: 13px; }
+.splash.first .start { margin-top: 12px; min-height: 0; gap: 8px; }
+.splash.first .start > * { flex: none; }
+.first-dots { display: flex; gap: 8px; margin-top: 10px; direction: ltr; }
+[dir="rtl"] .first-dots { flex-direction: row-reverse; }
+.first-dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(170, 195, 255, 0.28); }
+.first-dots i.on { background: var(--gold); }
+.splash > .first-dots { opacity: 0; transition: opacity 0.4s; }
+.splash > .first-dots.in, .splash.first > .first-dots { opacity: 1; }
+.card.cal { align-items: center; }
+.cal-steps { margin: 4px 0 0; padding-inline-start: 22px; display: flex; flex-direction: column; gap: 12px; font-size: 15px; line-height: 1.5; color: #DCE4FA; }
+.cal-steps li::marker { color: var(--gold); font-weight: 600; }
+
+/* One short fact under an object's name. */
+.fact { font-size: 14px; line-height: 1.45; color: var(--gold-soft); }
+.sheet .fact { margin-top: -4px; }
+
+/* Tonight, from sunset to sunrise: gold where the object is above the horizon, brighter the higher it is. */
+.nightbar { display: flex; flex-direction: column; gap: 4px; }
+.nightbar .track { position: relative; height: 8px; border-radius: 4px; overflow: hidden; background: rgba(170, 195, 255, 0.1); }
+.nightbar .track i { position: absolute; inset: 0; }
+.nightbar .track u { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #fff; border-radius: 1px; }
+[dir="rtl"] .nightbar .track { transform: scaleX(-1); }
+.nightbar .ends { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+.nightbar.row { flex-direction: row; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); }
+.nightbar.row .track { flex: 1; }
+.nightbar.row span { display: inline-flex; align-items: center; gap: 3px; }
+.splash .start .only { flex: none; min-height: 54px; }

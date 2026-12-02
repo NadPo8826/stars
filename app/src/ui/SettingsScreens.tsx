@@ -61,6 +61,10 @@ export function SettingsScreen() {
             <span className="gold" style={{ display: 'inline-flex' }}><Icon name="pin" size={20} /></span>
             <span className="grow"><span className="t">{locName(loc)}</span><span className="s num"><Coords lat={loc.lat} lon={loc.lon} /></span></span><Chevron />
           </button>
+          <button className="item" onClick={() => push({ name: 'calibrate' })}>
+            <span className="gold" style={{ display: 'inline-flex' }}><Icon name="compass" size={20} /></span>
+            <span className="grow"><span className="t">{tt('cal.title')}</span><span className="s">{tt('cal.rowHint')}</span></span><Chevron />
+          </button>
         </div>
         <div className="label">{tt('legal.title')}</div>
         <div className="card list">

@@ -5,6 +5,7 @@ import { useT } from '../core/i18n';
 import { opening, resumedAfterUpdate, updateChecked } from '../boot';
 import { toggleSensors } from './SkyView';
 import { Icon } from './icons';
+import { FirstSteps, isFirstLaunch } from './FirstSteps';
 
 // The mark is an astroid (four-point star) made of straight threads strung between four spokes, like string art on a loom.
 const K = 13, R = 76, C = 100;
@@ -32,6 +33,8 @@ const HOLD = 700;
 export function Splash({ ready, onDone }: { ready: boolean; onDone: () => void }) {
   // After an update that reloaded the page mid-animation, the mark is shown finished instead of weaving a second time.
   const tt = useT(), [go, setGo] = useState(resumedAfterUpdate), [woven, setWoven] = useState(resumedAfterUpdate), [busy, setBusy] = useState(false);
+  // A new user goes on from here to two short screens (place, pointing the phone). Everyone else chooses how to look around right away.
+  const [first] = useState(isFirstLaunch), [steps, setSteps] = useState(false);
   // The weaving waits a moment for the update check: if a newer build is about to replace this page, that should happen before the animation.
   useEffect(() => {
     if (go) return; let live = true; const start = () => { if (live) setGo(true); };
@@ -40,17 +43,20 @@ export function Splash({ ready, onDone }: { ready: boolean; onDone: () => void }
   }, []);
   useEffect(() => { if (!go || woven) return; opening.begun = true; const id = window.setTimeout(() => setWoven(true), 1750); return () => window.clearTimeout(id); }, [go]);
   const point = async () => { setBusy(true); await toggleSensors(); onDone(); };
+  if (steps) return <FirstSteps onDone={onDone} />;
   return (
     <div className="splash">
       {go ? <Logo size={210} animate={!resumedAfterUpdate} /> : <div style={{ width: 210, height: 210 }} aria-hidden="true" />}
       <h1 className={'wordmark' + (woven ? ' in' : '')}>{tt('app.name').toUpperCase()}</h1>
       <p className={'tag' + (woven ? ' in' : '')}>{tt('start.tagline')}</p>
       <div className="start">
-        {woven && ready && <>
+        {woven && ready && first && <button className="primary only" onClick={() => setSteps(true)}>{tt('start.begin')}</button>}
+        {woven && ready && !first && <>
           <button className="primary" disabled={busy} onClick={point}><Icon name="compass" size={20} />{tt('start.point')}</button>
           <button className="link" onClick={onDone}>{tt('start.drag')}</button>
         </>}
       </div>
+      {first && <div className={'first-dots' + (woven && ready ? ' in' : '')} aria-hidden="true"><i className="on" /><i /><i /></div>}
     </div>
   );
 }

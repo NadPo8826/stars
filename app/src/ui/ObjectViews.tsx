@@ -19,6 +19,8 @@ import { perihelionDate, smallBody, smallInfo } from '../core/smallbodies';
 import { saturnMoons, type PlanetMoon } from '../core/moons';
 import { getAbout, type About } from '../core/content';
 import { mythsFor, useMyths } from './LearnScreens';
+import { NightBar } from './NightBar';
+import { factFor } from '../data/facts';
 
 const LIGHT_MIN_PER_AU = 8.3168;
 /** Colour of the placeholder disc shown until (or instead of) a photo, as a star-like colour index. */
@@ -72,7 +74,7 @@ export function ObjectSheet() {
   const { obj } = info, isSat = obj.kind === 'satellite', sat = isSat ? satInfo(id, new Date(simNow()), useApp.getState().location.lat, useApp.getState().location.lon) : null;
   const isShower = obj.kind === 'shower', small = obj.kind === 'comet' || obj.kind === 'asteroid' ? smallInfo(id, new Date(simNow())) : null, minor = isSat || isShower || !!small, smallOrbit = small ? smallBody(id) : null;
   const dist = minor ? null : distanceTile(obj, facts), isCon = obj.kind === 'constellation';
-  const hidden = hiddenHint(info, isSat ? undefined : rs);
+  const hidden = hiddenHint(info, isSat ? undefined : rs), fact = factFor(id, lang);
   return (
     <section className="sheet glass" aria-label={info.name}>
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
@@ -88,6 +90,7 @@ export function ObjectSheet() {
           {!minor && <FavButton id={id} />}
           <button className="round" aria-label={tt('common.close')} onClick={() => select(null)} style={{ background: 'var(--tile)' }}><Icon name="close" size={16} /></button></div>
       </div>
+      {fact && <p className="fact">{fact}</p>}
       <div className={'tiles' + (dist || sat || small ? '' : isCon ? ' three' : ' three')}>
         {small && <div className="tile"><b className="num">{fmtMag(small.mag)}</b><span>{tt('obj.magnitude')}</span></div>}
         {!isCon && !minor && <div className="tile"><b className="num">{fmtMag(obj.mag)}</b><span>{tt('obj.magnitude')}</span></div>}
@@ -99,6 +102,7 @@ export function ObjectSheet() {
         {sat && <div className="tile"><b className="num">{tt('u.kms', { n: fmtNum(sat.speedKms, 1) })}</b><span>{tt('sat.speed')}</span></div>}
         {isCon && <div className="tile"><b style={{ fontSize: 13.5, lineHeight: 1.2, whiteSpace: 'normal', textAlign: 'center' }}>{info.up ? tt('obj.upNow') : tt('obj.belowNow')}</b><span>{obj.names.la}</span></div>}
       </div>
+      {!minor && !rs?.neverUp && <NightBar obj={obj} compact />}
       {rs && !rs.alwaysUp && !rs.neverUp && (
         <div className="times num"><span>{tt('obj.rises')} <b>{fmtTime(rs.rise)}</b></span><span>{tt('obj.highest')} <b>{fmtTime(rs.transit)}</b></span><span>{tt('obj.sets')} <b>{fmtTime(rs.set)}</b></span></div>
       )}
@@ -232,6 +236,7 @@ export function ObjectPage({ id }: { id: ObjId }) {
           <div className="title"><div className="eyebrow plain">{info.kindLine}</div><h1 className="display">{info.name}</h1></div>
         </div>
         <div className="pad" style={{ flex: 1, paddingBottom: 'calc(16px + var(--sb))' }}>
+          {factFor(id, lang) && <p className="fact">{factFor(id, lang)}</p>}
           <div className="status"><b>{st.main}</b>{st.sub && <span className="num">{st.sub}</span>}</div>
           <div className={'tiles' + (dist && !isCon ? '' : ' three')}>
             {!isCon && <div className="tile"><b className="num">{fmtMag(obj.mag)}</b><span>{tt('obj.magnitude')}</span></div>}
@@ -241,6 +246,7 @@ export function ObjectPage({ id }: { id: ObjId }) {
             {isCon && <div className="tile"><b>{obj.names.la}</b><span>{id.slice(4)}</span></div>}
           </div>
           {obj.kind === 'moon' && <div className="note">{moonPhaseName(new Date(simNow()))} · {tt('obj.lit', { pct: Math.round((useApp.getState().bodies.find(b => b.id === 'moon')?.phase ?? 0) * 100) })}</div>}
+          {!rs?.neverUp && <NightBar obj={obj} />}
           {rs && !rs.alwaysUp && !rs.neverUp && <div className="times num"><span>{tt('obj.rises')} <b>{fmtTime(rs.rise)}</b></span><span>{tt('obj.highest')} <b>{fmtTime(rs.transit)}</b></span><span>{tt('obj.sets')} <b>{fmtTime(rs.set)}</b></span></div>}
 
           {id === 'planet:jupiter' && <MoonsStrip planet="jupiter" />}

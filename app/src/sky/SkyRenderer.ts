@@ -20,6 +20,13 @@ import { ART_FRAG, ART_VERT, BG_FRAG, DIR_VERT, DSO_FRAG, DSO_VERT, GROUND_FRAG,
 const MW_OPACITY = 0.42;             // Milky Way strength (0 hidden … 1 full photo)
 const DEEP_LIMIT = 8.1;
 const NORTH_STAR = 'star:11767';   // Polaris              // faintest magnitude drawn once the fainter stars have loaded (zoomed right in)
+/** Zoomed in, each planet is drawn as a small picture of itself, far bigger than life (as the Moon is): its width in degrees. */
+const PLANET_DISC: Record<string, number> = { 'planet:mercury': 0.12, 'planet:venus': 0.17, 'planet:mars': 0.15, 'planet:jupiter': 0.24, 'planet:saturn': 0.2, 'planet:uranus': 0.14, 'planet:neptune': 0.13 };
+const DISC_FROM = 28, DISC_FULL = 17;   // the pictures fade in between these fields of view
+const SATURN_BALL = 0.18, BALL = 0.46;  // radius of the planet's ball as a share of its picture: Saturn's leaves room for the rings
+/** Where a moon is drawn beside its enlarged planet: on the ball while it really is in front of or behind it, and
+ *  otherwise pushed out by a gentle curve, so the moons keep their order and sides without leaving the screen. */
+const moonSpread = (radii: number) => radii <= 1 ? radii : Math.pow(radii, 0.6);
 const MIN_FOV = 8;                   // closest zoom, in degrees of view height: a nebula photo is still a good size and Jupiter's moons still get their names, but it stops before the sky turns empty and the drawings blurry
 const R = 800;                       // radius of the celestial sphere in scene units
 const GOLD = '#F2C879', GOLD_SOFT = '#F6D696', ICE = '#9CCBFF', TEXT = '#EEF2FF';
@@ -52,6 +59,7 @@ export class SkyRenderer {
 
   private starMat!: THREE.ShaderMaterial;
   private bodyGeo!: THREE.BufferGeometry;
+  private discs: { id: string; mesh: THREE.Mesh; cv: HTMLCanvasElement; tex: THREE.CanvasTexture; key: string }[] = []; private discMix = -1;
   private sun!: THREE.Mesh; private moon!: THREE.Mesh; private moonTex!: THREE.CanvasTexture; private moonCanvas = document.createElement('canvas');
   private mw!: THREE.Mesh; private bg!: THREE.Mesh; private ground!: THREE.Mesh;
   private linesAll!: LineSegments2;
@@ -65,7 +73,7 @@ export class SkyRenderer {
   private dsoPics = new Map<ObjId, DsoPic>();
   /** Meteor showers active now (radiant in the star frame) and Jupiter's four big moons. */
   private showers: { id: ObjId; v: THREE.Vector3; text: string }[] = [];
-  private jmoons: { v: THREE.Vector3; name: string }[] = [];
+  private jmoons: { v: THREE.Vector3; name: string; host: string; radii: number }[] = [];
   private minorSeen = 0; private titanSeen = false;
   /** Comets and asteroids (star frame), with a point just beyond each comet for the direction of its tail. */
   private minor: { id: ObjId; v: THREE.Vector3; tail: THREE.Vector3; name: string; mag: number; comet: boolean }[] = [];
@@ -199,6 +207,53 @@ export class SkyRenderer {
     this.moonCanvas.width = this.moonCanvas.height = 192;
     this.moonTex = new THREE.CanvasTexture(this.moonCanvas);
     this.moon = plane(this.moonTex, 3.2, THREE.NormalBlending);   // drawn about 6× its real size so the phase is visible
+    for (const [id, deg] of Object.entries(PLANET_DISC)) {
+      const sat = id === 'planet:saturn', cv = document.createElement('canvas'); cv.width = cv.height = sat ? 384 : 160;
+      const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+      const mesh = plane(tex, deg / (2 * (sat ? SATURN_BALL : BALL)), THREE.NormalBlending); mesh.visible = false; mesh.renderOrder = 8;
+      this.discs.push({ id, mesh, cv, tex, key: '' });
+    }
+  }
+
+  /** A small picture of a planet: its colours and bands, Saturn's rings opened as they are now, and the phase of the inner planets. The lit side faces +X. */
+  private paintPlanet(id: string, cv: HTMLCanvasElement, phase: number, tilt: number) {
+    const s = cv.width, g = cv.getContext('2d')!, c = s / 2, sat = id === 'planet:saturn', r = s * (sat ? SATURN_BALL : BALL);
+    g.clearRect(0, 0, s, s);
+    const onBall = (draw: () => void) => { g.save(); g.beginPath(); g.arc(c, c, r, 0, 7); g.clip(); draw(); g.restore(); };
+    const fill = (col: string) => onBall(() => { g.fillStyle = col; g.fillRect(0, 0, s, s); });
+    const bands = (list: [number, number, string][]) => onBall(() => { for (const [y, h, col] of list) { g.fillStyle = col; g.fillRect(c - r, c + (y - h / 2) * r, 2 * r, h * r); } });
+    const spot = (x: number, y: number, rx: number, ry: number, col: string) => onBall(() => { g.fillStyle = col; g.beginPath(); g.ellipse(c + x * r, c + y * r, rx * r, ry * r, 0, 0, 7); g.fill(); });
+    // Saturn's rings as three flat bands, drawn whole behind the ball and then again over its near half.
+    const open = Math.max(0.035, Math.abs(Math.sin(tilt * DEG)));
+    const rings = (near: boolean) => {
+      g.save(); if (near) { g.beginPath(); g.rect(0, tilt >= 0 ? c : 0, s, c); g.clip(); }
+      for (const [a, b, col] of [[1.24, 1.5, 'rgba(160,142,104,0.5)'], [1.53, 1.95, 'rgba(238,222,180,0.96)'], [2.03, 2.27, 'rgba(206,188,146,0.88)']] as [number, number, string][]) {
+        g.fillStyle = col; g.beginPath(); g.ellipse(c, c, b * r, b * r * open, 0, 0, 7); g.ellipse(c, c, a * r, a * r * open, 0, 0, 7); g.fill('evenodd');
+      }
+      g.restore();
+    };
+    switch (id) {
+      case 'planet:jupiter':
+        fill('#EADBC0'); bands([[-0.86, 0.3, '#A8977A'], [-0.56, 0.14, '#CDB590'], [-0.29, 0.2, '#B3875C'], [0.02, 0.1, '#F4EAD6'], [0.3, 0.2, '#B98C60'], [0.58, 0.14, '#C9B08A'], [0.86, 0.3, '#A8977A']]);
+        spot(0.3, 0.33, 0.17, 0.1, '#C25A3C'); break;
+      case 'planet:saturn':
+        rings(false); fill('#EAD8AA'); bands([[-0.8, 0.4, '#C9B383'], [-0.38, 0.16, '#DCC895'], [0.02, 0.18, '#F3E6C2'], [0.4, 0.16, '#D9C48F'], [0.8, 0.4, '#C6AF7F']]); break;
+      case 'planet:mars':
+        fill('#DB7C4C'); spot(-0.2, 0.1, 0.42, 0.2, 'rgba(140,66,40,0.6)'); spot(0.38, -0.2, 0.26, 0.16, 'rgba(140,66,40,0.5)'); spot(0.1, 0.5, 0.3, 0.12, 'rgba(150,74,44,0.45)');
+        spot(0, -0.96, 0.3, 0.1, 'rgba(251,244,236,0.92)'); break;
+      case 'planet:venus': fill('#F6ECD0'); bands([[-0.4, 0.2, 'rgba(226,208,164,0.5)'], [0.3, 0.26, 'rgba(230,214,172,0.45)']]); break;
+      case 'planet:mercury': fill('#B9AEA2'); spot(-0.3, -0.2, 0.2, 0.2, 'rgba(120,110,100,0.5)'); spot(0.3, 0.3, 0.16, 0.16, 'rgba(126,116,106,0.5)'); spot(0.1, -0.5, 0.12, 0.12, 'rgba(126,116,106,0.45)'); break;
+      case 'planet:uranus': fill('#A8E0E4'); spot(0, -0.7, 0.7, 0.34, 'rgba(214,244,244,0.4)'); break;
+      case 'planet:neptune': fill('#587CDF'); bands([[-0.34, 0.14, 'rgba(60,90,190,0.7)'], [0.4, 0.2, 'rgba(70,100,200,0.5)']]); spot(0.25, -0.1, 0.2, 0.05, 'rgba(230,240,255,0.7)'); break;
+    }
+    // A darker rim gives the ball its roundness.
+    onBall(() => { const rim = g.createRadialGradient(c, c, r * 0.35, c, c, r); rim.addColorStop(0, 'rgba(0,0,0,0)'); rim.addColorStop(1, 'rgba(8,6,16,0.5)'); g.fillStyle = rim; g.fillRect(0, 0, s, s); });
+    // The night side of Mercury, Venus and Mars: everything outside the lit shape (the half facing the Sun, plus or minus the terminator).
+    if (phase < 0.985 && (id === 'planet:mercury' || id === 'planet:venus' || id === 'planet:mars')) onBall(() => {
+      const k = 1 - 2 * phase; g.fillStyle = 'rgba(7,9,22,0.94)'; g.beginPath(); g.rect(0, 0, s, s);
+      g.moveTo(c, c - r); g.arc(c, c, r, -Math.PI / 2, Math.PI / 2); g.ellipse(c, c, Math.abs(k) * r, r, 0, Math.PI / 2, -Math.PI / 2, k > 0); g.closePath(); g.fill('evenodd');
+    });
+    if (sat) rings(true);
   }
 
   private paintMoon(phaseFraction: number) {
@@ -209,7 +264,7 @@ export class SkyRenderer {
     g.fillStyle = '#141a33'; g.beginPath(); g.arc(c, c, r, 0, Math.PI * 2); g.fill();
     // Lit part: the half facing +X (toward the Sun) plus/minus a terminator ellipse.
     const k = 1 - 2 * phaseFraction;   // 1 new … −1 full
-    g.fillStyle = '#e6e9f2'; g.beginPath(); g.arc(c, c, r, -Math.PI / 2, Math.PI / 2); g.ellipse(c, c, Math.abs(k) * r, r, 0, Math.PI / 2, -Math.PI / 2, k < 0); g.fill();
+    g.fillStyle = '#e6e9f2'; g.beginPath(); g.arc(c, c, r, -Math.PI / 2, Math.PI / 2); g.ellipse(c, c, Math.abs(k) * r, r, 0, Math.PI / 2, -Math.PI / 2, k > 0); g.fill();
     g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(150,158,182,0.55)';
     for (const [x, y, q] of [[0.25, -0.3, 0.2], [-0.2, 0.2, 0.26], [0.35, 0.3, 0.14], [-0.35, -0.3, 0.16], [0.05, -0.05, 0.12]]) { g.beginPath(); g.arc(c + x * r, c + y * r, q * r, 0, 7); g.fill(); }
     g.restore();
@@ -328,7 +383,7 @@ export class SkyRenderer {
     const day = new Intl.DateTimeFormat(document.documentElement.lang || undefined, { day: 'numeric', month: 'short' });
     this.showers = activeShowers(date).map(({ s, peak }) => ({ id: 'shower:' + s.id, v: v3(equToVec(s.ra, s.dec)), text: `${t(`shower.${s.id}` as StringKey)} · ${t('shower.peak', { date: day.format(peak) })}` }));
     this.minor = smallBodiesNow(date).map(m => ({ id: m.id, v: v3(m.dir), tail: v3(m.tail), name: m.name, mag: m.mag, comet: m.comet }));
-    try { this.jmoons = [...jupiterMoons(date), ...saturnMoons(date)].map(m => ({ v: v3(equToVec(m.ra, m.dec)), name: t(`moon.${m.id}` as StringKey) })); } catch { this.jmoons = []; }
+    try { this.jmoons = [...jupiterMoons(date).map(m => ({ m, host: 'planet:jupiter' })), ...saturnMoons(date).map(m => ({ m, host: 'planet:saturn' }))].map(({ m, host }) => ({ v: v3(equToVec(m.ra, m.dec)), name: t(`moon.${m.id}` as StringKey), host, radii: Math.hypot(m.east, m.north) })); } catch { this.jmoons = []; }
     const pos = this.bodyGeo.getAttribute('position') as THREE.BufferAttribute, mag = this.bodyGeo.getAttribute('aMag') as THREE.BufferAttribute;
     Object.keys(PLANET_RGB).forEach((id, i) => { const b = this.bodies.find(x => x.id === id)!, e = equToVec(b.ra, b.dec); pos.setXYZ(i, e[0] * R, e[1] * R, e[2] * R); mag.setX(i, id === 'planet:pluto' ? 6.4 : Math.min(b.mag, 2.2) - 0.8); });   // Pluto is far too faint to see: a marker that appears only when zoomed in
     pos.needsUpdate = mag.needsUpdate = true;
@@ -340,6 +395,13 @@ export class SkyRenderer {
     };
     place(this.sun, sv, new THREE.Vector3(0, 0, 1)); place(this.moon, mv, sv);   // the Moon's lit edge faces the Sun
     this.paintMoon(mo.phase);
+    for (const d of this.discs) {
+      const b = this.bodies.find(x => x.id === d.id); if (!b) continue;
+      place(d.mesh, v3(equToVec(b.ra, b.dec)), sv);   // lit side toward the Sun, bands along the plane of the planets
+      const key = `${Math.round(b.phase * 60)}|${Math.round((b.ringTilt ?? 0) * 2)}`;
+      if (key !== d.key) { d.key = key; this.paintPlanet(d.id, d.cv, b.phase, b.ringTilt ?? 0); d.tex.needsUpdate = true; }
+    }
+    this.discMix = -1;   // brightness of the planets' points is set again below
     this.onBodies?.(this.bodies);
   }
 
@@ -439,6 +501,14 @@ export class SkyRenderer {
     this.mw.visible = L.milkyway; if ((this.mw.material as THREE.MeshBasicMaterial).map) (this.mw.material as THREE.MeshBasicMaterial).opacity = this.ar ? 0.6 * MW_OPACITY * this.arMix : MW_OPACITY;
     this.linesAll.visible = L.lines; this.uTime.value = performance.now() / 1000;
     this.sun.visible = this.moon.visible = L.planets; this.satPts.visible = L.satellites;
+    // Planet pictures fade in as the zoom closes in (never in the camera view, which does not zoom); the glowing point under each one shrinks to a soft halo.
+    const mix = L.planets && !this.ar ? clamp((DISC_FROM - this.fov) / (DISC_FROM - DISC_FULL), 0, 1) : 0;
+    for (const d of this.discs) { d.mesh.visible = mix > 0; (d.mesh.material as THREE.MeshBasicMaterial).opacity = mix; }
+    if (mix !== this.discMix && this.bodies.length) {
+      this.discMix = mix; const mag = this.bodyGeo.getAttribute('aMag') as THREE.BufferAttribute;
+      Object.keys(PLANET_RGB).forEach((id, i) => { const b = this.bodies.find(x => x.id === id); if (b) mag.setX(i, id === 'planet:pluto' ? 6.4 : Math.min(b.mag, 2.2) - 0.8 + (PLANET_DISC[id] ? mix * 2.6 : 0)); });
+      mag.needsUpdate = true;
+    }
 
     const fwd = this.forward(), fwdSky = fwd.clone().applyMatrix4(this.skyM.clone().invert());
     // The "centred" constellation: its label point must sit near the middle of the view for a moment (no flicker while panning).
@@ -597,7 +667,9 @@ export class SkyRenderer {
       if (this.layers.planets) for (const b of this.bodies) {
         if (b.id === 'planet:pluto' && this.fov > 30 && this.selected !== b.id) continue;
         if (!vis(v3(equToVec(b.ra, b.dec)))) continue;
-        const name = nameOf(getObj(this.cat, b.id, this.bodies), this.lang), off = b.id === 'sun' ? 22 : b.id === 'moon' ? 20 : 11;
+        const disc = PLANET_DISC[b.id] && this.discMix > 0 ? PLANET_DISC[b.id] / 2 * (H / this.vfov()) * (b.id === 'planet:saturn' ? 2.3 : 1) * this.discMix + 6 : 0;
+        const name = nameOf(getObj(this.cat, b.id, this.bodies), this.lang), off = b.id === 'sun' ? 22 : b.id === 'moon' ? 20 : Math.max(11, disc);
+        if (disc > 12) free(p.x - disc + 6, p.y - disc + 6, 2 * disc - 12, 2 * disc - 12);   // nothing is written over the planet's picture
         g.font = `600 13px ${this.fontBody}`; const tw = g.measureText(name).width; free(p.x + off, p.y - 9, tw, 18);
         text(name, p.x + off, p.y, `600 13px ${this.fontBody}`, b.id === 'moon' || b.id === 'sun' ? TEXT : GOLD_SOFT);
       }
@@ -657,8 +729,19 @@ export class SkyRenderer {
         if (sel || (m.comet ? m.mag < 10.5 : m.mag < 8.6) || this.fov < 25) { g.font = `500 11.5px ${this.fontBody}`; const tw = g.measureText(m.name).width; if (free(x0 + 8, y0 - 8, tw + 4, 16)) text(m.name, x0 + 9, y0, `500 11.5px ${this.fontBody}`, m.comet ? 'rgba(176,236,255,0.95)' : 'rgba(236,220,176,0.95)'); }
       }
       // the moons of Jupiter and Saturn, once zoomed in far enough to separate them
-      if (this.layers.planets && this.fov < 12) for (const m of this.jmoons) { if (!vis(m.v)) continue; g.fillStyle = 'rgba(232,236,255,0.95)'; g.beginPath(); g.arc(p.x, p.y, 1.6, 0, 7); g.fill();
-        if (this.fov < 9.5) { g.font = `500 10px ${this.fontBody}`; const tw = g.measureText(m.name).width; for (const dy of [12, -12, 24, -24]) if (free(p.x - tw / 2 - 2, p.y + dy - 7, tw + 4, 13)) { text(m.name, p.x, p.y + dy, `500 10px ${this.fontBody}`, 'rgba(232,236,255,0.85)', 'center'); break; } } }
+      if (this.layers.planets && this.fov < 12) {
+        const spots: { x: number; y: number; name: string }[] = [];
+        for (const m of this.jmoons) { if (!vis(m.v)) continue;
+          // Beside the enlarged picture of its planet, a moon at its true place would be hidden under it: it is moved out along the same direction.
+          const hb = this.discMix > 0 ? this.bodies.find(b => b.id === m.host) : null;
+          if (hb) { const mx = p.x, my = p.y; this.toScreen(w3.copy(v3(equToVec(hb.ra, hb.dec))).applyMatrix4(this.skyM), p); const dx = mx - p.x, dy = my - p.y, len = Math.hypot(dx, dy), far = PLANET_DISC[m.host] / 2 * (H / this.vfov()) * moonSpread(m.radii);
+            if (len > 1e-4) { p.x += dx / len * far; p.y += dy / len * far; } else { p.x = mx; p.y = my; } }
+          g.fillStyle = 'rgba(232,236,255,0.95)'; g.beginPath(); g.arc(p.x, p.y, 1.6, 0, 7); g.fill(); free(p.x - 4, p.y - 4, 8, 8); spots.push({ x: p.x, y: p.y, name: m.name });
+        }
+        // Names go on only after every moon has its dot, and try the sides too: the moons lie along one line, so a name above or below one often lands on the next.
+        if (this.fov < 9.5) for (const m of spots) { g.font = `500 10px ${this.fontBody}`; const tw = g.measureText(m.name).width, side = tw / 2 + 7;
+          for (const [dx, dy] of [[0, 12], [0, -12], [side, 0], [-side, 0], [0, 24], [0, -24]]) if (free(m.x + dx - tw / 2 - 2, m.y + dy - 7, tw + 4, 13)) { text(m.name, m.x + dx, m.y + dy, `500 10px ${this.fontBody}`, 'rgba(232,236,255,0.85)', 'center'); break; } }
+      }
       // satellites: only the named headline ones get text
       if (this.layers.satellites) for (const s of this.sats) {
         if (!s.sunlit || !s.name) continue; w3.set(s.dir[0], s.dir[1], s.dir[2]); if (w3.y < 0 || w3.dot(fwd) < cosLim) continue; this.toScreen(w3, p); if (!p.front) continue;

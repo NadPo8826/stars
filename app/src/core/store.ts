@@ -7,7 +7,7 @@ import { nameRegistry, publicNamesOn } from './registry';
 
 export type Screen =
   | { name: 'find' } | { name: 'tonight' } | { name: 'learn' } | { name: 'lesson'; id: string }
-  | { name: 'object'; id: ObjId } | { name: 'settings' } | { name: 'location' } | { name: 'gallery'; kind?: 'stars' | 'constellations' | 'deepsky' | 'myths' } | { name: 'myth'; id: string } | { name: 'saved' }
+  | { name: 'object'; id: ObjId } | { name: 'settings' } | { name: 'location' } | { name: 'calibrate' } | { name: 'gallery'; kind?: 'stars' | 'constellations' | 'deepsky' | 'myths' } | { name: 'myth'; id: string } | { name: 'saved' }
   | { name: 'buy'; id: ObjId } | { name: 'gift'; gid: string };
 
 interface Clock { real: number; sim: number; rate: number; }

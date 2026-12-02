@@ -4,7 +4,7 @@
 // The clock, the place and the weather are fixed, so the pictures come out the same every time. frame-shots.js then
 // adds the captions.
 const { chromium } = require('playwright');
-const SHOTS = { '1-sky': 1, '2-object': 1, '3-tonight': 1, '4-tour': 1, '5-time': 1, '6-certificate': 1, '7-learn': 1 };
+const SHOTS = { '1-sky': 1, '2-object': 1, '3-tonight': 1, '4-tour': 1, '5-time': 1, '6-certificate': 1, '7-learn': 1, '8-night': 1 };
 const CFG = {
   en: { locale: 'en-GB', tz: 'Europe/London', loc: { lat: 51.51, lon: -0.13, name: 'London', source: 'city' }, when: '2026-12-02T21:40:00', star: 'Emma’s Star', from: 'Grandma and Grandpa', msg: 'So you always know where to look.', tourStop: 1 },
   he: { locale: 'he-IL', tz: 'Asia/Jerusalem', loc: { lat: 32.08, lon: 34.78, name: 'תל אביב', source: 'city' }, when: '2026-12-02T21:40:00', star: 'הכוכב של נועה', from: 'סבא וסבתא', msg: 'שתמיד תדעי לאן להסתכל.' },
@@ -51,6 +51,8 @@ const CFG = {
         await tick(3000); await p.waitForFunction(() => !!document.querySelector('img.certpic'), null, { timeout: 20000 }).catch(() => console.log('no certificate picture')); await tick(800);
       },
       '7-learn': async () => { await set({ stack: [{ name: 'learn' }] }); await tick(2500); },
+      // Night vision: the whole screen in red, with the Hero and the Queen overhead.
+      '8-night': async () => { await fly('con:Per', 64, -0.06); await tick(2500); await set({ night: true }); await tick(2500); return () => set({ night: false }); },
     };
     for (const [name, run] of Object.entries(shots)) {
       if (only.length && !only.includes(name)) continue;
