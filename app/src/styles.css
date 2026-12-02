@@ -288,7 +288,11 @@ ol.steps { margin-block: 0; padding: 0; list-style: none; }
 /* Bottom bar: Sky sits in the middle; the look-around mode switch floats on the sky itself. */
 .dock button.main { color: var(--gold-ink); }
 .dock button.main:not(.here) { background: rgba(242, 200, 121, 0.16); color: var(--gold); box-shadow: none; border: 1px solid rgba(242, 200, 121, 0.5); }
-.modebar { position: absolute; inset-inline: max(14px, var(--sl)) max(14px, var(--sr)); bottom: calc(96px + var(--sb)); display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap; z-index: 20; }
+.modebar { position: absolute; inset-inline-end: max(14px, var(--sr)); bottom: calc(96px + var(--sb)); max-width: calc(100% - 28px); display: flex; justify-content: flex-end; align-items: center; gap: 8px; flex-wrap: wrap; z-index: 20; }
+[dir="rtl"] .modebar { inset-inline-end: max(14px, var(--sl)); }
+.modebar.open { animation: unfold 0.18s ease-out; transform-origin: 100% 50%; }
+[dir="rtl"] .modebar.open { transform-origin: 0 50%; }
+@keyframes unfold { from { transform: scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
 .seg { display: inline-flex; padding: 4px; border-radius: 24px; gap: 2px; }
 .seg button { min-height: 40px; padding: 0 14px; border-radius: 20px; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: var(--muted); }
 .seg button.on { background: var(--gold); color: var(--gold-ink); font-weight: 600; }

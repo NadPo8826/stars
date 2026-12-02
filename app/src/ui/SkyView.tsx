@@ -1,5 +1,5 @@
 // The live sky: mounts the renderer, turns touches into look/zoom/tap, and draws the chrome around it.
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { SkyRenderer } from '../sky/SkyRenderer';
 import { goSky, isLive, openTab, push, select, simNow, stopGuide, toast, useApp } from '../core/store';
 import { compassShort, fmtDateShort, fmtTime, isRtl, langDef, t, useT } from '../core/i18n';
@@ -90,6 +90,36 @@ export async function toggleSensors() {
   else { useApp.setState({ sensor: status, mode: 'touch' }); toast(t('sky.sensorDenied'), 4200); }
 }
 
+/** How the sky is steered (drag, phone direction, camera): one small button at the side that opens for a few seconds. */
+function ModeBar() {
+  const tt = useT(), mode = useApp(s => s.mode), ar = useApp(s => s.ar);
+  const [open, setOpen] = useState(false), timer = useRef(0), box = useRef<HTMLDivElement>(null);
+  const arm = () => { clearTimeout(timer.current); timer.current = window.setTimeout(() => setOpen(false), 4000); };
+  useEffect(() => () => clearTimeout(timer.current), []);
+  // A touch anywhere else (the sky, the dock) folds it away at once.
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    window.addEventListener('pointerdown', away, true); return () => window.removeEventListener('pointerdown', away, true);
+  }, [open]);
+  if (!open) return (
+    <div className="modebar">
+      <button className={'round glass' + (mode === 'sensor' ? ' on' : '')} aria-label={tt('sky.mode')} aria-expanded={false} onClick={() => { setOpen(true); arm(); }}>
+        <Icon name={ar ? 'camera' : mode === 'sensor' ? 'compass' : 'hand'} size={18} />
+      </button>
+    </div>
+  );
+  return (
+    <div className="modebar open" ref={box}>
+      {mode === 'sensor' && <button className={'chip glass' + (ar ? ' on' : '')} aria-pressed={ar} onClick={() => { arm(); withFeature('ar', () => useApp.setState({ ar: !ar })); }}><Icon name="camera" size={16} />{tt('nav.ar')}</button>}
+      <div className="seg glass" role="group" aria-label={tt('sky.mode')}>
+        <button className={mode === 'sensor' ? 'on' : ''} aria-pressed={mode === 'sensor'} onClick={() => { arm(); if (mode !== 'sensor') void toggleSensors(); }}><Icon name="compass" size={16} />{tt('sky.point')}</button>
+        <button className={mode === 'touch' ? 'on' : ''} aria-pressed={mode === 'touch'} onClick={() => { arm(); if (mode === 'sensor') void toggleSensors(); }}><Icon name="hand" size={16} />{tt('sky.drag')}</button>
+      </div>
+    </div>
+  );
+}
+
 /** Top bar, heading read-out and dock shown over the sky. */
 export function Chrome() {
   const tt = useT(); useTick(1000);
@@ -130,15 +160,7 @@ export function Chrome() {
           <button className={tab === 'saved' ? 'on' : ''} onClick={() => openTab('saved')}><Icon name="heart" size={22} />{tt('nav.saved')}</button>
         </nav>
       )}
-      {onSky && !s.guide && !s.selected && !s.timePanel && (
-        <div className="modebar">
-          {s.mode === 'sensor' && <button className={'chip glass' + (s.ar ? ' on' : '')} aria-pressed={s.ar} onClick={() => withFeature('ar', () => useApp.setState({ ar: !s.ar }))}><Icon name="camera" size={16} />{tt('nav.ar')}</button>}
-          <div className="seg glass" role="group" aria-label={tt('sky.pointPhone')}>
-            <button className={s.mode === 'sensor' ? 'on' : ''} aria-pressed={s.mode === 'sensor'} onClick={() => { if (s.mode !== 'sensor') void toggleSensors(); }}><Icon name="compass" size={16} />{tt('sky.point')}</button>
-            <button className={s.mode === 'touch' ? 'on' : ''} aria-pressed={s.mode === 'touch'} onClick={() => { if (s.mode === 'sensor') void toggleSensors(); }}><Icon name="hand" size={16} />{tt('sky.drag')}</button>
-          </div>
-        </div>
-      )}
+      {onSky && !s.guide && !s.selected && !s.timePanel && <ModeBar />}
     </>
   );
 }

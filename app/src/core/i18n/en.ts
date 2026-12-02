@@ -15,7 +15,7 @@ export const en = {
 
   'sky.hintTouch': 'Drag to look around. Pinch to zoom.',
   'sky.pointPhone': 'Point at the sky',
-  'sky.dragMode': 'Drag mode',
+  'sky.dragMode': 'Drag mode', 'sky.mode': 'Steering the sky',
   'sky.sensorOn': 'Move the phone to look around. If the sky looks turned, drag sideways to line it up.',
   'sky.sensorDenied': 'Motion sensors are not available here. Drag to look around.',
   'sky.calibrate': 'If the sky looks turned, drag left or right to line it up.',
