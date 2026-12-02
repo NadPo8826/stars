@@ -11,6 +11,7 @@ import { bodyDir, bodyStates, bvToRgb, DEG, jupiterMoons, equToVec, mul, skyMatr
 import { satInfo } from '../core/satellites';
 import { isSmallBody, smallBodiesNow, smallCount, smallInfo } from '../core/smallbodies';
 import { fmtTime, t } from '../core/i18n';
+import { saturnMoons } from '../core/moons';
 import type { StringKey } from '../core/i18n/en';
 import { activeShowers, showerById } from '../core/events';
 import type { Layers, ObjId } from '../core/types';
@@ -62,7 +63,7 @@ export class SkyRenderer {
   /** Meteor showers active now (radiant in the star frame) and Jupiter's four big moons. */
   private showers: { id: ObjId; v: THREE.Vector3; text: string }[] = [];
   private jmoons: { v: THREE.Vector3; name: string }[] = [];
-  private minorSeen = 0;
+  private minorSeen = 0; private titanSeen = false;
   /** Comets and asteroids (star frame), with a point just beyond each comet for the direction of its tail. */
   private minor: { id: ObjId; v: THREE.Vector3; tail: THREE.Vector3; name: string; mag: number; comet: boolean }[] = [];
   /** Where the selected object was and will be in the sky (horizon frame), with the time of each point. */
@@ -296,14 +297,14 @@ export class SkyRenderer {
     this.skyM.set(m[0], m[1], m[2], 0, m[3], m[4], m[5], 0, m[6], m[7], m[8], 0, 0, 0, 0, 1);
     this.sky.matrix.copy(this.skyM); this.sky.matrixWorldNeedsUpdate = true;
     // also when the comet and asteroid list arrives, which is after the first frames
-    if (Math.abs(ms - this.lastBodies) > 120e3 || this.minorSeen !== smallCount()) { this.lastBodies = ms; this.minorSeen = smallCount(); this.updateBodies(date); }
+    if (Math.abs(ms - this.lastBodies) > 120e3 || this.minorSeen !== smallCount() || (!this.titanSeen && saturnMoons(date).length > 0)) { this.lastBodies = ms; this.minorSeen = smallCount(); this.updateBodies(date); this.titanSeen = this.jmoons.length > 4; }
   }
   private updateBodies(date: Date) {
     this.bodies = bodyStates(date, this.lat, this.lon);
     const day = new Intl.DateTimeFormat(document.documentElement.lang || undefined, { day: 'numeric', month: 'short' });
     this.showers = activeShowers(date).map(({ s, peak }) => ({ id: 'shower:' + s.id, v: v3(equToVec(s.ra, s.dec)), text: `${t(`shower.${s.id}` as StringKey)} · ${t('shower.peak', { date: day.format(peak) })}` }));
     this.minor = smallBodiesNow(date).map(m => ({ id: m.id, v: v3(m.dir), tail: v3(m.tail), name: m.name, mag: m.mag, comet: m.comet }));
-    try { this.jmoons = jupiterMoons(date).map(m => ({ v: v3(equToVec(m.ra, m.dec)), name: t(`moon.${m.id}` as StringKey) })); } catch { this.jmoons = []; }
+    try { this.jmoons = [...jupiterMoons(date), ...saturnMoons(date)].map(m => ({ v: v3(equToVec(m.ra, m.dec)), name: t(`moon.${m.id}` as StringKey) })); } catch { this.jmoons = []; }
     const pos = this.bodyGeo.getAttribute('position') as THREE.BufferAttribute, mag = this.bodyGeo.getAttribute('aMag') as THREE.BufferAttribute;
     Object.keys(PLANET_RGB).forEach((id, i) => { const b = this.bodies.find(x => x.id === id)!, e = equToVec(b.ra, b.dec); pos.setXYZ(i, e[0] * R, e[1] * R, e[2] * R); mag.setX(i, id === 'planet:pluto' ? 6.4 : Math.min(b.mag, 2.2) - 0.8); });   // Pluto is far too faint to see: a marker that appears only when zoomed in
     pos.needsUpdate = mag.needsUpdate = true;
@@ -342,7 +343,7 @@ export class SkyRenderer {
     this.vAz = this.vAlt = 0;
   }
   fling(vx: number, vy: number) { if (this.mode !== 'touch') return; const k = this.degPerPx(); this.vAz = -vx * k / Math.max(0.25, Math.cos(this.alt * DEG)); this.vAlt = vy * k; }
-  zoomBy(factor: number) { if (this.ar) return; this.fov = clamp(this.fov / factor, 2.5, 110); }
+  zoomBy(factor: number) { if (this.ar) return; this.fov = clamp(this.fov / factor, 1.5, 110); }   // close enough to separate Titan from Saturn
 
   /** World-frame unit direction of any object right now, or null if unknown. */
   dirOf(id: ObjId): THREE.Vector3 | null {
@@ -358,7 +359,7 @@ export class SkyRenderer {
     const toAlt = Math.asin(clamp(d.y, -1, 1)) / DEG, toAz = (Math.atan2(d.x, -d.z) / DEG + 360) % 360;
     this.fly = { fromAz: this.az, fromAlt: this.alt, toAz, toAlt, t: 0, dur: 900 }; this.vAz = this.vAlt = 0;
     const pic = this.dsoPics.get(id); if (!zoomTo && pic && !this.ar) zoomTo = Math.min(this.fov, clamp(pic.deg * 4.5, 4, 40));   // close enough for the photo to fill a good part of the view
-    if (zoomTo) this.fov = clamp(zoomTo, 2.5, 110);
+    if (zoomTo) this.fov = clamp(zoomTo, 1.5, 110);
   }
 
   /** True while the view is moving by itself (fly-to or a flick still coasting). */
@@ -611,7 +612,7 @@ export class SkyRenderer {
         g.restore();
         if (sel || (m.comet ? m.mag < 10.5 : m.mag < 8.6) || this.fov < 25) { g.font = `500 11.5px ${this.fontBody}`; const tw = g.measureText(m.name).width; if (free(x0 + 8, y0 - 8, tw + 4, 16)) text(m.name, x0 + 9, y0, `500 11.5px ${this.fontBody}`, m.comet ? 'rgba(176,236,255,0.95)' : 'rgba(236,220,176,0.95)'); }
       }
-      // Jupiter's moons, once zoomed in far enough to separate them
+      // the moons of Jupiter and Saturn, once zoomed in far enough to separate them
       if (this.layers.planets && this.fov < 12) for (const m of this.jmoons) { if (!vis(m.v)) continue; g.fillStyle = 'rgba(232,236,255,0.95)'; g.beginPath(); g.arc(p.x, p.y, 1.6, 0, 7); g.fill();
         if (this.fov < 6) { g.font = `500 10px ${this.fontBody}`; const tw = g.measureText(m.name).width; for (const dy of [12, -12, 24, -24]) if (free(p.x - tw / 2 - 2, p.y + dy - 7, tw + 4, 13)) { text(m.name, p.x, p.y + dy, `500 10px ${this.fontBody}`, 'rgba(232,236,255,0.85)', 'center'); break; } } }
       // satellites: only the named headline ones get text

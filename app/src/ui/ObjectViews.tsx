@@ -15,6 +15,7 @@ import { BackButton, Chevron, fmtAlt, fmtDir, fmtMag, hiddenHint, orbStyle, show
 import { Icon } from './icons';
 import { photoCredit, StarPortrait, usePhotos } from './Pictures';
 import { perihelionDate, smallBody, smallInfo } from '../core/smallbodies';
+import { saturnMoons, type PlanetMoon } from '../core/moons';
 import { getAbout, type About } from '../core/content';
 import { useMyths } from './LearnScreens';
 
@@ -88,7 +89,8 @@ export function ObjectSheet() {
       {sat && <div className="times"><span>{sat.sunlit ? tt('sat.visible') : tt('sat.shadow')}</span></div>}
       {small && <div className="times"><span style={{ whiteSpace: 'normal' }}>{small.comet && smallOrbit ? tt('small.cometNote', { date: new Intl.DateTimeFormat(useApp.getState().lang, { day: 'numeric', month: 'long', year: 'numeric' }).format(perihelionDate(smallOrbit)) }) : tt('small.asteroidNote')}{' '}{small.mag > 6.5 ? tt(small.mag > 9.5 ? 'obj.telescope' : 'obj.binoculars') : ''}</span></div>}
       {isShower && <div className="times"><span style={{ whiteSpace: 'normal' }}>{tt('shower.tip')}</span></div>}
-      {id === 'planet:jupiter' && <JupiterMoonsStrip compact />}
+      {id === 'planet:jupiter' && <MoonsStrip planet="jupiter" compact />}
+      {id === 'planet:saturn' && <MoonsStrip planet="saturn" compact />}
       {hidden && <div className="times below"><span><Icon name="clock" size={14} /> {tt('obj.belowNow')}{hidden !== tt('obj.belowNow') && <> · {hidden}</>}</span></div>}
       <div className="actions">
         <button className="primary" onClick={() => showInSky(id)}><Icon name="go" size={18} />{tt('obj.guide')}</button>
@@ -149,21 +151,26 @@ function Rows({ rows }: { rows: Row[] }) {
 }
 const Paras = ({ text }: { text: string }) => <>{text.split(/\n{2,}/).map((p, i) => <p key={i}>{p}</p>)}</>;
 
-/** Jupiter with Io, Europa, Ganymede and Callisto where they are right now, laid out as a small telescope shows them. */
-function JupiterMoonsStrip({ compact }: { compact?: boolean }) {
-  const tt = useT(); useApp(s => s.bodies);
-  let moons: ReturnType<typeof jupiterMoons> = []; try { moons = jupiterMoons(new Date(simNow())); } catch { return null; }
-  const span = Math.max(14, ...moons.map(m => Math.abs(m.east))) * 1.12, W = 320, H = compact ? 46 : 64, cy = compact ? 16 : 24, k = (W / 2 - 14) / span, X = (east: number) => W / 2 - east * k;
+/** A planet with its moons where they are right now, laid out as a small telescope shows them: Jupiter with Io,
+ *  Europa, Ganymede and Callisto, or Saturn with Titan. */
+function MoonsStrip({ planet, compact }: { planet: 'jupiter' | 'saturn'; compact?: boolean }) {
+  const tt = useT(); useApp(s => s.bodies); useApp(s => s.satVersion);
+  let moons: PlanetMoon[] = []; try { moons = planet === 'jupiter' ? jupiterMoons(new Date(simNow())) : saturnMoons(new Date(simNow())); } catch { return null; }
+  if (!moons.length) return null;
+  const span = Math.max(planet === 'jupiter' ? 14 : 22, ...moons.map(m => Math.abs(m.east))) * 1.12, W = 320, H = compact ? 46 : 64, cy = compact ? 16 : 24, k = (W / 2 - 14) / span, X = (east: number) => W / 2 - east * k, r = Math.max(4, k);
+  const title = tt(planet === 'jupiter' ? 'moons.title' : 'moons.titleSaturn');
   return (
     <div className={'jmoons' + (compact ? ' compact' : '')}>
-      {!compact && <b>{tt('moons.title')}</b>}
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={tt('moons.title')} style={{ direction: 'ltr' }}>
+      {!compact && <b>{title}</b>}
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={title} style={{ direction: 'ltr' }}>
         <line x1="6" y1={cy} x2={W - 6} y2={cy} stroke="rgba(170,195,255,0.18)" strokeWidth="1" />
-        <circle cx={W / 2} cy={cy} r={Math.max(4, k)} fill="#E6C99A" /><ellipse cx={W / 2} cy={cy - Math.max(4, k) * 0.28} rx={Math.max(4, k) * 0.92} ry={Math.max(4, k) * 0.12} fill="#B98E5E" opacity="0.7" />
+        {planet === 'jupiter'
+          ? <><circle cx={W / 2} cy={cy} r={r} fill="#E6C99A" /><ellipse cx={W / 2} cy={cy - r * 0.28} rx={r * 0.92} ry={r * 0.12} fill="#B98E5E" opacity="0.7" /></>
+          : <><ellipse cx={W / 2} cy={cy} rx={r * 2.25} ry={r * 0.5} fill="none" stroke="#CDB57F" strokeWidth="1.3" transform={`rotate(-8 ${W / 2} ${cy})`} /><circle cx={W / 2} cy={cy} r={r} fill="#E6D3A3" /></>}
         {moons.map(m => <g key={m.id}><circle cx={X(m.east)} cy={cy - m.north * k} r="2.4" fill="#EEF2FF" /><text x={X(m.east)} y={cy + (compact ? 22 : 26)} textAnchor="middle" fontSize="10.5" fill="#B6C1E6">{tt(`moon.${m.id}` as StringKey)}</text></g>)}
         {!compact && <><text x="6" y={H - 4} fontSize="9.5" fill="#7F8BB5">{tt('moons.east')}</text><text x={W - 6} y={H - 4} textAnchor="end" fontSize="9.5" fill="#7F8BB5">{tt('moons.west')}</text></>}
       </svg>
-      {!compact && <span className="muted">{tt('moons.note')}</span>}
+      {!compact && <span className="muted">{tt(planet === 'jupiter' ? 'moons.note' : 'moons.noteSaturn')}</span>}
     </div>
   );
 }
@@ -211,7 +218,8 @@ export function ObjectPage({ id }: { id: ObjId }) {
           {obj.kind === 'moon' && <div className="note">{moonPhaseName(new Date(simNow()))} · {tt('obj.lit', { pct: Math.round((useApp.getState().bodies.find(b => b.id === 'moon')?.phase ?? 0) * 100) })}</div>}
           {rs && !rs.alwaysUp && !rs.neverUp && <div className="times num"><span>{tt('obj.rises')} <b>{fmtTime(rs.rise)}</b></span><span>{tt('obj.highest')} <b>{fmtTime(rs.transit)}</b></span><span>{tt('obj.sets')} <b>{fmtTime(rs.set)}</b></span></div>}
 
-          {id === 'planet:jupiter' && <JupiterMoonsStrip />}
+          {id === 'planet:jupiter' && <MoonsStrip planet="jupiter" />}
+          {id === 'planet:saturn' && <MoonsStrip planet="saturn" />}
           {canBuy(obj) && mineP && <button className="secondary buy" onClick={() => push({ name: 'gift', gid: mineP.gid })}><Icon name="sky" size={18} />{tt('gift.view')}</button>}
           {canBuy(obj) && !mineP && <button className="secondary buy" onClick={() => push({ name: 'buy', id })}><Icon name="sky" size={18} />{tt(isCon ? 'buy.entryCon' : obj.kind === 'planet' ? 'buy.entryPlanet' : 'buy.entry')}</button>}
           {about ? <><h2>{tt('obj.about')}</h2><div className="prose"><Paras text={about.summary} /></div></>

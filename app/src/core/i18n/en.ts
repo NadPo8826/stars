@@ -123,6 +123,7 @@ export const en = {
   'moon.io': 'Io', 'moon.europa': 'Europa', 'moon.ganymede': 'Ganymede', 'moon.callisto': 'Callisto', 'moons.title': 'The four big moons right now', 'moons.note': 'As binoculars or a small telescope show them: east is to the left.', 'moons.east': 'East', 'moons.west': 'West',
   'kind.comet': 'Comet', 'kind.asteroid': 'Asteroid', 'find.small': 'Comets and asteroids', 'small.fromEarth': 'From Earth', 'small.mkm': '{n} M km',
   'small.cometNote': 'Closest to the Sun on {date}. Comet brightness is a forecast and often turns out different.', 'small.asteroidNote': 'A small rocky world circling the Sun between Mars and Jupiter.',
+  'moon.titan': 'Titan', 'moons.titleSaturn': 'Titan right now', 'moons.noteSaturn': 'Saturn’s largest moon, as a small telescope shows it: east is to the left.',
   'learn.tip': 'Tip', 'learn.galleryTitle': 'Famous stars', 'learn.gallerySub': 'Shown in their real colours, as astronomers have measured them',
 
   'time.title': 'Time travel', 'time.backToNow': 'Back to now', 'time.live': 'Live', 'time.ahead': '{d} ahead', 'time.behind': '{d} ago',
