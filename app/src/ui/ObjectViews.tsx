@@ -20,7 +20,7 @@ import { saturnMoons, type PlanetMoon } from '../core/moons';
 import { getAbout, type About } from '../core/content';
 import { mythsFor, useMyths } from './LearnScreens';
 import { NightBar } from './NightBar';
-import { factFor } from '../data/facts';
+import { nextFact } from '../data/facts';
 
 const LIGHT_MIN_PER_AU = 8.3168;
 /** Colour of the placeholder disc shown until (or instead of) a photo, as a star-like colour index. */
@@ -70,11 +70,13 @@ export function ObjectSheet() {
   const tt = useT(), id = useApp(s => s.selected), info = useObjInfo(id), rs = useRiseSet(info?.obj ?? null), facts = useStarFacts(id);
   // Stories told about this object (Orion, the Pleiades...): the card links straight to them.
   const lang = useApp(st => st.lang), myths = mythsFor(useMyths(lang), id, info?.obj.con).slice(0, 2);
+  // One short fact, a different one each time the card opens.
+  const fact = useMemo(() => id ? nextFact(id, lang) : null, [id, lang]);
   if (!id || !info) return null;
   const { obj } = info, isSat = obj.kind === 'satellite', sat = isSat ? satInfo(id, new Date(simNow()), useApp.getState().location.lat, useApp.getState().location.lon) : null;
   const isShower = obj.kind === 'shower', small = obj.kind === 'comet' || obj.kind === 'asteroid' ? smallInfo(id, new Date(simNow())) : null, minor = isSat || isShower || !!small, smallOrbit = small ? smallBody(id) : null;
   const dist = minor ? null : distanceTile(obj, facts), isCon = obj.kind === 'constellation';
-  const hidden = hiddenHint(info, isSat ? undefined : rs), fact = factFor(id, lang);
+  const hidden = hiddenHint(info, isSat ? undefined : rs);
   return (
     <section className="sheet glass" aria-label={info.name}>
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
@@ -219,7 +221,7 @@ export function ObjectPage({ id }: { id: ObjId }) {
     if (!id.startsWith('con:')) return []; const abbr = id.slice(4);
     return Object.entries(cat.starNames).filter(([, s]) => s.c === abbr && s.n).map(([hip]) => getObj(cat, 'star:' + hip)!).sort((a, b) => a.mag - b.mag).slice(0, 6);
   }, [id, cat]);
-  const myths = mythsFor(useMyths(lang), id, info?.obj.con).map(x => x.m);
+  const myths = mythsFor(useMyths(lang), id, info?.obj.con).map(x => x.m), fact = useMemo(() => nextFact(id, lang), [id, lang]);
   if (!info) return null;
   const hidden = hiddenHint(info, rs);
   const conFig = id.startsWith('con:') ? cat.conById.get(id.slice(4))?.art ?? null : null, conArt = conFig ? conFig.p ?? conFig.f : null;
@@ -236,7 +238,7 @@ export function ObjectPage({ id }: { id: ObjId }) {
           <div className="title"><div className="eyebrow plain">{info.kindLine}</div><h1 className="display">{info.name}</h1></div>
         </div>
         <div className="pad" style={{ flex: 1, paddingBottom: 'calc(16px + var(--sb))' }}>
-          {factFor(id, lang) && <p className="fact">{factFor(id, lang)}</p>}
+          {fact && <p className="fact">{fact}</p>}
           <div className="status"><b>{st.main}</b>{st.sub && <span className="num">{st.sub}</span>}</div>
           <div className={'tiles' + (dist && !isCon ? '' : ' three')}>
             {!isCon && <div className="tile"><b className="num">{fmtMag(obj.mag)}</b><span>{tt('obj.magnitude')}</span></div>}

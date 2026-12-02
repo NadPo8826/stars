@@ -52,7 +52,7 @@ export function SettingsScreen() {
           <Toggle on={night} label={tt('settings.night')} hint={tt('settings.nightHint')} onChange={setNight} />
         </div>
         <label className="label" htmlFor="settings-lang">{tt('settings.language')}</label>
-        <select id="settings-lang" className="lang" value={langDef(lang).code} onChange={e => void setLanguage(e.target.value)}>
+        <select id="settings-lang" className="lang" value={langDef(lang).code} onChange={e => { useApp.setState({ langChosen: true }); void setLanguage(e.target.value); }}>
           {Object.values(LANGS).map(l => <option key={l.code} value={l.code}>{l.name}</option>)}
         </select>
         <div className="label">{tt('settings.location')}</div>
