@@ -9,13 +9,15 @@ import { locate, setDeclinationFor } from './core/sensors';
 import { addGift, push, setLocation, useApp } from './core/store';
 import { decodeGift } from './core/naming';
 
-/** Installed on an iPhone's home screen, the page can come up shorter than the screen by the height of the status
- *  bar, which leaves an empty band under the bottom bar. When that is the case, size the app to the real screen. */
+/** Installed on an iPhone's home screen, the page can come up shorter than the screen by about the height of the
+ *  status bar, with a band under it that the page cannot draw on. The home indicator then sits in that band, not over
+ *  the page, so the bottom bars need no extra safe-area margin: mark the case and let the styles drop it. (Stretching
+ *  the page over the band was tried and does not work: whatever extends past the page's own bottom edge is cut off.) */
 function fitHomeScreenApp() {
   const standalone = (navigator as Navigator & { standalone?: boolean }).standalone === true || window.matchMedia('(display-mode: standalone)').matches;
   const apply = () => {
     const portrait = window.innerWidth < window.innerHeight, full = portrait ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height), short = full - window.innerHeight;
-    if (standalone && short > 0 && short < 90) document.documentElement.style.setProperty('--app-h', full + 'px'); else document.documentElement.style.removeProperty('--app-h');
+    document.documentElement.classList.toggle('short-view', standalone && short > 20 && short < 90);
   };
   apply(); window.addEventListener('resize', apply); window.addEventListener('orientationchange', () => window.setTimeout(apply, 300));
 }
