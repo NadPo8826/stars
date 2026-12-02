@@ -4,6 +4,7 @@ import { SkyRenderer } from '../sky/SkyRenderer';
 import { goSky, isLive, openTab, push, select, simNow, stopGuide, toast, useApp } from '../core/store';
 import { compassShort, fmtDateShort, fmtTime, isRtl, langDef, t, useT } from '../core/i18n';
 import type { StringKey } from '../core/i18n/en';
+import { assetUrl } from '../core/catalog';
 import { satellitesNow } from '../core/satellites';
 import { headingIsAbsolute, startSensors, stopSensors } from '../core/sensors';
 import { withFeature } from '../core/entitlements';
@@ -21,6 +22,8 @@ export function SkyView() {
 
   useEffect(() => {
     const r = new SkyRenderer(glRef.current!, lblRef.current!, catalog); skyRef.current = r;
+    // The faint stars are only seen when zoomed in, so they load after the sky is already on screen.
+    void fetch(assetUrl('data/stars-deep.bin')).then(x => (x.ok ? x.arrayBuffer() : null)).then(b => { if (b && skyRef.current === r) r.addDeepStars(b); }).catch(() => { /* the sky works without them */ });
     r.onHud = h => useHud.setState(h); r.onBodies = b => useApp.setState({ bodies: b });
     const el = wrap.current!, fit = () => r.resize(el.clientWidth || 1, el.clientHeight || 1);
     const ro = new ResizeObserver(fit); ro.observe(el); fit();

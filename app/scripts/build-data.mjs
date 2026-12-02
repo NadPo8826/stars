@@ -27,6 +27,20 @@ const flat = [];
 for (const f of stars) flat.push(ra360(f.geometry.coordinates[0]), r(f.geometry.coordinates[1], 4), r(f.properties.mag, 2), r(+f.properties.bv || 0.6, 2), f.id);
 fs.writeFileSync(path.join(OUT, 'stars.json'), JSON.stringify({ count: stars.length, fields: ['ra', 'dec', 'mag', 'bv', 'hip'], data: flat }));
 
+// ---- fainter stars (magnitude 6.5 to 8), shown only when zoomed in. Scenery only, so a compact binary file:
+// right ascension (uint16 over 360°), declination (int16 over ±90°), magnitude above 6.5 in hundredths (uint8), colour index × 50 (int8), each as one block.
+const DEEP_LIMIT = 8.0;
+{
+  const deep = all.filter(f => f.properties.mag > MAG_LIMIT && f.properties.mag <= DEEP_LIMIT).sort((a, b) => a.properties.mag - b.properties.mag), n = deep.length;
+  const buf = new ArrayBuffer(n * 6), ra = new Uint16Array(buf, 0, n), dec = new Int16Array(buf, n * 2, n), mag = new Uint8Array(buf, n * 4, n), bv = new Int8Array(buf, n * 5, n);
+  deep.forEach((f, i) => {
+    ra[i] = Math.min(65535, Math.round(ra360(f.geometry.coordinates[0]) / 360 * 65536)); dec[i] = Math.round(f.geometry.coordinates[1] / 90 * 32767);
+    mag[i] = Math.round((f.properties.mag - MAG_LIMIT) * 100); bv[i] = Math.max(-127, Math.min(127, Math.round((+f.properties.bv || 0.6) * 50)));
+  });
+  fs.writeFileSync(path.join(OUT, 'stars-deep.bin'), Buffer.from(buf));
+  console.log(`deep stars ${n} (${(n * 6 / 1024).toFixed(0)} KB)`);
+}
+
 // ---- star names (proper names in every language the source has, plus Bayer/Flamsteed designations)
 const sn = J('starnames.json'), names = {};
 for (const f of stars) {

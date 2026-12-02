@@ -18,6 +18,7 @@ import type { Layers, ObjId } from '../core/types';
 import { ART_FRAG, ART_VERT, BG_FRAG, DIR_VERT, DSO_FRAG, DSO_VERT, GROUND_FRAG, STAR_FRAG, STAR_VERT } from './shaders';
 
 const MW_OPACITY = 0.42;             // Milky Way strength (0 hidden … 1 full photo)
+const DEEP_LIMIT = 8.1;              // faintest magnitude drawn once the fainter stars have loaded (zoomed right in)
 const R = 800;                       // radius of the celestial sphere in scene units
 const GOLD = '#F2C879', GOLD_SOFT = '#F6D696', ICE = '#9CCBFF', TEXT = '#EEF2FF';
 const PLANET_RGB: Record<string, Vec3> = {
@@ -70,6 +71,7 @@ export class SkyRenderer {
   private track: { key: string; step: number; pts: { v: THREE.Vector3; t: number }[] } | null = null;
   /** Where a planet or the Sun moves among the stars over the months (star frame), one point every three days. */
   private wander: { key: string; pts: { v: THREE.Vector3; t: number; month: string }[] } | null = null;
+  private deep: { pts: THREE.Points; mag: Float32Array } | null = null;
   private satGeo = new THREE.BufferGeometry(); private satPts!: THREE.Points;
 
   // view
@@ -148,6 +150,23 @@ export class SkyRenderer {
       uniforms: { uPx: { value: 1 }, uZoom: { value: 1 }, uLimMag: { value: 6 }, uTime: { value: 0 }, uGround: { value: 1 }, uDim: { value: 1 } },
     });
     const pts = new THREE.Points(g, this.starMat); pts.renderOrder = 5; pts.frustumCulled = false; this.sky.add(pts);
+  }
+
+  /** Adds the fainter stars (magnitude 6.5 to 8) that appear as the view zooms in. They are scenery: no names, no tapping.
+   *  `buf` is stars-deep.bin from the data build: four blocks (right ascension, declination, magnitude, colour), brightest star first. */
+  addDeepStars(buf: ArrayBuffer) {
+    const n = Math.floor(buf.byteLength / 6); if (!n || this.deep) return;
+    const ra = new Uint16Array(buf, 0, n), dec = new Int16Array(buf, n * 2, n), m = new Uint8Array(buf, n * 4, n), bv = new Int8Array(buf, n * 5, n);
+    const pos = new Float32Array(n * 3), col = new Float32Array(n * 3), mag = new Float32Array(n), seed = new Float32Array(n), tw = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const e = equToVec(ra[i] / 65536 * 360, dec[i] / 32767 * 90);
+      pos.set([e[0] * R, e[1] * R, e[2] * R], i * 3); col.set(bvToRgb(bv[i] / 50), i * 3); mag[i] = 6.5 + m[i] / 100; seed[i] = (i * 0.6180339) % 1;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aColor', new THREE.BufferAttribute(col, 3));
+    g.setAttribute('aMag', new THREE.BufferAttribute(mag, 1)); g.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1)); g.setAttribute('aTw', new THREE.BufferAttribute(tw, 1));
+    const pts = new THREE.Points(g, this.starMat); pts.renderOrder = 4; pts.frustumCulled = false; pts.visible = false; this.sky.add(pts);
+    this.deep = { pts, mag };
   }
 
   private buildBodies() {
@@ -403,7 +422,14 @@ export class SkyRenderer {
     this.updateCamera(dt);
     const zoom = 65 / this.fov, L = this.layers, u = this.starMat.uniforms;
     u.uPx.value = this.dpr; u.uZoom.value = clamp(zoom, 0.7, 3); u.uTime.value = performance.now() / 1000;
-    u.uLimMag.value = clamp(5.6 + Math.log2(zoom) * 1.3, 4.6, 6.6); u.uGround.value = L.ground && !this.ar ? 1 : 0; u.uDim.value = this.ar ? 0.35 + 0.65 * this.arMix : 1;
+    const lim = clamp(5.6 + Math.log2(zoom) * 1.3, 4.6, this.deep ? DEEP_LIMIT : 6.6); u.uLimMag.value = lim;
+    if (this.deep) {
+      // Sorted by brightness, so only the stars the zoom has reached are sent to the graphics chip.
+      const m = this.deep.mag; let lo = 0, hi = m.length;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (m[mid] < lim) lo = mid + 1; else hi = mid; }
+      this.deep.pts.visible = lo > 0; this.deep.pts.geometry.setDrawRange(0, lo);
+    }
+    u.uGround.value = L.ground && !this.ar ? 1 : 0; u.uDim.value = this.ar ? 0.35 + 0.65 * this.arMix : 1;
     this.bg.visible = !this.ar; this.ground.visible = L.ground && !this.ar;
     this.mw.visible = L.milkyway; if ((this.mw.material as THREE.MeshBasicMaterial).map) (this.mw.material as THREE.MeshBasicMaterial).opacity = this.ar ? 0.6 * MW_OPACITY * this.arMix : MW_OPACITY;
     this.linesAll.visible = L.lines; this.uTime.value = performance.now() / 1000;
