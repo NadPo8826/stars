@@ -22,7 +22,8 @@ Texts in code blocks are final wording, and each one is checked against the stor
 | Primary language | English (U.S.), plus a Hebrew localisation |
 | Countries | All countries and regions, in both stores |
 | Who sees which page | A phone set to Hebrew gets the Hebrew page (name, texts, pictures). Every other phone gets the English page |
-| Languages shown on the store page | The native builds must declare English and Hebrew (iOS: `CFBundleLocalizations` with `en` and `he`; Android: `resourceConfigurations`), so that the stores list both languages |
+| Hebrew in the English page | Not mentioned, by the owner's decision (2 Dec 2026): the English texts and pictures say nothing about Hebrew. The Hebrew page says "בעברית ובאנגלית" |
+| Languages row on the App Store page | Open decision for the native build. Declaring Hebrew in the iOS build (`CFBundleLocalizations` with `he`, `he.lproj`) makes Apple print "Languages: English, Hebrew" on every country's page. Leaving it out keeps that row English-only; the app then has to read the phone's language through the Capacitor Device plugin, and the two iOS permission pop-ups stay in English for Hebrew users. Google Play shows no such row |
 | Category (Apple) | Primary: Education. Secondary: Reference |
 | Category (Google Play) | Education |
 | Price | Free, with in-app purchases |
@@ -106,7 +107,6 @@ Names live inside Starloom. They are not official astronomical names and they do
 
 MADE WITH CARE
 • No account, no advertising, no tracking
-• English and Hebrew
 
 STARLOOM PLUS
 Starloom is free to use. Plus adds the camera view, time travel, the full tour of tonight's sky, the hour-by-hour stargazing forecast, Space Station pass times, full articles, every lesson, and search and guided finding with no daily limit.
