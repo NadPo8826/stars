@@ -8,7 +8,7 @@ import { addGift, pop, removeGift, replaceTop, toast, updateGift, useApp } from 
 import { isRtl, t, useT } from '../core/i18n';
 import type { StringKey } from '../core/i18n/en';
 import type { ObjId, StarGift } from '../core/types';
-import { BackButton, objInfo, orbStyle, showInSky, type ObjInfo } from './common';
+import { BackButton, legalUrl, objInfo, orbStyle, showInSky, type ObjInfo } from './common';
 import { Icon } from './icons';
 import { Logo } from './Splash';
 
@@ -75,7 +75,7 @@ export function BuyStarScreen({ id }: { id: ObjId }) {
         <div className="promise">
           <b><Icon name="sky" size={18} />{tt('buy.promise')}</b>
           <ul>{(['buy.get1', 'buy.get2', 'buy.get3'] as StringKey[]).map(k => <li key={k}><Icon name="check" size={15} />{tt(k)}</li>)}</ul>
-          <small>{tt('buy.disclaimer')}</small>
+          <small>{tt('buy.disclaimer')} <a href={legalUrl('terms', 'naming')} target="_blank" rel="noopener">{tt('legal.namingTerms')}</a></small>
         </div>
         <TextField label={tt(info.obj.kind === 'moon' ? 'buy.nameMoon' : 'buy.name')} max={LIMITS.name} value={name} onChange={setName} />
         <TextField label={tt('buy.from')} max={LIMITS.from} value={from} onChange={setFrom} />
@@ -89,7 +89,6 @@ export function BuyStarScreen({ id }: { id: ObjId }) {
         </div>
         <StylePicker value={style} onChange={setStyle} />
         <CertPreview info={info} style={style} g={{ gid: 'preview', obj: id, name: name.trim() || tt('cert.sample'), from: from.trim(), message: message.trim(), at, photo }} />
-        <p className="credit" style={{ textAlign: 'center' }}>{tt('cert.designOnce')}</p>
         {!purchases().real && <p className="credit">{tt('buy.testMode')}</p>}
         <div className="bar"><button className="primary" disabled={busy || !name.trim()} onClick={() => void buy()} style={name.trim() ? undefined : { opacity: 0.6 }}>{tt('buy.cta', { price })}</button></div>
       </div>

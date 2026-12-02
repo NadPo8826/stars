@@ -7,7 +7,7 @@ import type { StringKey } from '../core/i18n/en';
 import { locate, setDeclinationFor } from '../core/sensors';
 import { DAILY_FREE, forgetLocalTier, openPaywall, purchases, quotaLeft, useEntitlements, useQuota, withFeature } from '../core/entitlements';
 import type { GeoLocation, Layers } from '../core/types';
-import { BackButton, Chevron } from './common';
+import { BackButton, Chevron, legalUrl } from './common';
 import { Icon } from './icons';
 
 const LAYER_KEYS: (keyof Layers)[] = ['lines', 'art', 'labels', 'ground', 'milkyway', 'planets', 'dsos', 'satellites', 'paths'];
@@ -61,6 +61,11 @@ export function SettingsScreen() {
             <span className="gold" style={{ display: 'inline-flex' }}><Icon name="pin" size={20} /></span>
             <span className="grow"><span className="t">{locName(loc)}</span><span className="s num"><Coords lat={loc.lat} lon={loc.lon} /></span></span><Chevron />
           </button>
+        </div>
+        <div className="label">{tt('legal.title')}</div>
+        <div className="card list">
+          <a className="item" href={legalUrl('terms')} target="_blank" rel="noopener"><span className="grow"><span className="t">{tt('legal.terms')}</span></span><Chevron /></a>
+          <a className="item" href={legalUrl('privacy')} target="_blank" rel="noopener"><span className="grow"><span className="t">{tt('legal.privacy')}</span></span><Chevron /></a>
         </div>
         <div className="label">{tt('settings.credits')}</div>
         <p className="credit inset">{tt('credits.text')}</p>

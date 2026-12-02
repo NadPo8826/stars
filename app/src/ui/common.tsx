@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { create } from 'zustand';
 import type { SkyRenderer, Hud } from '../sky/SkyRenderer';
-import { designationOf, getObj, nameOf } from '../core/catalog';
+import { assetUrl, designationOf, getObj, nameOf } from '../core/catalog';
 import { altAzOf, bvToClass, bvToRgb, riseTransitSet, type RiseSet, type Vec3 } from '../core/astro';
 import { celebrateArrival, goSky, select, simNow, startGuide, toast, useApp } from '../core/store';
 import { compassName, compassShort, fmtNum, fmtTime, isRtl, t } from '../core/i18n';
@@ -103,6 +103,9 @@ export function hiddenHint(info: ObjInfo, rs?: RiseSet | null): string | null {
   if (rs?.neverUp) return t('obj.neverUp');
   return rs?.rise ? t('obj.visibleFrom', { time: fmtTime(rs.rise) }) : t('obj.belowNow');
 }
+
+/** Address of the terms or privacy page (plain pages shipped with the app), in the app's language. */
+export const legalUrl = (page: 'terms' | 'privacy', part?: string) => `${assetUrl(page + '.html')}?lang=${useApp.getState().lang === 'he' ? 'he' : 'en'}${part ? '#' + part : ''}`;
 
 export function showInSky(id: ObjId) {
   const s = useApp.getState();

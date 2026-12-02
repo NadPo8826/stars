@@ -173,6 +173,8 @@ export const en = {
   'learn.locked': 'This lesson is part of Plus', 'learn.lockedSub': 'The first {n} lessons are free. Plus opens all of them.',
   'art.more': 'Read the full article', 'sat.plus': 'Pass times are part of Plus', 'tonight.passLocked': 'The Space Station passes over tonight',
   'feature.unlimitedSearch': 'unlimited search', 'feature.unlimitedGuide': 'unlimited guided finding',
+  'legal.title': 'Terms and privacy', 'legal.terms': 'Terms of use', 'legal.privacy': 'Privacy policy', 'legal.namingTerms': 'Full terms',
+  'pay.renew': 'Monthly and yearly plans renew automatically until cancelled. You can cancel at any time in your store account settings.',
   'pay.restore': 'Restore purchase', 'pay.notNow': 'Not now', 'pay.once': 'One-time purchase', 'pay.year': 'Per year', 'pay.month': 'Per month',
   'feature.ar': 'the camera view', 'feature.timeTravel': 'time travel', 'feature.guide': 'guided finding', 'feature.fullArticles': 'full articles',
   'feature.lessons': 'all lessons', 'feature.satellites': 'satellite pass times', 'feature.deepSky': 'galaxies and nebulae',
@@ -211,7 +213,7 @@ export const en = {
   'gift.removeAsk': 'Remove this name from your app? This cannot be undone.',
   'gift.linkNote': 'Links you already shared keep the old name. Share the link again after a change.',
   'cert.pre.star': 'This certifies that the star', 'cert.pre.con': 'This certifies that the constellation', 'cert.pre.planet': 'This certifies that the planet', 'cert.pre.moon': 'This certifies that the', 'cert.verb.star': 'is now called, in the Starloom sky,', 'cert.verb.con': 'is now called, in the Starloom sky,', 'cert.verb.planet': 'is now called, in the Starloom sky,', 'cert.verb.moon': 'is now called, in the Starloom sky,', 'cert.f.con': 'Constellation', 'cert.f.ra': 'Right ascension', 'cert.f.dec': 'Declination', 'cert.f.mag': 'Brightness', 'cert.f.latin': 'Latin name', 'cert.f.type': 'Type', 'cert.magValue': '{m} mag', 'cert.note': 'This name appears in the Starloom app only. It is not an official astronomical name.', 'cert.design': 'Certificate design', 'cert.style.midnight': 'Midnight', 'cert.style.charter': 'Classic', 'cert.style.atlas': 'Antique', 'cert.making': 'Preparing the certificate…',
-  'cert.title': 'Star certificate', 'cert.titleCon': 'Constellation certificate', 'cert.titlePlanet': 'Planet certificate', 'cert.sample': 'Your chosen name', 'cert.designOnce': 'The design is chosen once, when you buy.', 'cert.titleMoon': 'Moon certificate',
+  'cert.title': 'Star certificate', 'cert.titleCon': 'Constellation certificate', 'cert.titlePlanet': 'Planet certificate', 'cert.sample': 'Your chosen name', 'cert.titleMoon': 'Moon certificate',
   'cert.date': 'Date', 'cert.no': 'Certificate no.', 'cert.coords': 'Right ascension {ra} · Declination {dec}', 'gift.found': 'You found {name}!',
 } as const;
 

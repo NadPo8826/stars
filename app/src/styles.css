@@ -439,3 +439,8 @@ button.promise { text-align: start; width: 100%; }
 .wx-bars small { font-size: 10px; color: var(--muted); }
 .wx-best { font-size: 14px; font-weight: 600; color: var(--gold-soft); }
 .wx .quota { margin: 0; display: inline-flex; align-items: center; gap: 6px; }
+
+/* ---- terms and privacy links */
+.pay-legal { margin: 0; text-align: center; line-height: 1.5; }
+.pay-legal a, .promise small a { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+a.item { text-decoration: none; color: inherit; }

@@ -174,6 +174,8 @@ export const he: Strings = {
   'learn.locked': 'השיעור הזה כלול ב־Plus', 'learn.lockedSub': '{n} השיעורים הראשונים חינמיים. Plus פותח את כולם.',
   'art.more': 'לקריאת הערך המלא', 'sat.plus': 'זמני המעבר כלולים ב־Plus', 'tonight.passLocked': 'תחנת החלל עוברת הלילה בשמיים',
   'feature.unlimitedSearch': 'חיפוש בלי הגבלה', 'feature.unlimitedGuide': 'הכוונה בלי הגבלה',
+  'legal.title': 'תנאים ופרטיות', 'legal.terms': 'תנאי שימוש', 'legal.privacy': 'מדיניות פרטיות', 'legal.namingTerms': 'התנאים המלאים',
+  'pay.renew': 'מינוי חודשי ומינוי שנתי מתחדשים אוטומטית עד שמבטלים אותם. אפשר לבטל בכל רגע בהגדרות החשבון בחנות.',
   'pay.restore': 'שחזור רכישה', 'pay.notNow': 'לא עכשיו', 'pay.once': 'רכישה חד־פעמית', 'pay.year': 'לשנה', 'pay.month': 'לחודש',
   'feature.ar': 'תצוגת המצלמה', 'feature.timeTravel': 'המסע בזמן', 'feature.guide': 'ההכוונה אל עצמים', 'feature.fullArticles': 'הערכים המלאים',
   'feature.lessons': 'כל השיעורים', 'feature.satellites': 'זמני המעבר של הלוויינים', 'feature.deepSky': 'הגלקסיות והערפיליות',
@@ -212,6 +214,6 @@ export const he: Strings = {
   'gift.removeAsk': 'להסיר את השם הזה מהאפליקציה? אי אפשר לבטל את הפעולה.',
   'gift.linkNote': 'קישורים ששיתפתם בעבר ישמרו על השם הישן. שתפו את הקישור מחדש אחרי שינוי.',
   'cert.pre.star': 'תעודה זו מאשרת כי הכוכב', 'cert.pre.con': 'תעודה זו מאשרת כי קבוצת הכוכבים', 'cert.pre.planet': 'תעודה זו מאשרת כי כוכב הלכת', 'cert.pre.moon': 'תעודה זו מאשרת כי', 'cert.verb.star': 'נקרא מעתה, בשמי Starloom,', 'cert.verb.con': 'נקראת מעתה, בשמי Starloom,', 'cert.verb.planet': 'נקרא מעתה, בשמי Starloom,', 'cert.verb.moon': 'נקרא מעתה, בשמי Starloom,', 'cert.f.con': 'קבוצת כוכבים', 'cert.f.ra': 'עלייה ישרה', 'cert.f.dec': 'נטייה', 'cert.f.mag': 'בהירות', 'cert.f.latin': 'שם לטיני', 'cert.f.type': 'סוג', 'cert.magValue': '{m}', 'cert.note': 'השם מופיע באפליקציית Starloom בלבד. אין זה שם אסטרונומי רשמי.', 'cert.design': 'עיצוב התעודה', 'cert.style.midnight': 'חצות', 'cert.style.charter': 'קלאסי', 'cert.style.atlas': 'עתיק', 'cert.making': 'מכינים את התעודה…',
-  'cert.title': 'תעודת כוכב', 'cert.titleCon': 'תעודת קבוצת כוכבים', 'cert.titlePlanet': 'תעודת כוכב לכת', 'cert.sample': 'השם שתבחרו', 'cert.designOnce': 'את העיצוב בוחרים פעם אחת, בזמן הקנייה.', 'cert.titleMoon': 'תעודת ירח',
+  'cert.title': 'תעודת כוכב', 'cert.titleCon': 'תעודת קבוצת כוכבים', 'cert.titlePlanet': 'תעודת כוכב לכת', 'cert.sample': 'השם שתבחרו', 'cert.titleMoon': 'תעודת ירח',
   'cert.date': 'תאריך', 'cert.no': 'מספר תעודה', 'cert.coords': 'עלייה ישרה {ra} · נטייה {dec}', 'gift.found': 'מצאתם את {name}!',
 };
