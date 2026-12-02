@@ -368,3 +368,11 @@ ol.steps { margin-block: 0; padding: 0; list-style: none; }
 .mythlink { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 8px 12px; border-radius: 14px; background: var(--tile); border: 1px solid rgba(242, 200, 121, 0.28); color: var(--gold-soft); text-align: start; }
 .mythlink span { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 14px; font-weight: 600; color: var(--text); line-height: 1.25; }
 .mythlink small { font-size: 11px; font-weight: 500; color: var(--gold-soft); }
+
+/* What a named star gives you: the offer first, the honest small print right under it. */
+.promise { padding: 14px 16px; border-radius: 18px; background: linear-gradient(160deg, rgba(242, 200, 121, 0.14), rgba(242, 200, 121, 0.04)); border: 1px solid rgba(242, 200, 121, 0.35); display: flex; flex-direction: column; gap: 10px; }
+.promise b { display: flex; align-items: center; gap: 8px; font: 500 19px/1.2 var(--font-display); color: var(--gold-soft); }
+.promise ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+.promise li { display: flex; align-items: flex-start; gap: 8px; font-size: 14px; line-height: 1.4; color: var(--text); }
+.promise li svg { flex: none; margin-top: 2px; color: var(--gold); }
+.promise small { font-size: 12px; line-height: 1.5; color: var(--muted); }

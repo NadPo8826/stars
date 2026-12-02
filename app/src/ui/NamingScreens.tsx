@@ -53,6 +53,11 @@ export function BuyStarScreen({ id }: { id: ObjId }) {
           <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontSize: 17, fontWeight: 600 }}>{info.realName}</div><div className="muted" style={{ fontSize: 12 }}>{info.kindLine}</div></div>
           <span className="pricetag num">{tt(`tier.${tier}` as StringKey)} · {price}</span>
         </div>
+        <div className="promise">
+          <b><Icon name="sky" size={18} />{tt('buy.promise')}</b>
+          <ul>{(['buy.get1', 'buy.get2', 'buy.get3'] as StringKey[]).map(k => <li key={k}><Icon name="check" size={15} />{tt(k)}</li>)}</ul>
+          <small>{tt('buy.disclaimer')}</small>
+        </div>
         <TextField label={tt('buy.name')} max={LIMITS.name} value={name} onChange={setName} />
         <TextField label={tt('buy.from')} max={LIMITS.from} value={from} onChange={setFrom} />
         <TextField label={tt('buy.message')} max={LIMITS.message} value={message} onChange={setMessage} area />
@@ -63,7 +68,6 @@ export function BuyStarScreen({ id }: { id: ObjId }) {
           </div>
           <span>{tt('buy.photoNote')}</span>
         </div>
-        <div className="note"><b style={{ display: 'block', fontSize: 15, color: 'var(--text)' }}>{tt('buy.only')}</b><span style={{ fontSize: 12.5 }}>{tt('buy.disclaimer')}</span></div>
         {!purchases().real && <p className="credit">{tt('buy.testMode')}</p>}
         <div className="bar"><button className="primary" disabled={busy || !name.trim()} onClick={() => void buy()} style={name.trim() ? undefined : { opacity: 0.6 }}>{tt('buy.cta', { price })}</button></div>
       </div>
@@ -113,7 +117,12 @@ function GiftView({ g, info }: { g: StarGift; info: ObjInfo }) {
         </div>
         <p className="credit" style={{ textAlign: 'center' }}>{t('gift.note')}</p>
         {editing && <>
-          <TextField label={tt('buy.name')} max={LIMITS.name} value={name} onChange={setName} />
+          <div className="promise">
+          <b><Icon name="sky" size={18} />{tt('buy.promise')}</b>
+          <ul>{(['buy.get1', 'buy.get2', 'buy.get3'] as StringKey[]).map(k => <li key={k}><Icon name="check" size={15} />{tt(k)}</li>)}</ul>
+          <small>{tt('buy.disclaimer')}</small>
+        </div>
+        <TextField label={tt('buy.name')} max={LIMITS.name} value={name} onChange={setName} />
           <TextField label={tt('buy.from')} max={LIMITS.from} value={from} onChange={setFrom} />
           <TextField label={tt('buy.message')} max={LIMITS.message} value={message} onChange={setMessage} area />
           <p className="credit">{tt('gift.linkNote')}</p>
