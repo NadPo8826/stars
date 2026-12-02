@@ -51,6 +51,8 @@ export function FavButton({ id, glass = false }: { id: ObjId; glass?: boolean })
 export function ObjectSheet() {
   const mine = useApp(s => s.gifts.find(g => g.obj === s.selected));
   const tt = useT(), id = useApp(s => s.selected), info = useObjInfo(id), rs = useRiseSet(info?.obj ?? null), facts = useStarFacts(id);
+  // Stories told about this object (Orion, the Pleiades...): the card links straight to them.
+  const lang = useApp(st => st.lang), myths = (useMyths(lang) ?? []).filter(m => !!id && (m.obj === id || m.also.includes(id))).sort((x, y) => +(y.obj === id) - +(x.obj === id)).slice(0, 2);   // the object's own story first
   if (!id || !info) return null;
   const { obj } = info, isSat = obj.kind === 'satellite', sat = isSat ? satInfo(id, new Date(simNow()), useApp.getState().location.lat, useApp.getState().location.lon) : null;
   const isShower = obj.kind === 'shower', small = obj.kind === 'comet' || obj.kind === 'asteroid' ? smallInfo(id, new Date(simNow())) : null, minor = isSat || isShower || !!small, smallOrbit = small ? smallBody(id) : null;
@@ -79,7 +81,7 @@ export function ObjectSheet() {
         {small && <div className="tile"><b className="num">{tt('small.mkm', { n: fmtNum(Math.round(small.earthAu * 149.6)) })}</b><span>{tt('small.fromEarth')}</span></div>}
         {sat && <div className="tile"><b className="num">{tt('u.km', { n: fmtNum(Math.round(sat.heightKm)) })}</b><span>{tt('sat.height')}</span></div>}
         {sat && <div className="tile"><b className="num">{tt('u.kms', { n: fmtNum(sat.speedKms, 1) })}</b><span>{tt('sat.speed')}</span></div>}
-        {isCon && <div className="tile"><b>{info.up ? tt('obj.upNow') : tt('obj.belowNow')}</b><span>{obj.names.la}</span></div>}
+        {isCon && <div className="tile"><b style={{ fontSize: 13.5, lineHeight: 1.2, whiteSpace: 'normal', textAlign: 'center' }}>{info.up ? tt('obj.upNow') : tt('obj.belowNow')}</b><span>{obj.names.la}</span></div>}
       </div>
       {rs && !rs.alwaysUp && !rs.neverUp && (
         <div className="times num"><span>{tt('obj.rises')} <b>{fmtTime(rs.rise)}</b></span><span>{tt('obj.highest')} <b>{fmtTime(rs.transit)}</b></span><span>{tt('obj.sets')} <b>{fmtTime(rs.set)}</b></span></div>
@@ -91,6 +93,7 @@ export function ObjectSheet() {
       {isShower && <div className="times"><span style={{ whiteSpace: 'normal' }}>{tt('shower.tip')}</span></div>}
       {id === 'planet:jupiter' && <MoonsStrip planet="jupiter" compact />}
       {id === 'planet:saturn' && <MoonsStrip planet="saturn" compact />}
+      {myths.map(m => <button key={m.id} className="mythlink" onClick={() => push({ name: 'myth', id: m.id })}><Icon name="book" size={16} /><span><small>{tt('obj.myth')}</small>{m.title}</span><Icon name="fwd" size={16} flip={document.documentElement.dir === 'rtl'} /></button>)}
       {hidden && <div className="times below"><span><Icon name="clock" size={14} /> {tt('obj.belowNow')}{hidden !== tt('obj.belowNow') && <> · {hidden}</>}</span></div>}
       <div className="actions">
         <button className="primary" onClick={() => showInSky(id)}><Icon name="go" size={18} />{tt('obj.guide')}</button>

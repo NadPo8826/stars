@@ -125,6 +125,7 @@ export const he: Strings = {
   'kind.comet': 'שביט', 'kind.asteroid': 'אסטרואיד', 'find.small': 'שביטים ואסטרואידים', 'small.fromEarth': 'מכדור הארץ', 'small.mkm': '{n} מיליון ק״מ',
   'small.cometNote': 'הכי קרוב לשמש ב־{date}. הבהירות של שביטים היא תחזית בלבד, ולעיתים קרובות המציאות שונה.', 'small.asteroidNote': 'עולם סלעי קטן שמקיף את השמש בין מאדים לצדק.',
   'moon.titan': 'טיטאן', 'moons.titleSaturn': 'טיטאן עכשיו', 'moons.noteSaturn': 'הירח הגדול ביותר של שבתאי, כפי שרואים בטלסקופ קטן: מזרח משמאל.',
+  'obj.myth': 'המיתוס',
   'learn.tip': 'טיפ', 'learn.galleryTitle': 'כוכבים מפורסמים', 'learn.gallerySub': 'בצבעם האמיתי, לפי מדידות האסטרונומים',
 
   'time.title': 'מסע בזמן', 'time.backToNow': 'חזרה לעכשיו', 'time.live': 'זמן אמת', 'time.ahead': 'בעוד {d}', 'time.behind': 'לפני {d}',
