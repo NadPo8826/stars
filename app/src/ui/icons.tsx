@@ -24,6 +24,7 @@ const P: Record<string, string[]> = {
   sat: ['M8 12h8M13 7l4 4-4 4-4-4z', 'M4 9l3 3-3 3M20 9l-3 3 3 3'],
   check: ['M5 12l5 5l9-10'],
   arrow: ['M5 12h14M13 6l6 6l-6 6'],
+  lock: ['M8 11V8a4 4 0 0 1 8 0v3', 'M6 11h12v9H6z'],
   heart: ['M12 20s-7-4.500-7-10a4 4 0 0 1 7-2.500A4 4 0 0 1 19 10c0 5.500-7 10-7 10z'],
 };
 const FILLED = new Set(['play', 'ff', 'rw']);

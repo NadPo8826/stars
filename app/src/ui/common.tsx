@@ -11,7 +11,7 @@ import type { ObjId, SkyObj } from '../core/types';
 import { nextVisiblePass, satInfo, satName, ISS_ID } from '../core/satellites';
 import { nearestPeak, showerById } from '../core/events';
 import { isSmallBody, smallInfo } from '../core/smallbodies';
-import { withFeature } from '../core/entitlements';
+import { can, withQuota } from '../core/entitlements';
 import { Icon } from './icons';
 
 /** The live renderer, for components that need to steer the view or ask where something is. */
@@ -88,7 +88,7 @@ const riseCache = new Map<string, RiseSet | null>();
 export function hiddenHint(info: ObjInfo, rs?: RiseSet | null): string | null {
   if (info.up) return null;
   const o = info.obj;
-  if (o.kind === 'satellite') { const s = useApp.getState(), now = new Date(simNow()), p = nextVisiblePass(o.id, now, s.location.lat, s.location.lon); if (!p) return t('sat.noPass');
+  if (o.kind === 'satellite') { if (!can('satellites')) return t('sat.plus'); const s = useApp.getState(), now = new Date(simNow()), p = nextVisiblePass(o.id, now, s.location.lat, s.location.lon); if (!p) return t('sat.noPass');
     const sameDay = p.start.toDateString() === now.toDateString(); return t('sat.nextPass', { time: (sameDay ? '' : new Intl.DateTimeFormat(s.lang, { weekday: 'short' }).format(p.start) + ' ') + fmtTime(p.start) }); }
   if (rs === undefined) {
     const s = useApp.getState(), key = `${o.id}|${Math.floor(simNow() / 3600e3)}|${s.location.lat}|${s.location.lon}`;
@@ -107,10 +107,10 @@ export function hiddenHint(info: ObjInfo, rs?: RiseSet | null): string | null {
 export function showInSky(id: ObjId) {
   const s = useApp.getState();
   // Something below the horizon can still be pointed at (it is under your feet): go there, and say that it cannot be seen now and when it will be.
-  const info = objInfo(id), hint = info ? hiddenHint(info) : null, below = t('obj.belowNow');
-  if (info && hint) toast(`${info.name}: ${hint === below ? below : `${below} · ${hint}`}`, 5200);
-  if (s.mode === 'sensor') withFeature('guide', () => startGuide(id));
-  else { select(id); goSky(); useApp.setState({ timePanel: false }); window.setTimeout(() => skyRef.current?.flyTo(id), 60); window.setTimeout(() => celebrateArrival(id), 1150); }
+  const say = () => { const info = objInfo(id), hint = info ? hiddenHint(info) : null, below = t('obj.belowNow'); if (info && hint) toast(`${info.name}: ${hint === below ? below : `${below} · ${hint}`}`, 5200); };
+  // Guiding with the arrow counts against the free tier's daily allowance.
+  if (s.mode === 'sensor') withQuota('guide', () => { say(); startGuide(id); });
+  else { say(); select(id); goSky(); useApp.setState({ timePanel: false }); window.setTimeout(() => skyRef.current?.flyTo(id), 60); window.setTimeout(() => celebrateArrival(id), 1150); }
 }
 
 /** CSS variables for a star "portrait" tinted by its colour index. */

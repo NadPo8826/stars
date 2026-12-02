@@ -376,3 +376,21 @@ ol.steps { margin-block: 0; padding: 0; list-style: none; }
 .promise li { display: flex; align-items: flex-start; gap: 8px; font-size: 14px; line-height: 1.4; color: var(--text); }
 .promise li svg { flex: none; margin-top: 2px; color: var(--gold); }
 .promise small { font-size: 12px; line-height: 1.5; color: var(--muted); }
+
+/* ---- Plus: paywall list, locks, the free tier's daily counter */
+.pay-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+.pay-list li { display: flex; align-items: flex-start; gap: 8px; font-size: 14px; line-height: 1.4; }
+.pay-list li svg { flex: none; margin-top: 2px; color: var(--gold); }
+.ov-pay { max-height: 100%; overflow-y: auto; }
+.ov-pay .primary.alt { background: transparent; color: var(--text); border: 1px solid rgba(242, 200, 121, 0.45); box-shadow: none; }
+.ov-pay .primary.alt small { color: var(--muted); }
+.ov-pay .credit { margin: -4px 0; }
+.lockmark { display: inline-flex; color: var(--gold); opacity: 0.85; }
+.quota { align-self: flex-start; margin-inline: 6px; margin-block: -6px; min-height: 32px; font-size: 12.5px; color: var(--muted); text-align: start; }
+.quota b { font-weight: 600; color: var(--gold); }
+button.promise { text-align: start; width: 100%; }
+.promise > span { font-size: 14px; line-height: 1.45; color: var(--text); }
+.promise .primary { align-self: stretch; }
+.plus-on { display: flex; flex-direction: column; gap: 12px; }
+.plus-on b { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--gold-soft); }
+.prose.own + .secondary { align-self: stretch; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }

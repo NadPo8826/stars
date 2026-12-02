@@ -4,6 +4,7 @@ import { getLessons, getMyths, type Lesson, type Myth } from '../core/content';
 import { assetUrl, getObj, nameOf } from '../core/catalog';
 import { pop, push, useApp } from '../core/store';
 import { fmtNum, isRtl, useT } from '../core/i18n';
+import { FREE_LESSONS, can, openPaywall, useEntitlements } from '../core/entitlements';
 import type { StringKey } from '../core/i18n/en';
 import type { ObjId, SkyObj } from '../core/types';
 import { BackButton, Chevron, fmtAlt, objInfo, showInSky, useTick } from './common';
@@ -37,6 +38,13 @@ function useLoaded<T>(cache: Map<string, T[]>, lang: string, load: (lang: string
 const lessonCache = new Map<string, Lesson[]>(), mythCache = new Map<string, Myth[]>();
 /** Lessons in a language: null until they have been read, an empty list when there are none (yet). */
 const useLessons = (lang: string) => useLoaded(lessonCache, lang, getLessons);
+/** True when a lesson needs Plus: the first few lessons in the list are free. */
+function useLessonLock(lessons: Lesson[] | null): (id: string) => boolean {
+  const tier = useEntitlements(s => s.tier);
+  if (can('lessons', tier) || !lessons) return () => false;
+  const free = new Set(lessons.filter(l => l.cat !== 'myths').slice(0, FREE_LESSONS).map(l => l.id));
+  return id => !free.has(id);
+}
 export const useMyths = (lang: string) => useLoaded(mythCache, lang, getMyths);
 /** Stories for an object: its own first, then the story of the constellation it belongs to (Betelgeuse gets Orion's). */
 export function mythsFor(all: Myth[] | null | undefined, id: string | null, con?: string): { m: Myth; via: boolean }[] {
@@ -88,7 +96,7 @@ const MythItem = ({ m }: { m: Myth }) => (
 /** The Learn tab: lessons by category, then the Solar System, famous stars and constellations, deep sky and myths. */
 export function LearnScreen() {
   const tt = useT(), lang = useApp(s => s.lang), lessons = useLessons(lang), myths = useMyths(lang);
-  const [filter, setFilter] = useState<Filter>('all'), [allLessons, setAllLessons] = useState(false);
+  const [filter, setFilter] = useState<Filter>('all'), [allLessons, setAllLessons] = useState(false), locked = useLessonLock(lessons);
   // Myths have their own section, so the lesson list leaves them out once the stories have loaded.
   const pool = (lessons ?? []).filter(l => !(myths?.length && l.cat === 'myths'));
   const shown = pool.filter(l => filter === 'all' || l.cat === filter), first = shown[0], on = (f: Filter) => filter === 'all' || filter === f;
@@ -113,7 +121,7 @@ export function LearnScreen() {
         {shown.length > 1 && <div className="card list">{shown.slice(1, filter === 'all' && !allLessons ? 5 : undefined).map(l => (
           <button className="item tall" key={l.id} onClick={() => open(l.id)}>
             <LessonArt l={l} />
-            <span className="grow"><span className="t">{l.title}</span><span className="s">{l.subtitle} · {mins(l)}</span></span><Chevron />
+            <span className="grow"><span className="t">{l.title}</span><span className="s">{l.subtitle} · {mins(l)}</span></span>{locked(l.id) ? <span className="lockmark"><Icon name="lock" size={16} /><span className="vh">{tt('pay.title')}</span></span> : <Chevron />}
           </button>))}</div>}
         {filter === 'all' && !allLessons && shown.length > 5 && <button className="more" onClick={() => setAllLessons(true)}>{tt('learn.allLessons', { n: fmtNum(shown.length) })}</button>}
         {on('planets') && <Section title={tt('learn.solar')}><Strip ids={SOLAR} round /></Section>}
@@ -130,7 +138,7 @@ export function LearnScreen() {
 
 /** One lesson: short intro, numbered steps, a few sections, a tip, and a button that shows the subject in the sky. */
 export function LessonPage({ id }: { id: string }) {
-  const tt = useT(), lang = useApp(s => s.lang), cat = useApp(s => s.catalog), l = useLessons(lang)?.find(x => x.id === id);
+  const tt = useT(), lang = useApp(s => s.lang), cat = useApp(s => s.catalog), all = useLessons(lang), l = all?.find(x => x.id === id), locked = useLessonLock(all)(id);
   const related = l && cat ? l.related.map(r => getObj(cat, r)).filter((o): o is SkyObj => !!o) : [], target = l?.target;
   return (
     <div className="screen solid">
@@ -143,6 +151,12 @@ export function LessonPage({ id }: { id: string }) {
             <h1>{l.title}</h1>
           </div>
           <div className="prose inset"><Paras text={l.intro} /></div>
+          {locked && <div className="promise">
+            <b><Icon name="lock" size={18} />{tt('learn.locked')}</b>
+            <small>{tt('learn.lockedSub', { n: fmtNum(FREE_LESSONS) })}</small>
+            <button className="primary" onClick={() => openPaywall('lessons')}>{tt('pay.see')}</button>
+          </div>}
+          {!locked && <>
           {l.steps.length > 0 && <ol className="steps inset">{l.steps.map((s, i) => (
             <li className="step" key={i}><span className="n num" aria-hidden="true">{fmtNum(i + 1)}</span><div className="txt"><b>{s.title}</b><Paras text={s.text} /></div></li>))}</ol>}
           {l.body.map((s, i) => <section className="lesson-sec inset" key={i}><h2>{s.h}</h2><div className="prose"><Paras text={s.text} /></div></section>)}
@@ -152,6 +166,7 @@ export function LessonPage({ id }: { id: string }) {
             <div className="chips">{related.map(o => <button className="chip plain" key={o.id} onClick={() => push({ name: 'object', id: o.id })}>{nameOf(o, lang)}</button>)}</div>
           </>}
           {target && <div className="bar"><button className="primary" onClick={() => showInSky(target)}><Icon name="go" size={18} />{tt('learn.try')}</button></div>}
+          </>}
         </>}
       </div>
     </div>

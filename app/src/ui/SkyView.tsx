@@ -156,7 +156,7 @@ export function Chrome() {
           <button className={tab === 'find' ? 'on' : ''} onClick={() => openTab('find')}><Icon name="find" size={22} />{tt('nav.find')}</button>
           <button className={tab === 'tonight' ? 'on' : ''} onClick={() => openTab('tonight')}><Icon name="moon" size={22} />{tt('nav.tonight')}</button>
           <button className={'main' + (onSky ? ' here' : '')} aria-label={tt('nav.sky')} aria-current={onSky ? 'page' : undefined} onClick={goSky}><Icon name="sky" size={28} /></button>
-          <button className={tab === 'learn' ? 'on' : ''} onClick={() => withFeature('lessons', () => openTab('learn'))}><Icon name="book" size={22} />{tt('nav.learn')}</button>
+          <button className={tab === 'learn' ? 'on' : ''} onClick={() => openTab('learn')}><Icon name="book" size={22} />{tt('nav.learn')}</button>
           <button className={tab === 'saved' ? 'on' : ''} onClick={() => openTab('saved')}><Icon name="heart" size={22} />{tt('nav.saved')}</button>
         </nav>
       )}

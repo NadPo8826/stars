@@ -7,6 +7,8 @@ import { compassName, currentLang, fmtDate, fmtTime, t, useT } from '../core/i18
 import { ISS_ID, satCount, visiblePasses } from '../core/satellites';
 import type { ObjId } from '../core/types';
 import { Chevron, fmtMag, showInSky, useTick } from './common';
+import { can, openPaywall, useEntitlements } from '../core/entitlements';
+import { Icon } from './icons';
 import { moonPhaseName } from './ObjectViews';
 import { ComingUp } from './ComingUp';
 
@@ -91,7 +93,9 @@ export function TonightScreen() {
   const tt = useT(), lang = useApp(s => s.lang), cat = useApp(s => s.catalog)!, loc = useApp(s => s.location), bodies = useApp(s => s.bodies), satV = useApp(s => s.satVersion);
   useTick(30000); useApp(s => s.clock);
   const now = new Date(simNow()), hour = Math.floor(now.getTime() / HOUR);   // the plan is recomputed at most hourly
-  const { night, events } = useMemo(() => planNight(cat, new Date(simNow()), loc.lat, loc.lon), [cat, loc.lat, loc.lon, hour, satV]);
+  const { night, events: planned } = useMemo(() => planNight(cat, new Date(simNow()), loc.lat, loc.lon), [cat, loc.lat, loc.lon, hour, satV]);
+  // Space Station pass times are part of Plus: without it the list says that there are passes, not when.
+  const passes = can('satellites', useEntitlements(s => s.tier)), events = passes ? planned : planned.filter(e => e.key !== 'tonight.pass'), hiddenPasses = planned.length - events.length;
 
   const angle = moonPhaseAngle(now), lit = bodies.find(b => b.id === 'moon')?.phase ?? (1 - Math.cos(angle * DEG)) / 2;
   const advice = lit < 0.25 ? tt('tonight.moonDark') : lit > 0.7 ? tt('tonight.moonBright') : tt('tonight.moonSome');
@@ -122,7 +126,7 @@ export function TonightScreen() {
         {!night.dusk && <div className="note">{tt('tonight.noDark')}</div>}
 
         <div className="label" role="heading" aria-level={2}>{tt('tonight.events')}</div>
-        {events.length === 0 ? <p className="muted" style={{ marginInline: 6 }}>{tt('tonight.none')}</p> : (
+        {events.length === 0 && !hiddenPasses ? <p className="muted" style={{ marginInline: 6 }}>{tt('tonight.none')}</p> : (
           <div className="card list">{events.map(e => (
             <button className="item" key={e.id + e.key + e.at.getTime()} onClick={() => showInSky(e.id)}>
               <span className="time num">{fmtTime(e.at)}</span>
@@ -131,7 +135,12 @@ export function TonightScreen() {
                 <span className="s num">{detailOf(e, cat).map((p, i) => <span key={i}>{i > 0 && ' · '}<bdi>{p}</bdi></span>)}</span>
               </span>
               <Chevron />
-            </button>))}</div>
+            </button>))}
+            {hiddenPasses > 0 && <button className="item" onClick={() => openPaywall('satellites')}>
+              <span className="time gold" style={{ display: 'inline-flex', justifyContent: 'center' }}><Icon name="lock" size={18} /></span>
+              <span className="grow"><span className="t">{tt('tonight.passLocked')}</span><span className="s">{tt('sat.plus')}</span></span>
+              <Chevron />
+            </button>}</div>
         )}
         <ComingUp />
       </div>

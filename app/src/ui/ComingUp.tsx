@@ -1,4 +1,5 @@
 // "Coming up": eclipses, meteor showers and other dated events. Tapping one moves the sky to that moment.
+import { withFeature } from '../core/entitlements';
 import { useMemo } from 'react';
 import { upcomingEvents, type SkyEvent } from '../core/events';
 import { goSky, setRate, setSimTime, simNow, toast, useApp } from '../core/store';
@@ -21,7 +22,7 @@ export function ComingUp() {
     <>
       <div className="label" role="heading" aria-level={2}>{tt('events.title')}</div>
       <div className="card list">{events.map(e => (
-        <button className="item" key={e.key} onClick={() => jump(e)}>
+        <button className="item" key={e.key} onClick={() => withFeature('timeTravel', () => jump(e))}>
           <span className="time num" style={{ width: 62, fontSize: 15 }}>{fmtDay(e.at, e.at.getFullYear() !== thisYear)}</span>
           <span className="grow"><span className="t">{e.title}</span><span className="s num">{e.detail}</span></span>
           <Chevron />

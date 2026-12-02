@@ -10,6 +10,7 @@ import { smallBodiesNow, smallCount } from '../core/smallbodies';
 import type { Constellation, ObjId, SkyObj } from '../core/types';
 import { hiddenHint, objInfo, orbStyle, satLabel, showInSky, useTick, type ObjInfo } from './common';
 import { Icon } from './icons';
+import { DAILY_FREE, openPaywall, quotaLeft, useEntitlements, useQuota, withQuota } from '../core/entitlements';
 import { MoonDisc } from './TonightScreen';
 
 type Cat = 'up' | 'planets' | 'constellations' | 'stars' | 'deepsky' | 'small' | 'satellites';
@@ -124,9 +125,10 @@ function smallHits(query: string): ObjInfo[] {
   return smallBodiesNow(new Date(simNow())).filter(m => m.name.toLowerCase().includes(q)).sort((a, b) => a.mag - b.mag).slice(0, 8).map(m => objInfo(m.id)).filter((x): x is ObjInfo => !!x);
 }
 
-function Row({ info }: { info: ObjInfo }) {
+function Row({ info, counted }: { info: ObjInfo; counted?: boolean }) {
+  const go = () => info.up || info.obj.kind === 'satellite' || info.obj.kind === 'comet' || info.obj.kind === 'asteroid' ? showInSky(info.obj.id) : push({ name: 'object', id: info.obj.id });
   return (
-    <button className={'item' + (info.up ? '' : ' below')} aria-disabled={!info.up} onClick={() => info.up || info.obj.kind === 'satellite' || info.obj.kind === 'comet' || info.obj.kind === 'asteroid' ? showInSky(info.obj.id) : push({ name: 'object', id: info.obj.id })}>
+    <button className={'item' + (info.up ? '' : ' below')} aria-disabled={!info.up} onClick={() => counted ? withQuota('search', go) : go()}>
       <Glyph obj={info.obj} />
       <span className="grow"><span className="t">{info.name}</span><span className="s">{info.kindLine}</span></span>
       <span className="end num">{info.up ? <>{compassShort(info.az)}<br />{t('sky.up', { alt: Math.round(info.alt) })}</> : hiddenHint(info)}</span>
@@ -134,13 +136,14 @@ function Row({ info }: { info: ObjInfo }) {
   );
 }
 /** Memoized so that typing in the search field does not redraw a long list whose rows have not changed. */
-const List = memo(function List({ rows }: { rows: ObjInfo[] }) {
-  return <div className="card list">{rows.map(r => <Row key={r.obj.id} info={r} />)}</div>;
+const List = memo(function List({ rows, counted }: { rows: ObjInfo[]; counted?: boolean }) {
+  return <div className="card list">{rows.map(r => <Row key={r.obj.id} info={r} counted={counted} />)}</div>;
 });
 
 export function FindScreen() {
   const tt = useT(), cat = useApp(s => s.catalog)!, lang = useApp(s => s.lang), satV = useApp(s => s.satVersion), tick = useTick(3000);
   const [q, setQ] = useState(''), [picked, setPicked] = useState<Cat>('up'), input = useRef<HTMLInputElement>(null);
+  const left = quotaLeft('search', useQuota(), useEntitlements(s => s.tier));   // null with Plus
   const query = useDeferredValue(q).trim(), hasSats = satCount() > 0, category: Cat = picked === 'satellites' && !hasSats ? 'up' : picked;
 
   // Which objects each category lists never changes; where they are in the sky does, so that part is redone on every tick.
@@ -178,7 +181,8 @@ export function FindScreen() {
         </div>
 
         {query && !hasSats && ISS_ALIASES.some(al => al.includes(query.toLowerCase()) || query.toLowerCase().includes(al)) && query.length > 1 && <p className="muted" role="status" style={{ marginInline: 6 }}>{tt('sat.offline')}</p>}
-        {query ? (rows.length ? <List rows={rows} /> : <p className="muted" role="status" style={{ marginInline: 6 }}>{tt('find.empty')}</p>) : <>
+        {left !== null && <button className="quota" onClick={() => openPaywall('plus')}>{tt('find.left', { n: left, max: DAILY_FREE })} · <b>{tt('pay.noLimit')}</b></button>}
+        {query ? (rows.length ? <List rows={rows} counted /> : <p className="muted" role="status" style={{ marginInline: 6 }}>{tt('find.empty')}</p>) : <>
           <div className="chips">
             {CATS.filter(([id]) => (id !== 'satellites' || hasSats) && (id !== 'small' || smallCount() > 0)).map(([id, key]) => (
               <button key={id} className={'chip ' + (id === category ? 'on' : 'plain')} aria-pressed={id === category} onClick={() => setPicked(id)}>{tt(key)}</button>))}

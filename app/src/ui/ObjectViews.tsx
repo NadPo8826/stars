@@ -9,7 +9,7 @@ import type { StringKey } from '../core/i18n/en';
 import { PLANETS, SUN } from '../data/planets';
 import { canBuy } from '../core/naming';
 import { satInfo } from '../core/satellites';
-import { can, withFeature } from '../core/entitlements';
+import { can, openPaywall, useEntitlements, withFeature } from '../core/entitlements';
 import type { ObjId, SkyObj } from '../core/types';
 import { BackButton, Chevron, fmtAlt, fmtDir, fmtMag, hiddenHint, orbStyle, showInSky, statusText, useObjInfo, useRiseSet } from './common';
 import { Icon } from './icons';
@@ -180,6 +180,7 @@ function MoonsStrip({ planet, compact }: { planet: 'jupiter' | 'saturn'; compact
 
 /** Full page for one object: where it is now, key facts, and the article. */
 export function ObjectPage({ id }: { id: ObjId }) {
+  const full = can('fullArticles', useEntitlements(s => s.tier));
   const mineP = useApp(s => s.gifts.find(g => g.obj === id));
   const tt = useT(), lang = useApp(s => s.lang), cat = useApp(s => s.catalog)!, info = useObjInfo(id), rs = useRiseSet(info?.obj ?? null), facts = useStarFacts(id);
   const [res, setRes] = useState<ArticleResult | null>(null), [open, setOpen] = useState(false), [tab, setTab] = useState(0);
@@ -250,7 +251,8 @@ export function ObjectPage({ id }: { id: ObjId }) {
               </button>))}</div>
           </>}
 
-          {about && <div className="prose own">{about.sections.map((sec, i) => <div key={i}><h3>{sec.h}</h3><Paras text={sec.text} /></div>)}</div>}
+          {about && <div className="prose own">{about.sections.slice(0, full ? undefined : 1).map((sec, i) => <div key={i}><h3>{sec.h}</h3><Paras text={sec.text} /></div>)}</div>}
+          {about && !full && about.sections.length > 1 && <button className="secondary" onClick={() => openPaywall('fullArticles')}><Icon name="lock" size={16} />{tt('art.more')}</button>}
           {about && credit && <p className="credit">{tt('art.image', { credit: [credit.artist, credit.license].filter(Boolean).join(', ') })}</p>}
           {!about && aboutAll && res === null && <p className="muted">{tt('art.loading')}</p>}
           {!about && res && !art && <p className="muted">{res.state === 'offline' ? tt('art.offline') : tt('art.none')}</p>}

@@ -1,12 +1,11 @@
-// Paid tiers, ready but switched off.
+// Paid tiers.
 //
-// Every feature that could ever be sold is named here and checked through `can(feature)` / <Gate>.
-// Today every feature is in the free tier, so nothing is locked and no paywall can appear.
-// To start selling:
-//   1. Move feature names from FREE to PLUS below (or add another tier).
-//   2. Implement a PurchaseProvider for the stores (for example RevenueCat's Capacitor plugin, or
-//      StoreKit / Play Billing directly) and pass it to `setPurchaseProvider` in main.tsx.
-//   3. Fill in product ids and prices in PRODUCTS. The paywall screen (ui/Paywall.tsx) already exists.
+// Every feature that can be sold is named here and checked through `can(feature)` / `withFeature`.
+// The free tier also has two daily allowances (name searches and guided finds), checked through `withQuota`,
+// and a few free lessons (`FREE_LESSONS`).
+// Still to do before real selling: implement a PurchaseProvider for the stores (for example RevenueCat's
+// Capacitor plugin) and pass it to `setPurchaseProvider` in main.tsx. Until then the built-in stand-in
+// unlocks Plus on this device without taking payment, and the paywall says so.
 import { create } from 'zustand';
 
 export type Feature =
@@ -18,23 +17,26 @@ export type Feature =
   | 'satellites'    // satellite tracking and pass predictions
   | 'deepSky'       // galaxies / nebulae layer
   | 'nightVision'   // red mode
-  | 'alerts';       // notifications (not built yet)
+  | 'alerts'           // notifications (not built yet)
+  | 'unlimitedSearch'  // name searches beyond the free daily allowance
+  | 'unlimitedGuide';  // guided finds beyond the free daily allowance
 
 export type Tier = 'free' | 'plus';
 
-const ALL: Feature[] = ['ar', 'timeTravel', 'guide', 'fullArticles', 'lessons', 'satellites', 'deepSky', 'nightVision', 'alerts'];
 /** Features each tier unlocks. A higher tier includes everything below it. */
 export const TIER_FEATURES: Record<Tier, Feature[]> = {
-  free: ALL,     // <- move names from here …
-  plus: [],      // <- … to here to make them paid.
+  free: ['guide', 'deepSky', 'nightVision'],
+  plus: ['ar', 'timeTravel', 'satellites', 'fullArticles', 'lessons', 'alerts', 'unlimitedSearch', 'unlimitedGuide'],
 };
+const ALL: Feature[] = [...TIER_FEATURES.free, ...TIER_FEATURES.plus];
 const ORDER: Tier[] = ['free', 'plus'];
 
-export interface Product { id: string; tier: Tier; period: 'once' | 'year' | 'month'; }
-/** Store product ids (must match App Store Connect / Play Console once created). */
+export interface Product { id: string; tier: Tier; period: 'once' | 'year' | 'month'; price: string; }
+/** Store products (ids must match App Store Connect / Play Console once created). Prices are placeholders shown until the store reports real, localized ones. */
 export const PRODUCTS: Product[] = [
-  { id: 'starloom_plus_lifetime', tier: 'plus', period: 'once' },
-  { id: 'starloom_plus_yearly', tier: 'plus', period: 'year' },
+  { id: 'starloom_plus_monthly', tier: 'plus', period: 'month', price: '$1.99' },
+  { id: 'starloom_plus_yearly', tier: 'plus', period: 'year', price: '$4.99' },
+  { id: 'starloom_plus_lifetime', tier: 'plus', period: 'once', price: '$12.99' },
 ];
 
 /** Bridge to the real stores. The default implementation only remembers a tier on this device (for development). */
@@ -65,13 +67,15 @@ let provider: PurchaseProvider = localProvider;
 export function setPurchaseProvider(p: PurchaseProvider) { provider = p; void refreshTier(); }
 export const purchases = () => provider;
 
-interface EntState { tier: Tier; paywallFor: Feature | null; }
+/** What the paywall was opened for: a locked feature, or 'plus' for the general offer. */
+export type PaywallReason = Feature | 'plus';
+interface EntState { tier: Tier; paywallFor: PaywallReason | null; }
 export const useEntitlements = create<EntState>(() => ({ tier: 'free', paywallFor: null }));
 
 export async function refreshTier() { useEntitlements.setState({ tier: await provider.currentTier() }); }
 
 /** Lowest tier that unlocks a feature. */
-export function tierFor(f: Feature): Tier { return ORDER.find(t => TIER_FEATURES[t].includes(f)) ?? 'free'; }
+export function tierFor(f: PaywallReason): Tier { return f === 'plus' ? 'plus' : ORDER.find(t => TIER_FEATURES[t].includes(f)) ?? 'free'; }
 export function can(f: Feature, tier: Tier = useEntitlements.getState().tier): boolean {
   return ORDER.indexOf(tier) >= ORDER.indexOf(tierFor(f));
 }
@@ -79,6 +83,40 @@ export function can(f: Feature, tier: Tier = useEntitlements.getState().tier): b
 export function withFeature(f: Feature, action: () => void) {
   if (can(f)) action(); else useEntitlements.setState({ paywallFor: f });
 }
+export const openPaywall = (why: PaywallReason = 'plus') => useEntitlements.setState({ paywallFor: why });
 export const closePaywall = () => useEntitlements.setState({ paywallFor: null });
+/** Development only: drops the tier the stand-in provider remembered. Does nothing once a real store is connected. */
+export async function forgetLocalTier() { if (provider.real) return; try { localStorage.removeItem(KEY); } catch { /* ignore */ } await refreshTier(); }
+
+// ---- free daily allowances
+export type Quota = 'search' | 'guide';
+/** How many name searches, and how many guided finds, the free tier gets each day. */
+export const DAILY_FREE = 5;
+/** Lessons at the start of the list that are free. */
+export const FREE_LESSONS = 3;
+const QKEY = 'starloom.quota', UNLIMITED: Record<Quota, Feature> = { search: 'unlimitedSearch', guide: 'unlimitedGuide' };
+interface Used { day: string; search: number; guide: number; }
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+let mem: Used | null = null;   // the count also lives here, so it still works where storage is blocked
+function readUsed(): Used {
+  if (mem && mem.day === today()) return { ...mem };
+  try { const u = JSON.parse(localStorage.getItem(QKEY) || 'null') as Used | null; if (u && u.day === today()) return mem = { day: u.day, search: +u.search || 0, guide: +u.guide || 0 }; } catch { /* ignore */ }
+  return { day: today(), search: 0, guide: 0 };
+}
+export const useQuota = create<Used>(() => readUsed());
+/** Uses left today, or null when the tier has no limit. */
+export function quotaLeft(k: Quota, used: Used = useQuota.getState(), tier: Tier = useEntitlements.getState().tier): number | null {
+  if (can(UNLIMITED[k], tier)) return null;
+  return Math.max(0, DAILY_FREE - (used.day === today() ? used[k] : 0));
+}
+/** Runs `action` and counts it against today's allowance; when the allowance is used up, opens the paywall instead. */
+export function withQuota(k: Quota, action: () => void) {
+  const left = quotaLeft(k, readUsed());
+  if (left === null) { action(); return; }
+  if (left <= 0) { useQuota.setState(readUsed()); openPaywall(UNLIMITED[k]); return; }
+  const u = readUsed(); u[k] += 1; mem = { ...u };
+  try { localStorage.setItem(QKEY, JSON.stringify(u)); } catch { /* private mode: the count lasts until the app is closed */ }
+  useQuota.setState(u); action();
+}
 /** True when at least one feature is paid, i.e. the app should show upgrade entry points at all. */
 export const hasPaidFeatures = () => ALL.some(f => tierFor(f) !== 'free');

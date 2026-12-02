@@ -5,7 +5,7 @@ import { pop, push, setLayer, setLocation, toast, useApp } from '../core/store';
 import { LANGS, fmtNum, langDef, setLanguage, t, useT } from '../core/i18n';
 import type { StringKey } from '../core/i18n/en';
 import { locate, setDeclinationFor } from '../core/sensors';
-import { withFeature } from '../core/entitlements';
+import { DAILY_FREE, forgetLocalTier, openPaywall, purchases, quotaLeft, useEntitlements, useQuota, withFeature } from '../core/entitlements';
 import type { GeoLocation, Layers } from '../core/types';
 import { BackButton, Chevron } from './common';
 import { Icon } from './icons';
@@ -30,11 +30,20 @@ function Toggle({ on, label, hint, onChange }: { on: boolean; label: string; hin
 export function SettingsScreen() {
   const tt = useT(), layers = useApp(s => s.layers), night = useApp(s => s.night), lang = useApp(s => s.lang), loc = useApp(s => s.location);
   // Switching night vision on goes through the same entitlement check as the button on the sky; off is always allowed.
+  const tier = useEntitlements(s => s.tier), used = useQuota();
   const setNight = (v: boolean) => { const go = () => useApp.setState({ night: v }); if (v) withFeature('nightVision', go); else go(); };
   return (
     <div className="screen solid">
       <div className="screen-in tight">
         <div className="head"><BackButton onClick={pop} /><h1>{tt('settings.title')}</h1></div>
+        {tier === 'plus' ? <div className="card padded plus-on">
+          <b><Icon name="check" size={18} />{tt('plus.active')}</b>
+          {!purchases().real && <button className="secondary" onClick={() => void forgetLocalTier()}>{tt('plus.testReset')}</button>}
+        </div> : <button className="promise" onClick={() => openPaywall('plus')}>
+          <b><Icon name="sky" size={18} />{tt('pay.title')}</b>
+          <span>{tt('plus.pitch')}</span>
+          <small>{tt('plus.today', { s: quotaLeft('search', used, tier) ?? DAILY_FREE, g: quotaLeft('guide', used, tier) ?? DAILY_FREE, max: DAILY_FREE })}</small>
+        </button>}
         <div className="label">{tt('settings.layers')}</div>
         <div className="card" style={{ padding: '2px 16px' }}>
           {LAYER_KEYS.map(k => <Toggle key={k} on={layers[k]} label={tt(`layer.${k}` as StringKey)} onChange={v => setLayer(k, v)} />)}

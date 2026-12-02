@@ -2,7 +2,8 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { isLive, resetTime, setRate, setSimTime, simNow, stopGuide, toast, useApp } from '../core/store';
 import { nightInfo } from '../core/astro';
-import { PRODUCTS, can, closePaywall, purchases, refreshTier, tierFor, useEntitlements, type Feature } from '../core/entitlements';
+import { DAILY_FREE, PRODUCTS, closePaywall, purchases, refreshTier, tierFor, useEntitlements, type PaywallReason } from '../core/entitlements';
+import type { StringKey } from '../core/i18n/en';
 import { vibrate } from '../core/sensors';
 import { fmtDateShort, fmtDuration, fmtNum, fmtTime, isRtl, t, useT } from '../core/i18n';
 import type { ObjId } from '../core/types';
@@ -232,7 +233,8 @@ export function Paywall() {
   return feature ? <PaywallCard key={feature} feature={feature} /> : null;
 }
 
-function PaywallCard({ feature }: { feature: Feature }) {
+const PAY_POINTS: StringKey[] = ['pay.get1', 'pay.get2', 'pay.get3', 'pay.get4', 'pay.get5'];
+function PaywallCard({ feature }: { feature: PaywallReason }) {
   const tt = useT(), uid = useId(), card = useRef<HTMLDivElement>(null), open = useRef(true);
   const [prices, setPrices] = useState<Record<string, string>>({}), [busy, setBusy] = useState(false), [note, setNote] = useState('');
   useEffect(() => {
@@ -245,6 +247,7 @@ function PaywallCard({ feature }: { feature: Feature }) {
   }, []);
 
   const tier = tierFor(feature), products = PRODUCTS.filter(p => p.tier === tier);
+  const body = feature === 'plus' ? tt('pay.bodyPlus') : feature === 'unlimitedSearch' ? tt('pay.limitSearch', { n: DAILY_FREE }) : feature === 'unlimitedGuide' ? tt('pay.limitGuide', { n: DAILY_FREE }) : tt('pay.body', { feature: tt(`feature.${feature}`) });
   // A purchase can finish after this card was dismissed; `open` keeps a late answer from closing a newer paywall.
   const buy = async (id: string) => {
     setBusy(true); setNote('');
@@ -253,7 +256,7 @@ function PaywallCard({ feature }: { feature: Feature }) {
   };
   const restore = async () => {
     setBusy(true); setNote('');
-    try { await purchases().restore(); await refreshTier(); if (!open.current) return; if (can(feature)) { closePaywall(); return; } setNote(tt('pay.restoreNone')); }
+    try { await purchases().restore(); await refreshTier(); if (!open.current) return; if (useEntitlements.getState().tier === tier) { closePaywall(); return; } setNote(tt('pay.restoreNone')); }
     catch { /* the store could not be reached: nothing changed */ }
     if (open.current) setBusy(false);
   };
@@ -262,13 +265,15 @@ function PaywallCard({ feature }: { feature: Feature }) {
     <div className="modal" onClick={e => { if (e.target === e.currentTarget) closePaywall(); }}>
       <div className="ov-pay" ref={card} role="dialog" aria-modal="true" aria-labelledby={uid} aria-busy={busy} tabIndex={-1}>
         <h2 id={uid} className="display">{tt('pay.title')}</h2>
-        <p className="soft">{tt('pay.body', { feature: tt(`feature.${feature}`) })}</p>
-        {products.map(p => (
-          <button key={p.id} className="primary" disabled={busy} onClick={() => void buy(p.id)}>
-            <span>{tt('pay.cta')}</span>
-            <small>{tt(`pay.${p.period}`)}{prices[p.id] && <> · <bdi className="num">{prices[p.id]}</bdi></>}</small>
+        <p className="soft">{body}</p>
+        <ul className="pay-list">{PAY_POINTS.map(k => <li key={k}><Icon name="check" size={15} />{tt(k)}</li>)}</ul>
+        {products.map((p, i) => (
+          <button key={p.id} className={i === products.length - 1 ? 'primary' : 'primary alt'} disabled={busy} onClick={() => void buy(p.id)}>
+            <span>{tt(`pay.plan.${p.period}`)}</span>
+            <small>{tt(`pay.price.${p.period}`, { price: prices[p.id] || p.price })}</small>
           </button>
         ))}
+        {!purchases().real && <p className="credit">{tt('buy.testMode')}</p>}
         <div className="actions">
           <button className="secondary" disabled={busy} onClick={() => void restore()}>{tt('pay.restore')}</button>
           <button className="secondary" onClick={closePaywall}>{tt('pay.notNow')}</button>
