@@ -38,6 +38,9 @@ for (const f of stars) {
   names[f.id] = e;
 }
 for (const v of Object.values(names)) if (v.n?.he) v.n.he = v.n.he.replace(/^או /, '').replace(/^ומינטקה$/, 'מינטקה');
+// Hebrew punctuation in names: geresh and maqaf, as the rest of the app's Hebrew uses
+const heMarks = t => t.replace(/(?<=[\u05d0-\u05ea])'/g, '\u05f3').replace(/(?<=[\u05d0-\u05ea])-(?=[\u05d0-\u05ea])/g, '\u05be');
+for (const v of Object.values(names)) if (v.n?.he) v.n.he = heMarks(v.n.he);
 for (const v of Object.values(names)) if (v.n?.en === 'Kochab') v.n.he = 'קוכב';   // the source has the ordinary word for "star"   // a stray "or" in the source list
 fs.writeFileSync(path.join(OUT, 'starnames.json'), JSON.stringify(names));
 
@@ -64,6 +67,7 @@ for (const c of Object.values(cons)) {
   fs.copyFileSync(path.join(ART, file), path.join(OUT_ART, file));
   c.art = { f: file, w: s.image.size[0], h: s.image.size[1], a }; artCount++;
 }
+for (const c of Object.values(cons)) if (c.n?.he) c.n.he = c.n.he.replace(/(?<=[\u05d0-\u05ea])'/g, '\u05f3');
 for (const c of Object.values(cons)) if (c.n?.he === 'נחש מים/N') c.n.he = 'נחש המים'; if (cons.TrA?.n) cons.TrA.n.he = 'המשולש הדרומי';   // a stray marker in the source list
 fs.writeFileSync(path.join(OUT, 'constellations.json'), JSON.stringify(Object.values(cons)));
 
