@@ -38,6 +38,13 @@ const lessonCache = new Map<string, Lesson[]>(), mythCache = new Map<string, Myt
 /** Lessons in a language: null until they have been read, an empty list when there are none (yet). */
 const useLessons = (lang: string) => useLoaded(lessonCache, lang, getLessons);
 export const useMyths = (lang: string) => useLoaded(mythCache, lang, getMyths);
+/** Stories for an object: its own first, then the story of the constellation it belongs to (Betelgeuse gets Orion's). */
+export function mythsFor(all: Myth[] | null | undefined, id: string | null, con?: string): { m: Myth; via: boolean }[] {
+  if (!all || !id) return [];
+  const own = all.filter(m => m.obj === id || m.also.includes(id)).sort((x, y) => +(y.obj === id) - +(x.obj === id));
+  const cid = 'con:' + con, home = con && !id.startsWith('con:') ? all.filter(m => (m.obj === cid || m.also.includes(cid)) && !own.includes(m)).sort((x, y) => +(y.obj === cid) - +(x.obj === cid)) : [];
+  return [...own.map(m => ({ m, via: false })), ...home.map(m => ({ m, via: true }))];
+}
 
 const Paras = ({ text }: { text: string }) => <>{text.split(/\n\s*\n/).filter(p => p.trim()).map((p, i) => <p key={i}>{p.trim()}</p>)}</>;
 

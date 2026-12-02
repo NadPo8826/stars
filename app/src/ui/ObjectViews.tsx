@@ -17,7 +17,7 @@ import { photoCredit, StarPortrait, usePhotos } from './Pictures';
 import { perihelionDate, smallBody, smallInfo } from '../core/smallbodies';
 import { saturnMoons, type PlanetMoon } from '../core/moons';
 import { getAbout, type About } from '../core/content';
-import { useMyths } from './LearnScreens';
+import { mythsFor, useMyths } from './LearnScreens';
 
 const LIGHT_MIN_PER_AU = 8.3168;
 /** Colour of the placeholder disc shown until (or instead of) a photo, as a star-like colour index. */
@@ -52,7 +52,7 @@ export function ObjectSheet() {
   const mine = useApp(s => s.gifts.find(g => g.obj === s.selected));
   const tt = useT(), id = useApp(s => s.selected), info = useObjInfo(id), rs = useRiseSet(info?.obj ?? null), facts = useStarFacts(id);
   // Stories told about this object (Orion, the Pleiades...): the card links straight to them.
-  const lang = useApp(st => st.lang), myths = (useMyths(lang) ?? []).filter(m => !!id && (m.obj === id || m.also.includes(id))).sort((x, y) => +(y.obj === id) - +(x.obj === id)).slice(0, 2);   // the object's own story first
+  const lang = useApp(st => st.lang), myths = mythsFor(useMyths(lang), id, info?.obj.con).slice(0, 2);
   if (!id || !info) return null;
   const { obj } = info, isSat = obj.kind === 'satellite', sat = isSat ? satInfo(id, new Date(simNow()), useApp.getState().location.lat, useApp.getState().location.lon) : null;
   const isShower = obj.kind === 'shower', small = obj.kind === 'comet' || obj.kind === 'asteroid' ? smallInfo(id, new Date(simNow())) : null, minor = isSat || isShower || !!small, smallOrbit = small ? smallBody(id) : null;
@@ -93,7 +93,7 @@ export function ObjectSheet() {
       {isShower && <div className="times"><span style={{ whiteSpace: 'normal' }}>{tt('shower.tip')}</span></div>}
       {id === 'planet:jupiter' && <MoonsStrip planet="jupiter" compact />}
       {id === 'planet:saturn' && <MoonsStrip planet="saturn" compact />}
-      {myths.map(m => <button key={m.id} className="mythlink" onClick={() => push({ name: 'myth', id: m.id })}><Icon name="book" size={16} /><span><small>{tt('obj.myth')}</small>{m.title}</span><Icon name="fwd" size={16} flip={document.documentElement.dir === 'rtl'} /></button>)}
+      {myths.map(({ m, via }) => <button key={m.id} className="mythlink" onClick={() => push({ name: 'myth', id: m.id })}><Icon name="book" size={16} /><span><small>{tt(via ? 'obj.mythCon' : 'obj.myth')}</small>{m.title}</span><Icon name="fwd" size={16} flip={document.documentElement.dir === 'rtl'} /></button>)}
       {hidden && <div className="times below"><span><Icon name="clock" size={14} /> {tt('obj.belowNow')}{hidden !== tt('obj.belowNow') && <> · {hidden}</>}</span></div>}
       <div className="actions">
         <button className="primary" onClick={() => showInSky(id)}><Icon name="go" size={18} />{tt('obj.guide')}</button>
@@ -193,7 +193,7 @@ export function ObjectPage({ id }: { id: ObjId }) {
     if (!id.startsWith('con:')) return []; const abbr = id.slice(4);
     return Object.entries(cat.starNames).filter(([, s]) => s.c === abbr && s.n).map(([hip]) => getObj(cat, 'star:' + hip)!).sort((a, b) => a.mag - b.mag).slice(0, 6);
   }, [id, cat]);
-  const myths = (useMyths(lang) ?? []).filter(m => m.obj === id || m.also.includes(id));
+  const myths = mythsFor(useMyths(lang), id, info?.obj.con).map(x => x.m);
   if (!info) return null;
   const hidden = hiddenHint(info, rs);
   const conFig = id.startsWith('con:') ? cat.conById.get(id.slice(4))?.art ?? null : null, conArt = conFig ? conFig.p ?? conFig.f : null;

@@ -1,6 +1,7 @@
 // Loads the bundled sky catalogues (public/data) and answers "what is object X" and "search for Y".
 import type { Constellation, ObjId, SkyObj } from './types';
 import type { BodyState } from './astro';
+import { Constellation as constellationAt } from 'astronomy-engine';
 
 export interface City { id: string; n: Record<string, string>; cc: string; lat: number; lon: number; }
 interface StarName { c: string; b?: string; f?: string; n?: Record<string, string>; }
@@ -83,9 +84,17 @@ export function getObj(cat: Catalog, id: ObjId, bodies: BodyState[] = []): SkyOb
   }
   if (id.startsWith('dso:')) {
     const o = cat.dsoById.get(id.slice(4)); if (!o) return null;
-    return { id, kind: 'dso', ra: o.ra, dec: o.dec, mag: o.mag, names: withWikiNames(cat, id, { en: o.alt || o.id }), dsoKind: o.kind, dim: o.dim, ngc: o.ngc };
+    return { id, kind: 'dso', ra: o.ra, dec: o.dec, mag: o.mag, names: withWikiNames(cat, id, { en: o.alt || o.id }), dsoKind: o.kind, dim: o.dim, ngc: o.ngc, con: conAt(o.ra, o.dec) };
   }
   return null;
+}
+
+const conMemo = new Map<string, string>();
+/** IAU constellation that holds a J2000 position (degrees). */
+function conAt(ra: number, dec: number): string {
+  const k = ra + ',' + dec; let c: string | undefined = conMemo.get(k);
+  if (!c) { c = constellationAt(ra / 15, dec).symbol; conMemo.set(k, c); }
+  return c;
 }
 
 /** Name in the requested language with sensible fallbacks. */
