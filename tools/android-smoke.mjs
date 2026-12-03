@@ -15,13 +15,14 @@ let n = 0; const shot = name => { const f = `${out}/${String(++n).padStart(2, '0
 adb(`install -r "${apk}"`);
 for (const p of ['ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'CAMERA', 'POST_NOTIFICATIONS']) adb(`shell pm grant ${PKG} android.permission.${p}`);
 if (locale) say('locale', adb(`shell cmd locale set-app-locales ${PKG} --locales ${locale}`));
+adb('forward --remove-all'); adb(`shell am force-stop ${PKG}`);
 adb('logcat -c');
 say('start', adb(`shell am start -n ${PKG}/.MainActivity`));
 await wait(4000); shot('launch');
 
 // Find the WebView's debugging socket and connect to the page.
 let sock = '';
-for (let i = 0; i < 30 && !sock; i++) { sock = (adb('shell cat /proc/net/unix').match(/@(webview_devtools_remote_\d+)/) || [])[1] || ''; if (!sock) await wait(2000); }
+for (let i = 0; i < 30 && !sock; i++) { const pid = adb(`shell pidof ${PKG}`).split(/\s+/)[0]; if (/^\d+$/.test(pid) && adb('shell cat /proc/net/unix').includes(`webview_devtools_remote_${pid}`)) sock = `webview_devtools_remote_${pid}`; else await wait(2000); }
 say('socket', sock || 'none');
 let ws = null, id = 0; const waiting = new Map(), errors = [];
 if (sock) {
@@ -60,8 +61,10 @@ await back(); say('screens after back:', await screens(), '| app in front:', fro
 // Tonight, an object from its list, and back twice.
 say(await press('Tonight', 'הלילה')); await wait(3500); shot('tonight');
 say('opened', await ev(`const b = document.querySelector('.screen button.item'); if (!b) return 'no rows'; b.click(); return b.textContent.trim().slice(0, 60);`)); await wait(4000); shot('object');
-await back(); await wait(500); shot('object-back'); await back(); await back(); say('screens after backs:', await screens(), '| app in front:', front());
-say(await press('Learn', 'לומדים')); await wait(3000); shot('learn'); await back();
+await back(); await wait(500); shot('object-back'); say('card closed by back:', await ev(`return !document.querySelector('.sheet, [class*=sheet]');`), '| screens:', await screens(), '| app in front:', front());
+const toFront = async () => { if (!front()) { adb(`shell am start -n ${PKG}/.MainActivity`); await wait(2500); } }; await toFront();
+say(await press('Learn', 'לומדים')); await wait(3000); shot('learn'); await back(); await toFront();
+say('screens before Settings:', await screens());
 // Settings: the alerts section is at the end. Switching an alert on without Plus must open the offer.
 say(await press('Sky settings', 'הגדרות שמיים')); await wait(2000); shot('settings');
 say('settings sections', await ev(`return [...document.querySelectorAll('.screen .label')].map(x => x.textContent);`));
@@ -83,7 +86,7 @@ await wait(9000); adb('shell cmd statusbar expand-notifications'); await wait(25
 
 // The share sheet.
 void ev(`Capacitor.Plugins.Share.share({ text: 'A star named for you', url: 'https://nadpo8826.github.io/stars/#gift=test' }); return 1;`);
-await wait(4000); shot('share'); adb('shell input keyevent 4'); await wait(1500);
+await wait(4000); shot('share'); adb('shell input keyevent 4'); await wait(1500); await toFront();
 await back(); say('back on Settings -> screens:', await screens()); await back(); await wait(1500); shot('after-last-back');
 say('last back sends the app to the background:', !front());
 
