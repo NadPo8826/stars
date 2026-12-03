@@ -12,6 +12,15 @@ export const PUBLIC_SITE = 'https://nadpo8826.github.io/stars/';
 /** The address other people can open: the page itself on the web, the public site inside the apps. */
 export const publicBase = () => isNative ? PUBLIC_SITE : `${location.origin}${location.pathname}`;
 
+/** The public address people write to for help. While it is empty, "Contact us" is not shown. */
+export const SUPPORT_EMAIL = '';
+/** A ready-to-send email to support, with the build and device line that makes a problem easier to trace. */
+export function supportLink(lang: string): string | null {
+  if (!SUPPORT_EMAIL) return null;
+  const about = `Starloom ${__BUILD__} · ${platform} · ${lang} · ${navigator.userAgent.replace(/^.*?\((.*?)\).*$/, '$1')}`;
+  return `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Starloom')}&body=${encodeURIComponent('\n\n\n— ' + about)}`;
+}
+
 /** The app's page in each store, for the "Rate Starloom" row in Settings. Empty until the app is listed there. */
 const STORE_PAGE: Record<string, string> = { android: '', ios: '' };
 export const storePage = () => STORE_PAGE[platform] || null;

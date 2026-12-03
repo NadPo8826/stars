@@ -244,6 +244,7 @@ export const en = {
   'cert.title': 'Star certificate', 'cert.titleCon': 'Constellation certificate', 'cert.titlePlanet': 'Planet certificate', 'cert.sample': 'Your chosen name', 'cert.titleMoon': 'Moon certificate',
   'cert.date': 'Date', 'cert.no': 'Certificate no.', 'cert.coords': 'Right ascension {ra} · Declination {dec}', 'gift.found': 'You found {name}!',
   'gift.saveFailed': 'The certificate could not be saved. Please try again.', 'settings.alerts': 'Sky alerts', 'alert.iss': 'Space Station passes', 'alert.issHint': 'About 15 minutes before a bright pass over you', 'alert.showers': 'Meteor showers', 'alert.showersHint': 'On the evening of each peak', 'alert.events': 'Eclipses and planets', 'alert.eventsHint': 'Eclipses you can see from here, and planets at their brightest', 'alert.denied': 'Notifications are switched off for Starloom. You can allow them in the phone’s settings.', 'alert.channel': 'Sky alerts', 'alert.issTitle': 'The Space Station passes over at {time}', 'alert.issBody': 'Visible for about {min} min, peaking {alt}° up in the {dir}.', 'alert.tonight': 'Tonight: {title}', 'alert.at': '{title} at {time}', 'settings.rate': 'Rate Starloom',
+  'settings.help': 'Help', 'settings.contact': 'Contact us', 'settings.contactHint': 'Questions, problems and ideas',
 } as const;
 
 export type StringKey = keyof typeof en;

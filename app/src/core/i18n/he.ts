@@ -245,4 +245,5 @@ export const he: Strings = {
   'cert.title': 'תעודת כוכב', 'cert.titleCon': 'תעודת קבוצת כוכבים', 'cert.titlePlanet': 'תעודת כוכב לכת', 'cert.sample': 'השם שתבחרו', 'cert.titleMoon': 'תעודת ירח',
   'cert.date': 'תאריך', 'cert.no': 'מספר תעודה', 'cert.coords': 'עלייה ישרה {ra} · נטייה {dec}', 'gift.found': 'מצאתם את {name}!',
   'gift.saveFailed': 'לא הצלחנו לשמור את התעודה. נסו שוב.', 'settings.alerts': 'התראות שמיים', 'alert.iss': 'מעברים של תחנת החלל', 'alert.issHint': 'כרבע שעה לפני מעבר בהיר מעליכם', 'alert.showers': 'מטרי מטאורים', 'alert.showersHint': 'בערב של כל שיא', 'alert.events': 'ליקויים וכוכבי לכת', 'alert.eventsHint': 'ליקויים שרואים מהמקום שלכם, וכוכבי לכת בשיא הבהירות', 'alert.denied': 'ההתראות של Starloom כבויות. אפשר להפעיל אותן בהגדרות הטלפון.', 'alert.channel': 'התראות שמיים', 'alert.issTitle': 'תחנת החלל עוברת מעליכם בשעה {time}', 'alert.issBody': 'נראית כ־{min} דק׳, שיא בגובה {alt}° ב{dir}.', 'alert.tonight': 'הלילה: {title}', 'alert.at': '{title} בשעה {time}', 'settings.rate': 'דרגו את Starloom',
+  'settings.help': 'עזרה', 'settings.contact': 'צרו קשר', 'settings.contactHint': 'שאלות, תקלות ורעיונות',
 };
