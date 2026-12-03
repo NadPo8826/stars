@@ -49,32 +49,43 @@ await wait(9000); shot('opening');
 say('page', await ev(`const c = document.querySelector('canvas'), gl = c && (c.getContext('webgl2') || c.getContext('webgl')); return { platform: Capacitor.getPlatform(), native: Capacitor.isNativePlatform(), plugins: Object.keys(Capacitor.Plugins || {}), lang: navigator.language, dir: document.documentElement.dir, size: [innerWidth, innerHeight, devicePixelRatio], canvas: !!c, ua: navigator.userAgent.replace(/.*(Chrome\\/[\\d.]+).*/, '$1'), secure: isSecureContext, speech: 'speechSynthesis' in window, share: 'share' in navigator, safeTop: getComputedStyle(document.documentElement).getPropertyValue('padding-top') };`));
 say(await press('Get started', 'מתחילים')); await wait(1500); shot('first-place');
 say(await press('Not now', 'לא עכשיו', 'אחר כך')); await wait(1500); shot('first-point');
-say(await press('Explore by dragging', 'גרירה', 'לגרור')); await wait(6000); shot('sky');
+say(await press('Explore by dragging', 'או גררו')); await wait(6000); shot('sky');
 say('buttons', await ev(`return [...document.querySelectorAll('button')].filter(b => b.offsetParent).map(b => (b.getAttribute('aria-label') || b.textContent).trim().slice(0, 24));`));
+const screens = () => ev(`return document.querySelectorAll('.screen').length;`), back = async () => { adb('shell input keyevent 4'); await wait(1300); };
+const front = () => (adb('shell dumpsys activity activities').match(/ResumedActivity[^\n]*/) || ['?'])[0].includes(PKG);
 
-// Tap in the sky, then use the back button.
-const size = (adb('shell wm size').match(/(\d+)x(\d+)/) || [0, 1080, 2400]).slice(1).map(Number);
-adb(`shell input tap ${Math.round(size[0] / 2)} ${Math.round(size[1] * 0.42)}`); await wait(2500); shot('tapped');
-say('selected card', await ev(`return document.querySelector('.sheet, .ov-sheet, [class*=sheet]')?.textContent.trim().slice(0, 120) ?? 'no card';`));
-adb('shell input keyevent 4'); await wait(1200); shot('after-back');
-say(await press('Tonight', 'הלילה')); await wait(3000); shot('tonight');
-adb('shell input keyevent 4'); await wait(1200);
-say('after back from Tonight, screens open:', await ev(`return document.querySelectorAll('.screen').length;`));
-say(await press('Learn', 'ללמוד', 'למידה')); await wait(3000); shot('learn');
-adb('shell input keyevent 4'); await wait(1000);
-say(await press('Settings', 'הגדרות')); await wait(2000); shot('settings');
-say('settings text', await ev(`const s = document.querySelector('.screen'); s?.scrollTo?.(0, 1e5); document.querySelector('.screen-in')?.parentElement?.scrollTo(0, 1e5); return [...document.querySelectorAll('.screen .label')].map(x => x.textContent);`));
-await wait(800); shot('settings-end');
+// Find, then the back button.
+say(await press('Find', 'חיפוש')); await wait(2500); shot('find'); say('screens with Find open:', await screens());
+await back(); say('screens after back:', await screens(), '| app in front:', front());
+// Tonight, an object from its list, and back twice.
+say(await press('Tonight', 'הלילה')); await wait(3500); shot('tonight');
+say('opened', await ev(`const b = document.querySelector('.screen button.item'); if (!b) return 'no rows'; b.click(); return b.textContent.trim().slice(0, 60);`)); await wait(4000); shot('object');
+await back(); await wait(500); shot('object-back'); await back(); await back(); say('screens after backs:', await screens(), '| app in front:', front());
+say(await press('Learn', 'לומדים')); await wait(3000); shot('learn'); await back();
+// Settings: the alerts section is at the end. Switching an alert on without Plus must open the offer.
+say(await press('Sky settings', 'הגדרות שמיים')); await wait(2000); shot('settings');
+say('settings sections', await ev(`return [...document.querySelectorAll('.screen .label')].map(x => x.textContent);`));
+say(await ev(`const t = [...document.querySelectorAll('.screen [role=switch]')].find(b => /Space Station|תחנת החלל/.test(b.textContent)); if (!t) return 'no alert switch'; t.scrollIntoView({ block: 'center' }); return 'alert switch found, on: ' + t.getAttribute('aria-checked');`)); await wait(800); shot('settings-alerts');
+say(await press('Space Station passes', 'מעברים של תחנת החלל')); await wait(1800); shot('alert-offer');
+say('offer open:', await ev(`return !!document.querySelector('.ov-pay');`));
+// Test mode: unlock Plus from the offer, then switch all three alerts on and see what the phone was handed.
+say('offer buttons', await ev(`return [...document.querySelectorAll('.ov-pay button')].map(b => b.textContent.trim().slice(0, 40));`));
+say(await ev(`const b = document.querySelector('.ov-pay button.primary'); if (!b) return 'no buy button'; b.click(); return 'pressed: ' + b.textContent.trim().slice(0, 40);`)); await wait(3500); shot('after-unlock');
+if (await ev(`return !!document.querySelector('.ov-pay');`)) { await back(); say('offer closed by back:', !(await ev(`return !!document.querySelector('.ov-pay');`))); }
+for (const w of [['Space Station passes', 'מעברים של תחנת החלל'], ['Meteor showers', 'מטרי מטאורים'], ['Eclipses and planets', 'ליקויים וכוכבי לכת']]) { say(await press(...w)); await wait(1200); }
+await wait(5000); shot('alerts-on');
+say('alerts waiting on the phone', await ev(`const r = await Capacitor.Plugins.LocalNotifications.getPending(); return r.notifications.map(n => new Date(n.schedule.at).toLocaleString() + ' | ' + n.title + ' | ' + n.body).slice(0, 12);`));
+say('switches', await ev(`return [...document.querySelectorAll('.screen [role=switch]')].slice(-3).map(b => b.textContent.trim().slice(0, 24) + ': ' + b.getAttribute('aria-checked'));`));
 
 // A notification through the same plugin the alerts use.
-say('notification', await ev(`const LN = Capacitor.Plugins.LocalNotifications; const p = await LN.checkPermissions(); await LN.createChannel({ id: 'sky', name: 'Sky alerts', importance: 3 }); await LN.schedule({ notifications: [{ id: 7, title: 'The Space Station passes over at 18:42', body: 'Visible for about 5 min, peaking 62° up in the north-west.', channelId: 'sky', smallIcon: 'ic_stat_star', iconColor: '#F2C879', schedule: { at: new Date(Date.now() + 4000), allowWhileIdle: true }, extra: { obj: 'moon' } }] }); return { permission: p.display, waiting: (await LN.getPending()).notifications.length };`));
+say('notification', await ev(`const LN = Capacitor.Plugins.LocalNotifications; const p = await LN.checkPermissions(); await LN.createChannel({ id: 'sky', name: 'Sky alerts', importance: 3 }); await LN.schedule({ notifications: [{ id: 7, largeBody: 'Visible for about 5 min, peaking 62° up in the north-west.', title: 'The Space Station passes over at 18:42', body: 'Visible for about 5 min, peaking 62° up in the north-west.', channelId: 'sky', smallIcon: 'ic_stat_star', iconColor: '#F2C879', schedule: { at: new Date(Date.now() + 4000), allowWhileIdle: true }, extra: { obj: 'moon' } }] }); return { permission: p.display, waiting: (await LN.getPending()).notifications.length };`));
 await wait(9000); adb('shell cmd statusbar expand-notifications'); await wait(2500); shot('notification'); adb('shell cmd statusbar collapse'); await wait(1000);
 
 // The share sheet.
 void ev(`Capacitor.Plugins.Share.share({ text: 'A star named for you', url: 'https://nadpo8826.github.io/stars/#gift=test' }); return 1;`);
 await wait(4000); shot('share'); adb('shell input keyevent 4'); await wait(1500);
-adb('shell input keyevent 4'); await wait(800); adb('shell input keyevent 4'); await wait(1500); shot('after-last-back');
-say('app still in front:', adb('shell dumpsys activity activities').includes('ResumedActivity') ? (adb('shell dumpsys activity activities').match(/ResumedActivity[^\n]*/g) || []).join(' | ').slice(0, 200) : '?');
+await back(); say('back on Settings -> screens:', await screens()); await back(); await wait(1500); shot('after-last-back');
+say('last back sends the app to the background:', !front());
 
 say('page errors', errors.slice(0, 20));
 const cat = adb('logcat -d -v brief');

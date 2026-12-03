@@ -1,16 +1,17 @@
-# Runs the latest Android test build on an emulator and saves pictures of it. Started by hand.
+# Runs each new Android test build on an emulator and saves pictures of it next to the build.
 name: Android device check
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['tools/android-smoke.mjs', '.github/workflows/android-smoke.yml']
+  workflow_run:
+    workflows: ['Android test build']
+    types: [completed]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   emulator:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -27,7 +28,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: 35
           arch: x86_64
           target: google_apis
           profile: pixel_6
@@ -37,6 +38,13 @@ jobs:
             node tools/android-smoke.mjs starloom-test.apk shots-en
             adb shell pm clear app.starloom.skymap
             node tools/android-smoke.mjs starloom-test.apk shots-he he-IL
+      - name: Keep the pictures with the test build
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          zip -qr device-check.zip shots-en shots-he
+          gh release upload android-test device-check.zip --clobber
       - uses: actions/upload-artifact@v4
         if: always()
         with:

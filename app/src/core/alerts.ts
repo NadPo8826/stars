@@ -32,11 +32,12 @@ export function plannedAlerts(now = new Date()): PlannedAlert[] {
   return out.filter(a => a.at.getTime() > soon).sort((a, b) => a.at.getTime() - b.at.getTime()).slice(0, 40);
 }
 
-const plugin = async () => (await import('@capacitor/local-notifications')).LocalNotifications;
+// The plugin object must not be the value an async function resolves to: a promise would call its `then`, which the native side rejects.
+const plugin = async () => ({ LN: (await import('@capacitor/local-notifications')).LocalNotifications });
 
 let running: Promise<void> | null = null, again = false;
 async function reschedule() {
-  const LN = await plugin(), waiting = (await LN.getPending()).notifications;
+  const { LN } = await plugin(), waiting = (await LN.getPending()).notifications;
   if (waiting.length) await LN.cancel({ notifications: waiting.map(n => ({ id: n.id })) });
   const a = useApp.getState().alerts;
   if (!(a.iss || a.showers || a.events) || !can('alerts') || (await LN.checkPermissions()).display !== 'granted') return;
@@ -60,7 +61,7 @@ export function refreshAlertsSoon() { if (!isNative) return; window.clearTimeout
 export async function setAlert(kind: AlertKind, on: boolean): Promise<boolean> {
   if (!isNative) return false;
   if (on) {
-    try { const LN = await plugin(); let p = await LN.checkPermissions(); if (p.display !== 'granted') p = await LN.requestPermissions(); if (p.display !== 'granted') return false; }
+    try { const { LN } = await plugin(); let p = await LN.checkPermissions(); if (p.display !== 'granted') p = await LN.requestPermissions(); if (p.display !== 'granted') return false; }
     catch { return false; }
   }
   useApp.setState(s => ({ alerts: { ...s.alerts, [kind]: on } })); refreshAlertsSoon();
@@ -74,7 +75,7 @@ export async function initAlerts(open: (obj: ObjId, when: number) => void) {
   useEntitlements.subscribe((s, prev) => { if (s.tier !== prev.tier) refreshAlertsSoon(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshAlertsSoon(); });
   try {
-    const LN = await plugin();
+    const { LN } = await plugin();
     await LN.addListener('localNotificationActionPerformed', a => { const x = a.notification.extra as { obj?: ObjId; when?: number } | undefined; if (x?.obj) open(x.obj, Number(x.when) || Date.now()); });
   } catch { /* alerts still arrive; tapping one just opens the app */ }
 }
