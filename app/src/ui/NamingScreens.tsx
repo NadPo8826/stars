@@ -10,6 +10,7 @@ import { isRtl, t, useT } from '../core/i18n';
 import type { StringKey } from '../core/i18n/en';
 import type { ObjId, StarGift } from '../core/types';
 import { BackButton, LegalAgree, objInfo, orbStyle, showInSky, type ObjInfo } from './common';
+import { goodMoment, nativeShareImage, nativeShareLink } from '../core/native';
 import { Icon } from './icons';
 import { Logo } from './Splash';
 
@@ -152,12 +153,14 @@ function GiftView({ g, info }: { g: StarGift; info: ObjInfo }) {
   useEffect(() => { if (!cat) return; let live = true, url = ''; setPicture(''); void render().then(b => { if (live) { url = URL.createObjectURL(b); setPicture(url); } }, () => undefined); return () => { live = false; if (url) URL.revokeObjectURL(url); }; }, [key]);
   const share = async () => {
     const url = giftLink(g), text = tt('gift.shareText', { name: g.name });
+    if (await nativeShareLink(text, url)) return;
     try { if (navigator.share) { await navigator.share({ text, url }); return; } } catch { return; }
     try { await navigator.clipboard.writeText(url); toast(tt('gift.copied')); } catch { toast(url, 8000); }
   };
   const save = async () => {
     if (!cat) return; const blob = await render();
     const file = new File([blob], 'starloom-certificate.jpg', { type: 'image/jpeg' });
+    try { if (await nativeShareImage(blob, file.name)) { goodMoment(); return; } } catch { toast(tt('gift.saveFailed')); return; }
     try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); return; } } catch { return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   };

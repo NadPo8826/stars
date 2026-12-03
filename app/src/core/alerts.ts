@@ -1,0 +1,80 @@
+// Sky alerts (store apps only): notifications the phone shows by itself, with no server involved.
+// Each time the app opens, the next week of Space Station passes and the next months of events are worked out for the
+// person's place and handed to the phone, replacing whatever was waiting from last time.
+import { can, useEntitlements } from './entitlements';
+import { showerById, upcomingEvents } from './events';
+import { compassName, fmtTime, t } from './i18n';
+import { isNative, platform } from './native';
+import { ISS_ID, visiblePasses } from './satellites';
+import { useApp, type AlertPrefs } from './store';
+import type { ObjId } from './types';
+
+export type AlertKind = keyof AlertPrefs;
+/** How long before a Space Station pass the phone is asked to speak up. Phones may deliver a few minutes late, so the text gives the clock time. */
+const PASS_LEAD = 15 * 60e3, PASS_DAYS = 7, PASS_MIN_ALT = 30, SHOWER_MIN_RATE = 20, EVENT_MONTHS = 3, CHANNEL = 'sky';
+
+export interface PlannedAlert { at: Date; title: string; body: string; obj: ObjId | null; when: number; }
+
+/** Everything worth a notification from now on, for the place and the switches in the app's state. */
+export function plannedAlerts(now = new Date()): PlannedAlert[] {
+  const { alerts, location: { lat, lon } } = useApp.getState(), out: PlannedAlert[] = [], soon = now.getTime() + 60e3;
+  if (alerts.iss) for (const p of visiblePasses(ISS_ID, now, PASS_DAYS * 24, lat, lon)) {
+    if (p.maxAlt < PASS_MIN_ALT) continue;
+    out.push({ at: new Date(p.start.getTime() - PASS_LEAD), when: p.start.getTime(), obj: ISS_ID, title: t('alert.issTitle', { time: fmtTime(p.start) }),
+      body: t('alert.issBody', { min: Math.max(1, Math.round((p.end.getTime() - p.start.getTime()) / 60e3)), alt: Math.round(p.maxAlt), dir: compassName(p.azAtPeak) }) });
+  }
+  if (alerts.showers || alerts.events) for (const e of upcomingEvents(now, lat, lon, EVENT_MONTHS)) {
+    const evening = new Date(e.at.getFullYear(), e.at.getMonth(), e.at.getDate(), 20, 30);
+    if (e.kind === 'shower') { if (alerts.showers && (showerById(String(e.target).slice(7))?.zhr ?? 0) >= SHOWER_MIN_RATE) out.push({ at: evening, when: e.at.getTime(), obj: e.target, title: t('alert.tonight', { title: e.title }), body: e.detail }); }
+    else if (e.kind === 'planet' && alerts.events) out.push({ at: evening, when: evening.getTime(), obj: e.target, title: t('alert.tonight', { title: e.title }), body: e.detail });
+    else if ((e.kind === 'solar' || e.kind === 'lunar') && alerts.events) out.push({ at: new Date(e.at.getTime() - 3600e3), when: e.at.getTime(), obj: e.target, title: t('alert.at', { title: e.title, time: fmtTime(e.at) }), body: e.detail });
+  }
+  return out.filter(a => a.at.getTime() > soon).sort((a, b) => a.at.getTime() - b.at.getTime()).slice(0, 40);
+}
+
+const plugin = async () => (await import('@capacitor/local-notifications')).LocalNotifications;
+
+let running: Promise<void> | null = null, again = false;
+async function reschedule() {
+  const LN = await plugin(), waiting = (await LN.getPending()).notifications;
+  if (waiting.length) await LN.cancel({ notifications: waiting.map(n => ({ id: n.id })) });
+  const a = useApp.getState().alerts;
+  if (!(a.iss || a.showers || a.events) || !can('alerts') || (await LN.checkPermissions()).display !== 'granted') return;
+  const list = plannedAlerts(); if (!list.length) return;
+  if (platform === 'android') await LN.createChannel({ id: CHANNEL, name: t('alert.channel'), importance: 3, visibility: 1, lightColor: '#F2C879' });
+  await LN.schedule({ notifications: list.map((p, i) => ({ id: 100 + i, title: p.title, body: p.body, largeBody: p.body, channelId: CHANNEL, smallIcon: 'ic_stat_star', iconColor: '#F2C879',
+    schedule: { at: p.at, allowWhileIdle: true }, extra: { obj: p.obj, when: p.when } })) });
+}
+/** Replaces the waiting notifications with a fresh set. Safe to call often: calls made while one is running are folded into a single rerun. */
+export function refreshAlerts(): Promise<void> {
+  if (!isNative) return Promise.resolve();
+  if (running) { again = true; return running; }
+  running = reschedule().catch(() => undefined).then(() => { running = null; if (again) { again = false; return refreshAlerts(); } });
+  return running;
+}
+let timer = 0;
+/** The same, a moment later: for changes that come in bursts (place, language, purchase). */
+export function refreshAlertsSoon() { if (!isNative) return; window.clearTimeout(timer); timer = window.setTimeout(() => void refreshAlerts(), 2500); }
+
+/** Switches one kind of alert on or off. Switching on asks the phone for permission the first time; false means it said no. */
+export async function setAlert(kind: AlertKind, on: boolean): Promise<boolean> {
+  if (!isNative) return false;
+  if (on) {
+    try { const LN = await plugin(); let p = await LN.checkPermissions(); if (p.display !== 'granted') p = await LN.requestPermissions(); if (p.display !== 'granted') return false; }
+    catch { return false; }
+  }
+  useApp.setState(s => ({ alerts: { ...s.alerts, [kind]: on } })); refreshAlertsSoon();
+  return true;
+}
+
+/** Keeps the alerts current, and opens the right object when a notification is tapped. */
+export async function initAlerts(open: (obj: ObjId, when: number) => void) {
+  if (!isNative) return;
+  useApp.subscribe((s, prev) => { if (s.location !== prev.location || s.lang !== prev.lang) refreshAlertsSoon(); });
+  useEntitlements.subscribe((s, prev) => { if (s.tier !== prev.tier) refreshAlertsSoon(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshAlertsSoon(); });
+  try {
+    const LN = await plugin();
+    await LN.addListener('localNotificationActionPerformed', a => { const x = a.notification.extra as { obj?: ObjId; when?: number } | undefined; if (x?.obj) open(x.obj, Number(x.when) || Date.now()); });
+  } catch { /* alerts still arrive; tapping one just opens the app */ }
+}

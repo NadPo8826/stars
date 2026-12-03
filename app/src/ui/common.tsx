@@ -12,6 +12,7 @@ import { nextVisiblePass, satInfo, satName, ISS_ID } from '../core/satellites';
 import { nearestPeak, showerById } from '../core/events';
 import { isSmallBody, smallInfo } from '../core/smallbodies';
 import { can, withQuota } from '../core/entitlements';
+import { isNative, PUBLIC_SITE } from '../core/native';
 import { Icon } from './icons';
 
 /** The live renderer, for components that need to steer the view or ask where something is. */
@@ -107,7 +108,7 @@ export function hiddenHint(info: ObjInfo, rs?: RiseSet | null): string | null {
 }
 
 /** Address of the terms or privacy page (plain pages shipped with the app), in the app's language. */
-export const legalUrl = (page: 'terms' | 'privacy', part?: string) => `${assetUrl(page + '.html')}?lang=${useApp.getState().lang === 'he' ? 'he' : 'en'}${part ? '#' + part : ''}`;
+export const legalUrl = (page: 'terms' | 'privacy', part?: string) => `${isNative ? PUBLIC_SITE + page + '.html' : assetUrl(page + '.html')}?lang=${useApp.getState().lang === 'he' ? 'he' : 'en'}${part ? '#' + part : ''}`;
 /** The line shown beside a buy button: buying means accepting the terms and the privacy policy, each a link to its page.
  *  `part` opens the terms at one section (the naming screen points at the naming terms). */
 export function LegalAgree({ part }: { part?: string }) {

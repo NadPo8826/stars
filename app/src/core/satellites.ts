@@ -5,6 +5,7 @@ import * as A from 'astronomy-engine';
 import type { Vec3 } from './astro';
 import { sunAltitude, worldFromAltAz } from './astro';
 import type { ObjId } from './types';
+import { isNative, PUBLIC_SITE } from './native';
 import { assetUrl } from './catalog';
 
 // Preferred source: data/tle.txt on the app's own host, refreshed daily by the deploy workflow (no cross-site request,
@@ -33,8 +34,11 @@ export async function loadSatellites(): Promise<boolean> {
   if (Date.now() - loadedAt > MAX_AGE) {
     try {
       const get = async (u: string) => { const r = await fetch(u, { cache: 'no-cache' }); if (!r.ok) throw new Error(String(r.status)); return r.text(); };
-      let tle = await get(assetUrl(OWN)).catch(() => '');
-      if (parse(tle).length < 5) tle = (await Promise.all(SOURCES.map(get))).join('\n');
+      const tryGet = (u: string) => get(u).catch(() => ''), good = (x: string) => parse(x).length >= 5;
+      // The site's copy is refreshed every day. Inside the store apps the copy packed with the app grows old, so it is only the last resort there.
+      let tle = await tryGet(isNative ? PUBLIC_SITE + OWN : assetUrl(OWN));
+      if (!good(tle)) tle = await Promise.all(SOURCES.map(get)).then(a => a.join('\n'), () => '');
+      if (!good(tle) && isNative) tle = await tryGet(assetUrl(OWN));
       const parsed = parse(tle);
       if (parsed.length) { sats = parsed; loadedAt = Date.now(); try { localStorage.setItem(KEY, JSON.stringify({ at: loadedAt, tle })); } catch { /* storage full or blocked */ } }
     } catch { /* offline or blocked: keep whatever the cache had */ }

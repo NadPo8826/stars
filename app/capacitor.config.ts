@@ -7,7 +7,9 @@ const config: CapacitorConfig = {
   webDir: 'dist',
   backgroundColor: '#060918',
   ios: { contentInset: 'never' },
+  // Keeps the page clear of the status and navigation bars on Android 15 and later, where apps draw edge to edge.
+  android: { adjustMarginsForEdgeToEdge: 'force' },
   // Routes fetch() through native code inside the store apps, so satellite orbits can be read from CelesTrak without browser cross-site limits.
-  plugins: { CapacitorHttp: { enabled: true } },
+  plugins: { CapacitorHttp: { enabled: true }, LocalNotifications: { smallIcon: 'ic_stat_star', iconColor: '#F2C879' } },
 };
 export default config;

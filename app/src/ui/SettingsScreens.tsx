@@ -8,6 +8,8 @@ import { locate, setDeclinationFor } from '../core/sensors';
 import { DAILY_FREE, forgetLocalTier, openPaywall, purchases, quotaLeft, useEntitlements, useQuota, withFeature } from '../core/entitlements';
 import type { GeoLocation, Layers } from '../core/types';
 import { BackButton, Chevron, legalUrl } from './common';
+import { isNative, storePage } from '../core/native';
+import { setAlert, type AlertKind } from '../core/alerts';
 import { Icon } from './icons';
 
 const LAYER_KEYS: (keyof Layers)[] = ['lines', 'art', 'labels', 'ground', 'milkyway', 'planets', 'dsos', 'satellites', 'paths'];
@@ -34,6 +36,8 @@ export function SettingsScreen() {
   // The language follows the phone. The picker is offered only where there is a choice to make: on a phone that has
   // Hebrew among its languages, or when the app is already in Hebrew or a language was picked here before.
   const chosen = useApp(st => st.langChosen), showLang = lang === 'he' || chosen || (typeof navigator !== 'undefined' && (navigator.languages ?? [navigator.language]).some(l => /^(he|iw)\b/i.test(l)));
+  const alerts = useApp(st => st.alerts), rate = storePage();
+  const flipAlert = (k: AlertKind, v: boolean) => { const go = () => void setAlert(k, v).then(ok => { if (!ok) toast(tt('alert.denied'), 6000); }); if (v) withFeature('alerts', go); else go(); };
   const setNight = (v: boolean) => { const go = () => useApp.setState({ night: v }); if (v) withFeature('nightVision', go); else go(); };
   return (
     <div className="screen solid">
@@ -71,6 +75,13 @@ export function SettingsScreen() {
             <span className="grow"><span className="t">{tt('cal.title')}</span><span className="s">{tt('cal.rowHint')}</span></span><Chevron />
           </button>
         </div>
+        {isNative && <>
+          <div className="label">{tt('settings.alerts')}</div>
+          <div className="card" style={{ padding: '2px 16px' }}>
+            {(['iss', 'showers', 'events'] as AlertKind[]).map(k => <Toggle key={k} on={alerts[k] && tier === 'plus'} label={tt(`alert.${k}` as StringKey)} hint={tt(`alert.${k}Hint` as StringKey)} onChange={v => flipAlert(k, v)} />)}
+          </div>
+        </>}
+        {rate && <div className="card list"><a className="item" href={rate} target="_blank" rel="noopener"><span className="gold" style={{ display: 'inline-flex' }}><Icon name="star" size={20} /></span><span className="grow"><span className="t">{tt('settings.rate')}</span></span><Chevron /></a></div>}
         <div className="label">{tt('legal.title')}</div>
         <div className="card list">
           <a className="item" href={legalUrl('terms')} target="_blank" rel="noopener"><span className="grow"><span className="t">{tt('legal.terms')}</span></span><Chevron /></a>

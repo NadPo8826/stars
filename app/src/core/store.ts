@@ -17,6 +17,8 @@ export interface AppState {
   lang: string;
   /** True once the user has picked a language in Settings. Until then the app follows the phone's language each time it opens. */
   langChosen: boolean;
+  /** Which sky alerts the person switched on (store apps only). */
+  alerts: AlertPrefs;
   location: GeoLocation;
   clock: Clock;
   mode: 'touch' | 'sensor';
@@ -48,9 +50,10 @@ const DEFAULT_LOCATION: GeoLocation = { lat: 31.78, lon: 35.22, name: '', source
 const DEFAULT_LAYERS: Layers = { lines: true, art: true, labels: true, ground: true, milkyway: true, planets: true, dsos: true, satellites: true, paths: true };
 
 const PKEY = 'starloom.prefs';
-type Prefs = Pick<AppState, 'lang' | 'langChosen' | 'location' | 'night' | 'layers' | 'favs' | 'recent'>;
+export interface AlertPrefs { iss: boolean; showers: boolean; events: boolean; }
+type Prefs = Pick<AppState, 'lang' | 'langChosen' | 'alerts' | 'location' | 'night' | 'layers' | 'favs' | 'recent'>;
 function loadPrefs(): Partial<Prefs> { try { return JSON.parse(localStorage.getItem(PKEY) || '{}'); } catch { return {}; } }
-function savePrefs(s: AppState) { try { localStorage.setItem(PKEY, JSON.stringify({ lang: s.lang, langChosen: s.langChosen, location: s.location, night: s.night, layers: s.layers, favs: s.favs, recent: s.recent } satisfies Prefs)); } catch { /* storage may be blocked */ } }
+function savePrefs(s: AppState) { try { localStorage.setItem(PKEY, JSON.stringify({ lang: s.lang, langChosen: s.langChosen, alerts: s.alerts, location: s.location, night: s.night, layers: s.layers, favs: s.favs, recent: s.recent } satisfies Prefs)); } catch { /* storage may be blocked */ } }
 
 const GKEY = 'starloom.gifts';
 function loadGifts(): StarGift[] { try { return JSON.parse(localStorage.getItem(GKEY) || '[]'); } catch { return []; } }
@@ -60,6 +63,7 @@ const browserLang = () => (typeof navigator !== 'undefined' ? navigator.language
 export const useApp = create<AppState>(() => ({
   catalog: null,
   lang: prefs.langChosen && prefs.lang ? prefs.lang : browserLang(), langChosen: !!prefs.langChosen,
+  alerts: { iss: false, showers: false, events: false, ...(prefs.alerts || {}) },
   location: prefs.location || DEFAULT_LOCATION,
   clock: { real: Date.now(), sim: Date.now(), rate: 1 },
   mode: 'touch', sensor: 'unknown', ar: false, arMix: 0.6,

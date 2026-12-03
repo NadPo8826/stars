@@ -4,6 +4,7 @@
 // inside the link itself. (That also means a link is not proof of payment; when the store apps exist, a small signing
 // service can close that gap.) Photos stay on the device and on the certificate picture only.
 import type { ObjId, SkyObj, StarGift } from './types';
+import { publicBase } from './native';
 
 export type PriceTier = 'faint' | 'bright' | 'famous' | 'constellation' | 'planet' | 'moon';
 /** Store product per tier. Prices here are placeholders shown until the store reports real, localized prices. */
@@ -40,7 +41,7 @@ export function decodeGift(code: string): StarGift | null {
     return { gid: 'r' + code.slice(0, 24), obj, name: name.slice(0, 40), from: String(from ?? '').slice(0, 40), message: String(message ?? '').slice(0, 140), at: +at || Date.now(), received: true, ...(style === 'charter' || style === 'atlas' ? { style } : {}) };
   } catch { return null; }
 }
-export const giftLink = (g: StarGift) => `${location.origin}${location.pathname}#gift=${giftCode(g)}`;
+export const giftLink = (g: StarGift) => `${publicBase()}#gift=${giftCode(g)}`;
 
 /** Downscales a chosen photo so it is cheap to keep on the device. */
 export function shrinkPhoto(file: File, size = 420): Promise<string> {

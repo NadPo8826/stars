@@ -8,6 +8,29 @@ import { loadMoons } from './core/moons';
 import { locate, setDeclinationFor } from './core/sensors';
 import { addGift, push, setLocation, syncPublicNames, useApp } from './core/store';
 import { decodeGift } from './core/naming';
+import { closePaywall, useEntitlements } from './core/entitlements';
+import { darkStatusBar, noteDayOfUse, onNativeBack } from './core/native';
+import { initAlerts, refreshAlerts } from './core/alerts';
+import { endTour, useTour } from './ui/Tour';
+import { skyRef } from './ui/common';
+import type { ObjId } from './core/types';
+
+/** Android's back button closes the topmost thing that is open. False means only the sky is left. */
+function goBack(): boolean {
+  const s = useApp.getState();
+  if (useEntitlements.getState().paywallFor) { closePaywall(); return true; }
+  if (s.stack.length) { useApp.setState({ stack: s.stack.slice(0, -1) }); return true; }
+  if (s.timePanel) { useApp.setState({ timePanel: false }); return true; }
+  if (useTour.getState().on) { endTour(); return true; }
+  if (s.guide) { useApp.setState({ guide: null }); return true; }
+  if (s.selected) { useApp.setState({ selected: null }); return true; }
+  return false;
+}
+/** A tapped notification: show what it was about. */
+function openFromAlert(obj: ObjId) {
+  useApp.setState({ stack: [], selected: obj, timePanel: false });
+  window.setTimeout(() => skyRef.current?.flyTo(obj), 700);
+}
 
 /** Installed on an iPhone's home screen, the page can come up shorter than the screen by about the height of the
  *  status bar, with a band under it that the page cannot draw on. The home indicator then sits in that band, not over
@@ -49,6 +72,7 @@ export const updateChecked = checkForUpdate();
 export async function boot() {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') void checkForUpdate(); });
   fitHomeScreenApp();
+  void onNativeBack(goBack); void darkStatusBar(); noteDayOfUse();
   await setLanguage(useApp.getState().lang);
   const catalog = await loadCatalog();
   useApp.setState({ catalog });
@@ -68,10 +92,12 @@ export async function boot() {
   }
   const loc = useApp.getState().location; setDeclinationFor(loc.lat, loc.lon);
   void syncPublicNames();   // does nothing while public names are switched off
-  void loadSatellites().then(ok => { if (ok) useApp.setState(s => ({ satVersion: s.satVersion + 1 })); });
+  void initAlerts(openFromAlert);
+  // Alerts are worked out again once the orbits and the purchase state are known.
+  void loadSatellites().then(ok => { if (ok) useApp.setState(s => ({ satVersion: s.satVersion + 1 })); void refreshAlerts(); });
   void loadSmallBodies().then(ok => { if (ok) useApp.setState(s => ({ satVersion: s.satVersion + 1 })); });
   void loadMoons().then(ok => { if (ok) useApp.setState(s => ({ satVersion: s.satVersion + 1 })); });
-  void refreshTier();
+  void refreshTier().then(() => refreshAlerts());
   // Never prompt for location on launch; only use it silently if the user allowed it before.
   if (loc.source !== 'manual') {
     try {

@@ -11,6 +11,7 @@ import { can, openPaywall, useEntitlements } from '../core/entitlements';
 import { fmtNum, fmtTime, isRtl, t, useT } from '../core/i18n';
 import { headingIsAbsolute, startSensors, stopSensors, vibrate, type SensorStatus } from '../core/sensors';
 import type { ObjId } from '../core/types';
+import { goodMoment } from '../core/native';
 import { skyRef, useObjInfo } from './common';
 import { Icon } from './icons';
 import { GuideArrow, GuideSteps, useGuideReading } from './Overlays';
@@ -96,7 +97,7 @@ function followAgain() { const tour = useTour.getState(); hush(); useTour.setSta
 /** Moves the tour to a stop. Past the free stops it needs Plus. */
 export function tourGo(i: number) {
   const tour = useTour.getState(); if (!tour.on || i < 0) return;
-  if (i >= tour.stops.length) { endTour(); return; }
+  if (i >= tour.stops.length) { endTour(); goodMoment(); return; }
   if (i >= FREE_STOPS && !can('tour')) { hush(); useTour.setState({ voice: false }); openPaywall('tour'); return; }
   hush(); useTour.setState({ i }); show(tour.stops[i]);
   if (tour.voice && !tour.follow) window.setTimeout(speak, 900);   // when following, the reading starts on arrival

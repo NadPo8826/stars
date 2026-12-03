@@ -1,0 +1,61 @@
+# Builds the Android app for testing and publishes the file to install on a phone.
+# This is a test build: purchases are in test mode and it is not signed for Google Play.
+name: Android test build
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install
+        working-directory: app
+        run: npm ci
+      - name: Build the web app
+        working-directory: app
+        run: npm run build
+      - name: Copy it into the Android project
+        working-directory: app
+        run: npx cap sync android
+      - name: Build the Android app
+        working-directory: app/android
+        run: ./gradlew assembleDebug -PbuildNumber=${{ github.run_number }} --no-daemon
+      - name: Name the file
+        run: cp app/android/app/build/outputs/apk/debug/app-debug.apk starloom-test.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: starloom-test-apk
+          path: starloom-test.apk
+      - name: Publish as the latest test build
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes="Starloom for Android, test build ${{ github.run_number }}. For testing only: purchases are in test mode. Open this page on an Android phone, download starloom-test.apk and install it."
+          if gh release view android-test >/dev/null 2>&1; then
+            gh release edit android-test --notes "$notes"
+          else
+            gh release create android-test --prerelease --title "Starloom for Android (test build)" --notes "$notes"
+          fi
+          gh release upload android-test starloom-test.apk --clobber
