@@ -1,5 +1,6 @@
 // The 3D close-up of one object: a planet, the Moon or the Sun with its real map, turned and lit as it is right now;
-// a star with its real colour, next to the Sun at the same scale; or a satellite. One finger spins it, two fingers
+// a star with its real colour, next to the Sun at the same scale; or a satellite. One finger carries the viewer around
+// it (the far stars, the sunlight and the Earth below all turn with the drag, as when flying around the object), two fingers
 // zoom, and the whole thing can grow out of a point on the sky and shrink back into it.
 import * as THREE from 'three';
 import { assetUrl } from '../core/catalog';
@@ -14,7 +15,7 @@ export interface StageOptions {
   still?: boolean;
 }
 
-const CAM_Z = 10, FOV = 30;
+const CAM_Z = 10, FOV = 30, FAR = 300, EARTH_R = 200;
 const ease = (t: number) => 1 - Math.pow(1 - t, 3);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
@@ -161,7 +162,7 @@ export class Stage3D {
   private sunLight: THREE.DirectionalLight | null = null; private amb: THREE.AmbientLight | null = null; private full = 0; private fullTo = 0;
   private lightNow = new THREE.Vector3(0, 0, 1); private glow: ReturnType<typeof airGlow> | null = null; private ringShader: { uniforms: Record<string, THREE.IUniform> } | null = null;
   private starMats: THREE.ShaderMaterial[] = []; private sunBall: THREE.Object3D | null = null; private sunR = 0; private main = new THREE.Vector3(); private mainR = 1;
-  private field: THREE.ShaderMaterial | null = null; private earth: THREE.Group | null = null; private earthMats: THREE.ShaderMaterial[] = [];
+  private field: THREE.ShaderMaterial | null = null; private stars: THREE.Points | null = null; private lamps: { light: THREE.Light; at: THREE.Vector3 }[] = []; private ground: THREE.ShaderMaterial | null = null;
   private spin = 0; private fit = 1; private unsub: (() => void)[] = [];
 
   constructor(private canvas: HTMLCanvasElement, private spec: Spec3D, private opt: StageOptions = {}) {
@@ -175,19 +176,19 @@ export class Stage3D {
   }
 
   // ── building ───────────────────────────────────────────────────────────────────────────────────────────────────
-  /** A quiet field of far stars behind the object. */
+  /** A quiet field of far stars all around the viewer, so it can turn as the viewer moves around the object. */
   private addField() {
     let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const n = this.opt.hero ? 90 : 420, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), size = new Float32Array(n);
+    const n = this.opt.hero ? 1600 : 11000, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), size = new Float32Array(n);
     for (let i = 0; i < n; i++) {
-      pos[i * 3] = (rnd() - 0.5) * 16; pos[i * 3 + 1] = (rnd() - 0.5) * 16; pos[i * 3 + 2] = -12;
+      const z = rnd() * 2 - 1, a = rnd() * Math.PI * 2, c = Math.sqrt(1 - z * z); pos[i * 3] = c * Math.cos(a) * FAR; pos[i * 3 + 1] = c * Math.sin(a) * FAR; pos[i * 3 + 2] = z * FAR;
       const warm = rnd(), b = 0.35 + rnd() * 0.65; col.set(warm > 0.8 ? [b, b * 0.82, b * 0.62] : warm < 0.25 ? [b * 0.72, b * 0.85, b] : [b, b, b], i * 3); size[i] = rnd() < 0.06 ? 3.2 : 1 + rnd() * 1.4;
     }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setAttribute('size', new THREE.BufferAttribute(size, 1));
     this.field = new THREE.ShaderMaterial({ vertexColors: true, transparent: true, depthWrite: false, uniforms: { dpr: { value: 1 }, a: { value: 0 } },
       vertexShader: 'attribute float size; uniform float dpr; varying vec3 vc; void main(){ vc = color; gl_PointSize = size * dpr; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: 'uniform float a; varying vec3 vc; void main(){ float d = length(gl_PointCoord - 0.5); gl_FragColor = vec4(vc, smoothstep(0.5, 0.05, d) * 0.9 * a); }' });
-    const pts = new THREE.Points(geo, this.field); pts.frustumCulled = false; this.scene.add(pts);
+    this.stars = new THREE.Points(geo, this.field); this.stars.frustumCulled = false; this.stars.renderOrder = -2; this.stars.position.set(0, 0, CAM_Z); this.scene.add(this.stars);
   }
   private texture(file: string): Promise<THREE.Texture> {
     return new THREE.TextureLoader().loadAsync(assetUrl('data/3d/' + file)).then(t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; });
@@ -263,19 +264,22 @@ export class Stage3D {
         else if (s.model === 'iss') { mt.metalness = 0.25; mt.roughness = 0.55; }
       });
     } else model = s.model === 'tiangong' ? tiangong() : s.model === 'rocket' ? rocket() : satellite();
-    const hold = fitted(model), pose = SAT_POSE[s.model]; this.self.add(hold);
-    this.turner.rotation.set(pose[0], pose[1], pose[2]); this.spin = 90; this.fit = s.model === 'rocket' || s.model === 'generic' ? 0.82 : 1.05;
+    const hold = fitted(model), pose = SAT_POSE[s.model], stand = new THREE.Group(); this.self.add(hold);
+    this.turner.remove(this.self); stand.rotation.set(pose[0], pose[1], pose[2]); stand.add(this.self); this.turner.add(stand); this.spin = s.model === 'rocket' ? 60 : 0;   // a spent stage tumbles, a working craft holds still this.fit = s.model === 'rocket' || s.model === 'generic' ? 0.82 : 1.05;
     const key = new THREE.DirectionalLight(0xffffff, 3.4); key.position.set(-0.7, 0.9, 0.8);
     const fill = new THREE.DirectionalLight(0x6fa8ff, 0.8); fill.position.set(0.4, -1, 0.3);   // light coming back up from the Earth below
-    this.scene.add(key, fill, new THREE.HemisphereLight(0x9cc0ff, 0x1a2550, 0.9));
-    // The Earth's edge far below: a huge ball whose top just shows.
-    const ER = 34, vs = 'varying vec3 n; void main(){ n = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
-    const ground = new THREE.ShaderMaterial({ transparent: true, uniforms: { a: { value: 0 } }, vertexShader: vs,
-      fragmentShader: 'uniform float a; varying vec3 n; void main(){ float e = 1.0 - clamp(n.z, 0.0, 1.0); vec3 c = mix(vec3(0.02, 0.07, 0.22), vec3(0.16, 0.42, 0.95), pow(e, 5.0)); c = mix(c, vec3(0.62, 0.82, 1.0), pow(e, 22.0)); gl_FragColor = vec4(c, a); }' });
-    const air = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.BackSide, blending: THREE.AdditiveBlending, uniforms: { a: { value: 0 } }, vertexShader: vs,
-      fragmentShader: 'uniform float a; varying vec3 n; void main(){ float f = pow(clamp(1.0 + n.z * 6.0, 0.0, 1.0), 2.5); gl_FragColor = vec4(0.35, 0.62, 1.0, f * 0.55 * a); }' });
-    this.earth = new THREE.Group(); this.earth.add(new THREE.Mesh(new THREE.SphereGeometry(ER, 192, 96), ground), new THREE.Mesh(new THREE.SphereGeometry(ER * 1.012, 192, 96), air));
-    this.earth.userData.r = ER; this.earthMats = [ground, air]; this.scene.add(this.earth);
+    const dome = new THREE.HemisphereLight(0x9cc0ff, 0x2a3a70, 1.25);
+    this.scene.add(key, fill, dome); this.lamps = [key, fill, dome].map(light => ({ light, at: light.position.clone() }));
+    // The Earth below. It is worked out for each point of the picture, not built from flat pieces, so its edge stays a clean curve from any side.
+    this.ground = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { C: { value: new THREE.Vector3(0, -1e4, 0) }, R: { value: EARTH_R }, t: { value: Math.tan(THREE.MathUtils.degToRad(FOV / 2)) }, asp: { value: 1 }, a: { value: 0 } },
+      vertexShader: 'varying vec2 v; void main(){ v = position.xy; gl_Position = vec4(position.xy, 0.9999, 1.0); }',
+      fragmentShader: `uniform vec3 C; uniform float R; uniform float t; uniform float asp; uniform float a; varying vec2 v;
+        void main(){ vec3 d = normalize(vec3(v.x * asp * t, v.y * t, -1.0)); float cc = dot(C, C), b = dot(d, C); if (cc <= R * R || b <= 0.0) discard;
+          float m = sqrt(max(cc - b * b, 0.0));
+          if (m < R) { float in_ = R - m; vec3 c = mix(vec3(0.02, 0.07, 0.22), vec3(0.16, 0.42, 0.95), exp(-in_ / 7.0)); c = mix(c, vec3(0.62, 0.82, 1.0), exp(-in_ / 0.4)); gl_FragColor = vec4(c, a); }
+          else { float g = exp(-(m - R) / 0.8); gl_FragColor = vec4(mix(vec3(0.35, 0.62, 1.0), vec3(0.62, 0.82, 1.0), g * g), g * a); }   // the air above the edge, joining it without a step
+        }` });
+    const earth = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.ground); earth.frustumCulled = false; earth.renderOrder = -1; this.scene.add(earth);
   }
 
   // ── size and place ─────────────────────────────────────────────────────────────────────────────────────────────
@@ -313,16 +317,17 @@ export class Stage3D {
     on('pointerdown', e => { c.setPointerCapture?.(e.pointerId); this.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); this.pinch = 0; this.vel.set(0, 0); this.zoomTo = null; touch(); });
     on('pointermove', e => {
       const p = this.ptrs.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; touch();
-      if (this.ptrs.size === 1) { this.turn(dx, dy); this.vel.set(this.vel.x * 0.5 + dx * 0.5, this.vel.y * 0.5 + dy * 0.5); }
+      if (this.ptrs.size === 1) { this.turn(dx, dy); this.vel.set(this.vel.x * 0.5 + dx * 0.5, this.vel.y * 0.5 + dy * 0.5); this.movedAt = performance.now(); }
       else if (this.ptrs.size === 2) { const [a, b] = [...this.ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (this.pinch) this.zoom = THREE.MathUtils.clamp(this.zoom * d / this.pinch, 0.4, 2.2); this.pinch = d; this.dirty = true; }
     });
     const up = (e: PointerEvent) => {
-      const was = this.ptrs.size; this.ptrs.delete(e.pointerId); this.pinch = 0; if (was === 2) { this.vel.set(0, 0); if (this.zoom < 0.74) this.onPinchClose?.(); else if (this.zoom < 1) this.zoomTo = 1; }
+      const was = this.ptrs.size; this.ptrs.delete(e.pointerId); this.pinch = 0; if (performance.now() - this.movedAt > 90) this.vel.set(0, 0);   // the finger stopped before it lifted: no coasting
+      if (was === 2) { this.vel.set(0, 0); if (this.zoom < 0.74) this.onPinchClose?.(); else if (this.zoom < 1) this.zoomTo = 1; }
     };
     on('pointerup', up); on('pointercancel', up);
     on('wheel', e => { e.preventDefault(); this.zoom = THREE.MathUtils.clamp(this.zoom * Math.exp(-e.deltaY * 0.0015), 0.7, 2.2); touch(); this.dirty = true; }, { passive: false });
   }
-  private qx = new THREE.Quaternion(); private qy = new THREE.Quaternion();
+  private qx = new THREE.Quaternion(); private qy = new THREE.Quaternion(); private movedAt = 0;
   private turn(dx: number, dy: number) {
     const k = 0.0075 / Math.sqrt(this.zoom);
     this.qy.setFromAxisAngle(new THREE.Vector3(0, 1, 0), dx * k); this.qx.setFromAxisAngle(new THREE.Vector3(1, 0, 0), dy * k);
@@ -361,9 +366,11 @@ export class Stage3D {
     }
     this.root.position.set((cx - this.w / 2) * px, (this.h / 2 - cy) * px, 0); this.root.scale.setScalar(unit * k * px);
     if (this.field) this.field.uniforms.a.value = this.opt.hero ? 0.8 : e;
+    // Dragging moves the viewer, not the object: everything that is fixed in space turns together.
+    const q = this.turner.quaternion; this.stars?.quaternion.copy(q); for (const l of this.lamps) l.light.position.copy(l.at).applyQuaternion(q);
     // Light: from the real Sun, or from just beside the viewer when the whole face is asked for.
     if (this.sunLight && this.amb) {
-      const f = this.full, L = this.sunLight.position.copy(this.lightNow).lerp(new THREE.Vector3(0.18, 0.22, 1).normalize(), f).normalize();
+      const f = this.full, L = this.sunLight.position.copy(this.lightNow).applyQuaternion(q).lerp(new THREE.Vector3(0.18, 0.22, 1).normalize(), f).normalize();
       this.sunLight.intensity = lerp(this.spec.id === 'moon' ? 3.6 : 3.1, 2.5, f); this.amb.intensity = lerp(this.spec.id === 'moon' ? 0.085 : 0.05, 0.75, f);
       if (this.glow) { this.glow.material.uniforms.L.value.copy(L); this.glow.material.uniforms.a.value = lerp(1, 0.75, f); }
       if (this.ringShader) { this.ringShader.uniforms.L.value.copy(L); this.ringShader.uniforms.C.value.copy(this.root.position); this.ringShader.uniforms.R.value = unit * k * px; }
@@ -373,10 +380,12 @@ export class Stage3D {
       const min = 1.3 / Math.max(1, unit * k), r = Math.max(this.sunR, min); this.sunBall.scale.setScalar(r / this.sunR);
       const p = this.sunBall.position; this.onLabel?.(cx + p.x * unit * k, cy - p.y * unit * k + r * unit * k, e > 0.9);
     }
-    if (this.earth) {
-      const ER = this.earth.userData.r as number, top = Math.min(this.floor - 46, this.h - 150) + (1 - e) * 120;
-      // The ball sits far behind the satellite, so its size on screen is smaller than its size in the scene.
-      const depth = -30, s = (CAM_Z - depth) / CAM_Z; this.earth.position.set(0, (this.h / 2 - top) * px * s - ER, depth); for (const m of this.earthMats) m.uniforms.a.value = e;
+    if (this.ground) {
+      // At rest the Earth is straight below the satellite, far enough down that its edge just shows above the panel at the bottom.
+      // Then it turns around the satellite with everything else: circle around and it stays below, look down and it fills the view.
+      const top = Math.min(this.floor - 46, this.h - 150) + (1 - e) * 120, beta = Math.atan(Math.max(0.02, (top - this.h / 2) * px / CAM_Z)), ry = this.root.position.y;
+      const D = ry + (EARTH_R + CAM_Z * Math.sin(beta)) / Math.cos(beta), u = this.ground.uniforms;
+      (u.C.value as THREE.Vector3).set(0, -D, 0).applyQuaternion(q).add(this.root.position).sub(this.cam.position); u.asp.value = this.w / this.h; u.a.value = e;
     }
   }
 
