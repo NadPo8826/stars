@@ -126,9 +126,10 @@ function smallHits(query: string): ObjInfo[] {
 }
 
 function Row({ info, counted }: { info: ObjInfo; counted?: boolean }) {
-  const go = () => info.up || info.obj.kind === 'satellite' || info.obj.kind === 'comet' || info.obj.kind === 'asteroid' ? showInSky(info.obj.id) : push({ name: 'object', id: info.obj.id });
+  // Below the horizon too: the sky turns to where the object is (under the ground) and says when it will be up.
+  const go = () => showInSky(info.obj.id);
   return (
-    <button className={'item' + (info.up ? '' : ' below')} aria-disabled={!info.up} onClick={() => counted ? withQuota('search', go) : go()}>
+    <button className={'item' + (info.up ? '' : ' below')} onClick={() => counted ? withQuota('search', go) : go()}>
       <Glyph obj={info.obj} />
       <span className="grow"><span className="t">{info.name}</span><span className="s">{info.kindLine}</span></span>
       <span className="end num">{info.up ? <>{compassShort(info.az)}<br />{t('sky.up', { alt: Math.round(info.alt) })}</> : hiddenHint(info)}</span>

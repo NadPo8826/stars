@@ -74,9 +74,18 @@ export function SkyView() {
     const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; const g = gesture.current;
     if (ptrs.current.size === 1) {
       g.moved += Math.abs(dx) + Math.abs(dy); if (g.moved < 6) return;
+      // While the sky follows the phone, a real drag with one finger means "let me steer": hand over to dragging, from where the view is now.
+      // Not with the camera on or while being guided, where a sideways drag still lines the map up with the real sky.
+      const s = useApp.getState();
+      if (s.mode === 'sensor' && !s.ar && !s.guide && !useTour.getState().on) {
+        if (g.moved < 18) return;
+        stopSensors(); useApp.setState({ mode: 'touch' }); toast(t('sky.manualOn'), 3600);
+      }
       r.drag(dx, dy); const now = performance.now(), dt = Math.max(1, now - g.lt); g.lt = now; g.vx = g.vx * 0.6 + (dx / dt) * 0.4; g.vy = g.vy * 0.6 + (dy / dt) * 0.4;
     } else if (ptrs.current.size === 2) {
-      const [a, b] = [...ptrs.current.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (g.pinch) { r.zoomToward(d / g.pinch, useApp.getState().selected); pushIn(d / g.pinch); } g.pinch = d; g.moved = 99;
+      const [a, b] = [...ptrs.current.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (useApp.getState().mode === 'sensor') r.drag(dx / 2, 0);   // two fingers pushed sideways line the map up with the real sky
+      if (g.pinch) { r.zoomToward(d / g.pinch, useApp.getState().selected); pushIn(d / g.pinch); } g.pinch = d; g.moved = 99;
     }
   };
   const onUp = (e: React.PointerEvent) => {
