@@ -31,6 +31,9 @@ export function SettingsScreen() {
   const tt = useT(), layers = useApp(s => s.layers), night = useApp(s => s.night), lang = useApp(s => s.lang), loc = useApp(s => s.location);
   // Switching night vision on goes through the same entitlement check as the button on the sky; off is always allowed.
   const tier = useEntitlements(s => s.tier), used = useQuota();
+  // The language follows the phone. The picker is offered only where there is a choice to make: on a phone that has
+  // Hebrew among its languages, or when the app is already in Hebrew or a language was picked here before.
+  const chosen = useApp(st => st.langChosen), showLang = lang === 'he' || chosen || (typeof navigator !== 'undefined' && (navigator.languages ?? [navigator.language]).some(l => /^(he|iw)\b/i.test(l)));
   const setNight = (v: boolean) => { const go = () => useApp.setState({ night: v }); if (v) withFeature('nightVision', go); else go(); };
   return (
     <div className="screen solid">
@@ -51,10 +54,12 @@ export function SettingsScreen() {
         <div className="card" style={{ padding: '2px 16px' }}>
           <Toggle on={night} label={tt('settings.night')} hint={tt('settings.nightHint')} onChange={setNight} />
         </div>
-        <label className="label" htmlFor="settings-lang">{tt('settings.language')}</label>
-        <select id="settings-lang" className="lang" value={langDef(lang).code} onChange={e => { useApp.setState({ langChosen: true }); void setLanguage(e.target.value); }}>
-          {Object.values(LANGS).map(l => <option key={l.code} value={l.code}>{l.name}</option>)}
-        </select>
+        {showLang && <>
+          <label className="label" htmlFor="settings-lang">{tt('settings.language')}</label>
+          <select id="settings-lang" className="lang" value={langDef(lang).code} onChange={e => { useApp.setState({ langChosen: true }); void setLanguage(e.target.value); }}>
+            {Object.values(LANGS).map(l => <option key={l.code} value={l.code}>{l.name}</option>)}
+          </select>
+        </>}
         <div className="label">{tt('settings.location')}</div>
         <div className="card list">
           <button className="item" onClick={() => push({ name: 'location' })}>
