@@ -99,6 +99,48 @@ export function riseTransitSet(target: ObjId | { ra: number; dec: number }, date
   return out;
 }
 
+const darkCache = new Map<string, [number, number] | null>();
+/** The dark part of the first night whose sunset comes after `after`: from the Sun going `depth` degrees under the horizon
+ *  until it climbs back to there. Null when that night never gets so dark. */
+function darkSpan(after: number, lat: number, lon: number, depth: number): [number, number] | null {
+  const key = `${Math.round(after / 6e5)}|${lat}|${lon}|${depth}`, hit = darkCache.get(key); if (hit !== undefined) return hit;
+  if (darkCache.size > 3000) darkCache.clear();
+  const obs = new A.Observer(lat, lon, 0); let out: [number, number] | null = null;
+  try {
+    const sunset = A.SearchRiseSet(A.Body.Sun, obs, -1, A.MakeTime(new Date(after)), 1.5)?.date ?? null, from = sunset ?? new Date(after);
+    const a = A.SearchAltitude(A.Body.Sun, obs, -1, A.MakeTime(from), 1, -depth)?.date ?? null;
+    const b = a && (A.SearchAltitude(A.Body.Sun, obs, +1, A.MakeTime(a), 1, -depth)?.date ?? null);
+    if (a && b) out = [a.getTime(), b.getTime()];
+    else if (!sunset && sunAltitude(from, lat, lon) < -depth) out = [after, after + 864e5];   // polar night
+  } catch { /* leave null */ }
+  darkCache.set(key, out); return out;
+}
+
+export interface NextSeen { at: Date; /** True when it shows in the evening sky, false when it comes up toward the end of the night. */ evening: boolean; }
+/** The next moment something that is below the horizon now can really be seen: above the horizon while the sky is dark,
+ *  with at least a quarter of an hour of darkness left. `depth` is how far under the horizon the Sun has to be (6 for bright
+ *  things, 12 for faint ones). Null when it never rises here, or not within a year. */
+export function nextSeen(target: ObjId | { ra: number; dec: number }, from: Date, lat: number, lon: number, depth: number): NextSeen | null {
+  const obs = new A.Observer(lat, lon, 0), t0 = from.getTime(); let body: A.Body;
+  if (typeof target === 'string') body = BODIES[target];
+  else { if (Math.abs(lat - target.dec) >= 90) return null; A.DefineStar(A.Body.Star1, target.ra / 15, target.dec, 1000); body = A.Body.Star1; }
+  if (!body) return null;
+  const night = (k: number): NextSeen | null => {
+    const span = darkSpan(t0 - 16 * 3600e3 + k * 864e5, lat, lon, depth); if (!span) return null;
+    const d0 = Math.max(span[0], t0), d1 = span[1] - 15 * 60e3; if (d0 >= d1) return null;
+    try {
+      const t = A.MakeTime(new Date(d0)), rise = A.SearchRiseSet(body, obs, +1, t, 1.2)?.date.getTime() ?? null, set = A.SearchRiseSet(body, obs, -1, t, 1.2)?.date.getTime() ?? null;
+      if (rise == null && set == null) return null;                                   // circumpolar cases are not "below the horizon" for long
+      if (set != null && (rise == null || set < rise)) return set - d0 > 15 * 60e3 ? { at: new Date(d0), evening: true } : rise != null && rise < d1 ? { at: new Date(rise), evening: false } : null;
+      return rise != null && rise < d1 ? { at: new Date(rise), evening: rise - span[0] < span[1] - rise } : null;
+    } catch { return null; }
+  };
+  // Night by night for a month, then every second night (with a look at the one skipped) up to a year.
+  for (let k = 0; k <= 30; k++) { const r = night(k); if (r) return r; }
+  for (let k = 32; k <= 370; k += 2) { const r = night(k); if (r) return night(k - 1) ?? r; }
+  return null;
+}
+
 export interface NightInfo { sunset: Date | null; dusk: Date | null; dawn: Date | null; sunrise: Date | null; }
 
 /** Sunset, end of astronomical twilight, start of morning twilight and sunrise for the night that contains or follows `date`. */

@@ -3,9 +3,9 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { create } from 'zustand';
 import type { SkyRenderer, Hud } from '../sky/SkyRenderer';
 import { assetUrl, designationOf, getObj, nameOf } from '../core/catalog';
-import { altAzOf, bvToClass, bvToRgb, riseTransitSet, type RiseSet, type Vec3 } from '../core/astro';
+import { altAzOf, bvToClass, bvToRgb, nextSeen, riseTransitSet, type NextSeen, type RiseSet, type Vec3 } from '../core/astro';
 import { celebrateArrival, goSky, select, simNow, startGuide, toast, useApp } from '../core/store';
-import { compassName, compassShort, fmtNum, fmtTime, isRtl, t, useT } from '../core/i18n';
+import { compassName, compassShort, fmtNum, fmtTime, isRtl, loc, t, useT } from '../core/i18n';
 import type { StringKey } from '../core/i18n/en';
 import type { ObjId, SkyObj } from '../core/types';
 import { nextVisiblePass, satInfo, satName, ISS_ID } from '../core/satellites';
@@ -104,27 +104,34 @@ export const fmtMag = (m: number) => fmtNum(m, 1).replace('-', '−');
 export const fmtAlt = (alt: number) => `${fmtNum(Math.round(alt)).replace('-', '−')}°`;
 export const fmtDir = (az: number) => `${compassShort(az)} ${Math.round(az)}°`;
 
-/** Brings an object into view: flies there when dragging, or starts the guiding arrow when the phone is the pointer. */
-const riseCache = new Map<string, RiseSet | null>();
-/** Why an object cannot be pointed at right now ("Visible from 21:40"), or null when it is above the horizon.
- *  Pass `rs` when the caller already has rise/set times; otherwise they are computed (and cached for the hour). */
+const seenCache = new Map<string, NextSeen | null>();
+/** Why an object cannot be pointed at right now, or null when it is above the horizon. For something that will come up,
+ *  it says when it can next really be seen: above the horizon with the sky dark, not just risen in daylight.
+ *  ("Visible from 21:40", "Visible from Thu 05:10", "Visible again from 20 December, before dawn".) */
 export function hiddenHint(info: ObjInfo, rs?: RiseSet | null): string | null {
   if (info.up) return null;
-  const o = info.obj;
-  if (o.kind === 'satellite') { if (!can('satellites')) return t('sat.plus'); const s = useApp.getState(), now = new Date(simNow()), p = nextVisiblePass(o.id, now, s.location.lat, s.location.lon); if (!p) return t('sat.noPass');
+  const o = info.obj, s = useApp.getState(), now = new Date(simNow());
+  if (o.kind === 'satellite') { if (!can('satellites')) return t('sat.plus'); const p = nextVisiblePass(o.id, now, s.location.lat, s.location.lon); if (!p) return t('sat.noPass');
     const sameDay = p.start.toDateString() === now.toDateString(); return t('sat.nextPass', { time: (sameDay ? '' : new Intl.DateTimeFormat(s.lang, { weekday: 'short' }).format(p.start) + ' ') + fmtTime(p.start) }); }
-  if (rs === undefined) {
-    const s = useApp.getState(), key = `${o.id}|${Math.floor(simNow() / 3600e3)}|${s.location.lat}|${s.location.lon}`;
-    if (!riseCache.has(key)) {
-      if (riseCache.size > 400) riseCache.clear();
-      let r: RiseSet | null = null;
-      try { r = riseTransitSet(o.kind === 'star' || o.kind === 'dso' || o.kind === 'constellation' || o.kind === 'shower' || o.kind === 'comet' || o.kind === 'asteroid' ? { ra: o.ra, dec: o.dec } : o.id, new Date(simNow()), s.location.lat, s.location.lon); } catch { /* leave null */ }
-      riseCache.set(key, r);
-    }
-    rs = riseCache.get(key);
-  }
   if (rs?.neverUp) return t('obj.neverUp');
-  return rs?.rise ? t('obj.visibleFrom', { time: fmtTime(rs.rise) }) : t('obj.belowNow');
+  // The Sun and the Moon need no dark sky.
+  if (o.id === 'sun' || o.id === 'moon') { if (rs === undefined) { try { rs = riseTransitSet(o.id, now, s.location.lat, s.location.lon); } catch { rs = null; } } return rs?.rise ? t('obj.visibleFrom', { time: fmtTime(rs.rise) }) : t('obj.belowNow'); }
+  const fixed = o.kind === 'star' || o.kind === 'dso' || o.kind === 'constellation' || o.kind === 'shower' || o.kind === 'comet' || o.kind === 'asteroid';
+  // Planets and the brightest stars show in twilight. Everything else waits for a properly dark sky.
+  const depth = o.kind === 'planet' || (o.kind === 'star' && o.mag <= 1.5) ? 6 : 12;
+  const key = `${o.id}|${Math.floor(now.getTime() / 6e5)}|${s.location.lat}|${s.location.lon}`;
+  if (!seenCache.has(key)) {
+    if (seenCache.size > 400) seenCache.clear();
+    let r: NextSeen | null = null;
+    try { r = nextSeen(fixed ? { ra: o.ra, dec: o.dec } : o.id, now, s.location.lat, s.location.lon, depth); } catch { /* leave null */ }
+    seenCache.set(key, r);
+  }
+  const n = seenCache.get(key);
+  if (!n) return fixed && Math.abs(s.location.lat - o.dec) >= 90 ? t('obj.neverUp') : t('obj.belowNow');
+  const ahead = n.at.getTime() - now.getTime();
+  if (ahead < 22 * 3600e3) return t('obj.visibleFrom', { time: fmtTime(n.at) });
+  if (ahead < 6 * 864e5) return t('obj.visibleDay', { day: new Intl.DateTimeFormat(loc(), { weekday: 'short' }).format(n.at), time: fmtTime(n.at) });
+  return t('obj.visibleDate', { date: new Intl.DateTimeFormat(loc(), { day: 'numeric', month: 'long' }).format(n.at), part: t(n.evening ? 'obj.partEvening' : 'obj.partDawn') });
 }
 
 /** Address of the terms or privacy page (plain pages shipped with the app), in the app's language. */
@@ -137,6 +144,7 @@ export function LegalAgree({ part }: { part?: string }) {
     : w === '{privacy}' ? <a key={i} href={legalUrl('privacy')} target="_blank" rel="noopener">{tt('legal.agreePrivacy')}</a> : w)}</>;
 }
 
+/** Brings an object into view: flies there when dragging, or starts the guiding arrow when the phone is the pointer. */
 export function showInSky(id: ObjId) {
   const s = useApp.getState();
   // Something below the horizon can still be pointed at (it is under your feet): go there, and say that it cannot be seen now and when it will be.
