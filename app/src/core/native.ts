@@ -13,7 +13,7 @@ export const PUBLIC_SITE = 'https://nadpo8826.github.io/stars/';
 export const publicBase = () => isNative ? PUBLIC_SITE : `${location.origin}${location.pathname}`;
 
 /** The public address people write to for help. While it is empty, "Contact us" is not shown. */
-export const SUPPORT_EMAIL = '';
+export const SUPPORT_EMAIL = 'starloomapp.support@gmail.com';
 /** A ready-to-send email to support, with the build and device line that makes a problem easier to trace. */
 export function supportLink(lang: string): string | null {
   if (!SUPPORT_EMAIL) return null;
