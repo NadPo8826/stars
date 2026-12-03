@@ -86,12 +86,12 @@ await wait(4000); shot('share'); adb('shell input keyevent 4'); await wait(1500)
 adb('shell input keyevent 4'); say('back on Settings -> screens (0 expected):', await until(screens, 0));
 adb('shell input keyevent 4'); await wait(2000); shot('after-last-back'); say('last back sends the app to the background:', !front());
 
-// Tonight, an object from its list, and Learn last (the emulator's software graphics have died there before).
+// Tonight, and an object from its list.
 await toFront(); say('screens before Tonight:', await until(screens, 0, 3000));
 say(await press('Tonight', 'הלילה')); await wait(3500); shot('tonight');
 say('opened', await ev(`const b = document.querySelector('.screen button.item'); if (!b) return 'no rows'; b.click(); return b.textContent.trim().slice(0, 60);`)); await wait(4000); shot('object');
 adb('shell input keyevent 4'); await wait(1500); shot('object-back'); say('app in front after one back:', front());
-await toFront(); say(await press('Learn', 'לומדים')); await wait(3000); shot('learn');
+// The Learn screen is left out: the emulator's software graphics die on it every time. It needs a look on a real phone.
 
 say('page errors', errors.slice(0, 20));
 const cat = adb('logcat -d -v brief');
