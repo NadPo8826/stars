@@ -20,6 +20,8 @@ import { saturnMoons, type PlanetMoon } from '../core/moons';
 import { getAbout, type About } from '../core/content';
 import { mythsFor, useMyths } from './LearnScreens';
 import { NightBar } from './NightBar';
+import { Open3DButton, Open3DChip, StarHero } from './Object3DView';
+import { has3d } from '../core/model3d';
 import { nextFact } from '../data/facts';
 
 const LIGHT_MIN_PER_AU = 8.3168;
@@ -117,9 +119,10 @@ export function ObjectSheet() {
       {id === 'planet:saturn' && <MoonsStrip planet="saturn" compact />}
       {myths.map(({ m, via }) => <button key={m.id} className="mythlink" onClick={() => push({ name: 'myth', id: m.id })}><Icon name="book" size={16} /><span><small>{tt(via ? 'obj.mythCon' : 'obj.myth')}</small>{m.title}</span><Icon name="fwd" size={16} flip={document.documentElement.dir === 'rtl'} /></button>)}
       {hidden && <div className="times below"><span><Icon name="clock" size={14} /> {tt('obj.belowNow')}{hidden !== tt('obj.belowNow') && <> · {hidden}</>}</span></div>}
-      <div className="actions">
+      <div className={'actions' + (has3d(id) && !minor ? ' three' : '')}>
         <button className="primary" onClick={() => showInSky(id)}><Icon name="go" size={18} />{tt('obj.guide')}</button>
-        {!minor && <button className="secondary" onClick={() => push({ name: 'object', id })}><Icon name="info" size={18} />{tt('obj.details')}</button>}
+        {!minor && <button className="secondary" onClick={() => push({ name: 'object', id })}>{!has3d(id) && <Icon name="info" size={18} />}{tt('obj.details')}</button>}
+        {has3d(id) && <Open3DButton id={id} />}
       </div>
     </section>
   );
@@ -232,7 +235,9 @@ export function ObjectPage({ id }: { id: ObjId }) {
     <div className="screen solid">
       <div className="screen-in flush">
         <div className="hero">
-          {ownPhoto ? <img src={assetUrl('content/' + ownPhoto)} alt="" /> : art?.image ? <img src={imageUrl(art.image)} alt="" /> : conArt ? <img src={assetUrl(conArt)} alt="" className={conFig?.p ? 'engraving' : 'figure'} /> : <span className="pic under"><StarPortrait bv={obj.kind === 'star' ? obj.bv ?? 0.6 : FALLBACK_BV[obj.id] ?? (obj.kind === 'dso' ? 0.1 : 0.5)} seed={obj.id} scale={0.8} /></span>}
+          {ownPhoto ? <img src={assetUrl('content/' + ownPhoto)} alt="" /> : art?.image ? <img src={imageUrl(art.image)} alt="" /> : conArt ? <img src={assetUrl(conArt)} alt="" className={conFig?.p ? 'engraving' : 'figure'} /> : obj.kind === 'star' ? <StarHero id={id} bv={obj.bv ?? 0.6} key={id} />
+            : <span className="pic under"><StarPortrait bv={FALLBACK_BV[obj.id] ?? (obj.kind === 'dso' ? 0.1 : 0.5)} seed={obj.id} scale={0.8} /></span>}
+          {has3d(id) && <Open3DChip id={id} />}
           <div className="back"><BackButton onClick={pop} /></div>
           <div className="back end"><FavButton id={id} glass /></div>
           <div className="title"><div className="eyebrow plain">{info.kindLine}</div><h1 className="display">{info.name}</h1></div>

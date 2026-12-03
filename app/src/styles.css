@@ -500,3 +500,36 @@ a.item { text-decoration: none; color: inherit; }
 .nightbar.row .track { flex: 1; }
 .nightbar.row span { display: inline-flex; align-items: center; gap: 3px; }
 .splash .start .only { flex: none; min-height: 54px; }
+
+/* ── The 3D close-up ── */
+.d3 { position: absolute; inset: 0; z-index: 60; overflow: hidden; touch-action: none; }
+.d3-veil { position: absolute; inset: 0; background: linear-gradient(#04060f, #081030 55%, #060918); opacity: 0; transition: opacity 0.55s ease; }
+.d3.on .d3-veil { opacity: 1; }
+.d3 > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; transition: opacity 0.3s ease; }
+.d3.fade > canvas { opacity: 0; } .d3.fade.on > canvas { opacity: 1; }
+.d3-ui { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.25s ease; }
+.d3.on .d3-ui { opacity: 1; transition: opacity 0.4s ease 0.3s; }
+.d3-ui button, .d3-sheet { pointer-events: auto; }
+.d3-close, .d3-info { position: absolute; top: calc(14px + var(--st)); }
+.d3-close { inset-inline-end: max(14px, var(--sr)); } .d3-info { inset-inline-start: max(14px, var(--sl)); }
+.d3-head { position: absolute; top: calc(64px + var(--st)); inset-inline: 20px; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
+.d3-head h1 { font-size: 38px; line-height: 1.15; }
+.d3-foot { position: absolute; inset-inline: max(12px, var(--sl)) max(12px, var(--sr)); bottom: calc(14px + var(--sb)); max-width: 520px; margin-inline: auto; display: flex; flex-direction: column; gap: 12px; }
+.d3-hint { display: flex; gap: 8px; align-items: center; justify-content: center; font-size: 13px; color: var(--muted); text-align: center; transition: opacity 0.5s ease; }
+.d3-hint.off { opacity: 0; }
+.d3-sheet { padding: 14px; border-radius: 26px; display: flex; flex-direction: column; gap: 12px; border-color: rgba(242, 200, 121, 0.22); }
+.d3-sheet .tile b { font-size: 15px; line-height: 1.2; white-space: normal; }
+.d3-sheet .tile span { line-height: 1.25; padding: 0 2px; }
+.d3-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px; border-radius: 22px; background: var(--tile); }
+.d3-seg button { min-height: 40px; border-radius: 18px; font-size: 13px; font-weight: 500; color: var(--soft); }
+.d3-seg button.on { background: var(--gold); color: var(--gold-ink); font-weight: 600; }
+.d3-fact { font-size: 14px; line-height: 1.45; color: var(--soft); text-align: center; padding: 0 6px; }
+.d3-tag { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; line-height: 1.25; color: var(--soft); max-width: 118px; text-align: center; opacity: 0; transition: opacity 0.3s ease; }
+.d3-tag i { width: 1px; height: 22px; background: rgba(198, 206, 234, 0.5); }
+.secondary.d3-btn { width: 50px; padding: 0; flex: none; font-size: 15px; font-weight: 600; letter-spacing: 0.02em; color: var(--gold-soft); border-color: rgba(242, 200, 121, 0.45); }
+.actions.three .primary, .actions.three .secondary:not(.d3-btn) { padding: 0 14px; }
+@media (max-width: 380px) { .actions.three .primary svg { display: none; } }
+.hero .d3-chip { position: absolute; inset-inline-end: max(18px, var(--sr)); bottom: 16px; z-index: 2; font-weight: 600; }
+.hero .d3-hero { cursor: pointer; }
+.hero::after { pointer-events: none; }
+@media (max-height: 640px) { .d3-head { top: calc(18px + var(--st)); inset-inline: 70px; } .d3-head h1 { font-size: 30px; } .d3-hint { display: none; } }

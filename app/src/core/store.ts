@@ -42,6 +42,8 @@ export interface AppState {
   /** Public names by star, as last heard from the naming server. Empty while public names are switched off. */
   publicNames: Record<string, PublicName>;
   recent: ObjId[];
+  /** The object shown in the 3D close-up, the spot on the screen it grew out of (CSS pixels), and whether it is on its way out. */
+  view3d: { id: ObjId; from: { x: number; y: number; r: number } | null; closing?: boolean } | null;
   /** Bumped when satellite data arrives so views re-read it. */
   satVersion: number;
 }
@@ -69,7 +71,7 @@ export const useApp = create<AppState>(() => ({
   mode: 'touch', sensor: 'unknown', ar: false, arMix: 0.6,
   night: !!prefs.night,
   layers: { ...DEFAULT_LAYERS, ...(prefs.layers || {}) },
-  selected: null, guide: null, timePanel: false, stack: [], bodies: [], toast: null, celebrate: null, satVersion: 0,
+  selected: null, guide: null, timePanel: false, stack: [], bodies: [], toast: null, celebrate: null, satVersion: 0, view3d: null,
   favs: prefs.favs || [], recent: prefs.recent || [], gifts: loadGifts(), publicNames: {},
 }));
 useApp.subscribe(savePrefs);
@@ -126,6 +128,11 @@ export function celebrateArrival(id: ObjId) {
   window.setTimeout(() => set({ celebrate: null }), 4200);
 }
 export const addRecent = (id: ObjId) => set(s => s.recent[0] === id ? s : { recent: [id, ...s.recent.filter(x => x !== id)].slice(0, 12) });
+
+/** Opens the 3D close-up. `from` is where the object is on the screen now, so it can grow out of that spot. */
+export const open3d = (id: ObjId, from: { x: number; y: number; r: number } | null = null) => set({ view3d: { id, from } });
+/** Asks the close-up to leave: it plays its way out and then clears itself. */
+export const close3d = () => set(s => s.view3d && !s.view3d.closing ? { view3d: { ...s.view3d, closing: true } } : s);
 
 // ---- misc actions ---------------------------------------------------------
 export const select = (id: ObjId | null) => set({ selected: id });

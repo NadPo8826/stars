@@ -431,6 +431,14 @@ export class SkyRenderer {
   fling(vx: number, vy: number) { if (this.mode !== 'touch') return; const k = this.degPerPx(); this.vAz = -vx * k / Math.max(0.25, Math.cos(this.alt * DEG)); this.vAlt = vy * k; }
   zoomBy(factor: number) { if (this.ar) return; this.fov = clamp(this.fov / factor, MIN_FOV, 110); }
 
+  /** Zooms like `zoomBy`, but with an object in view it stays under the same point of the screen: zooming in on what is selected closes in on it. */
+  zoomToward(factor: number, id: ObjId | null) {
+    const before = this.fov, p = id && this.mode === 'touch' && !this.fly ? this.screenOf(id) : null; this.zoomBy(factor);
+    if (!p || this.fov === before) return;
+    const k = Math.tan(before * DEG / 2) / Math.tan(this.fov * DEG / 2);
+    this.drag((p.x - this.w / 2) * (1 - k), (p.y - this.h / 2) * (1 - k));
+  }
+
   /** World-frame unit direction of any object right now, or null if unknown. */
   dirOf(id: ObjId): THREE.Vector3 | null {
     if (isSmallBody(id)) { const m = this.minor.find(x => x.id === id) ?? smallInfo(id, new Date(this.time)); return m ? ('v' in m ? m.v.clone() : v3(m.dir)).applyMatrix4(this.skyM) : null; }
@@ -439,6 +447,13 @@ export class SkyRenderer {
     const o = getObj(this.cat, id, this.bodies); if (!o) return null;
     return v3(equToVec(o.ra, o.dec)).applyMatrix4(this.skyM);
   }
+  /** Where an object is on the screen now, in CSS pixels, or null when it is behind the viewer or off the screen. */
+  screenOf(id: ObjId): { x: number; y: number } | null {
+    const d = this.dirOf(id); if (!d) return null; const p = this.toScreen(d, { x: 0, y: 0, front: true });
+    return p.front && p.x > 0 && p.x < this.w && p.y > 0 && p.y < this.h ? { x: p.x, y: p.y } : null;
+  }
+  /** True at the closest zoom the sky allows. */
+  atClosest() { return this.fov <= MIN_FOV + 0.01; }
   /** Smoothly turns the view to an object (touch mode only; with sensors the user turns the phone).
    *  `lift` places the object above the centre of the screen, as a fraction of the view's height (for a card that covers the lower part). */
   flyTo(id: ObjId, zoomTo?: number, lift = 0) {

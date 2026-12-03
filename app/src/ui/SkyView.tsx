@@ -1,7 +1,8 @@
 // The live sky: mounts the renderer, turns touches into look/zoom/tap, and draws the chrome around it.
 import { useEffect, useRef, useState } from 'react';
 import { SkyRenderer } from '../sky/SkyRenderer';
-import { goSky, isLive, openTab, push, select, simNow, stopGuide, toast, useApp } from '../core/store';
+import { goSky, isLive, open3d, openTab, push, select, simNow, stopGuide, toast, useApp } from '../core/store';
+import { has3d } from '../core/model3d';
 import { compassShort, fmtDateShort, fmtTime, isRtl, langDef, t, useT } from '../core/i18n';
 import type { StringKey } from '../core/i18n/en';
 import { assetUrl } from '../core/catalog';
@@ -9,7 +10,7 @@ import { satellitesNow } from '../core/satellites';
 import { headingIsAbsolute, startSensors, stopSensors } from '../core/sensors';
 import { withFeature } from '../core/entitlements';
 import { useTour } from './Tour';
-import { satLabel, skyRef, useHud, useTick } from './common';
+import { satLabel, skyPause, skyRef, useHud, useTick } from './common';
 import { Icon } from './icons';
 
 const DIRS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
@@ -37,6 +38,7 @@ export function SkyView() {
     let skip = 0;
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
+      if (skyPause.on) { last = now; return; }
       const s = useApp.getState(), busy = now - activity.t < 2500 || s.mode === 'sensor' || s.clock.rate !== 1 || r.isAnimating();
       if (!busy && (skip = (skip + 1) % 3) !== 0) return;
       const dt = Math.min(100, now - last); last = now;
@@ -53,20 +55,28 @@ export function SkyView() {
   useEffect(() => { const d = langDef(lang); skyRef.current?.setLanguage(lang, d.display, d.body, d.dir === 'rtl', DIRS.map(k => t(`dir.${k}` as StringKey))); }, [lang, catalog]);
 
   // ---- touch: one finger looks around, two fingers zoom, a quick tap selects
-  const ptrs = useRef(new Map<number, { x: number; y: number }>()), gesture = useRef({ moved: 0, t0: 0, pinch: 0, vx: 0, vy: 0, lt: 0 });
+  const ptrs = useRef(new Map<number, { x: number; y: number }>()), gesture = useRef({ moved: 0, t0: 0, pinch: 0, vx: 0, vy: 0, lt: 0, over: 1, wt: 0 });
+  /** Zooming in past the closest zoom, with something selected that has a close-up, opens it: the object grows out of its place in the sky. */
+  const pushIn = (factor: number) => {
+    const g = gesture.current, r = skyRef.current, s = useApp.getState(); if (!r) return;
+    if (factor <= 1 || !r.atClosest() || s.ar || s.view3d || useTour.getState().on || !has3d(s.selected)) { if (factor < 1) g.over = 1; return; }
+    g.over *= factor; if (g.over < 1.3) return;
+    const p = r.screenOf(s.selected); g.over = 1; if (!p) return;
+    ptrs.current.clear(); g.pinch = 0; open3d(s.selected, { ...p, r: 3 });
+  };
   const onDown = (e: React.PointerEvent) => {
     activity.t = performance.now(); (e.target as Element).setPointerCapture?.(e.pointerId); ptrs.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    const g = gesture.current; if (ptrs.current.size === 1) { g.moved = 0; g.t0 = performance.now(); g.vx = g.vy = 0; g.lt = g.t0; } g.pinch = 0;
+    const g = gesture.current; if (ptrs.current.size === 1) { g.moved = 0; g.t0 = performance.now(); g.vx = g.vy = 0; g.lt = g.t0; } g.pinch = 0; g.over = 1;
     skyRef.current?.fling(0, 0);
   };
   const onMove = (e: React.PointerEvent) => {
-    const p = ptrs.current.get(e.pointerId), r = skyRef.current; if (!p || !r) return; activity.t = performance.now();
+    const p = ptrs.current.get(e.pointerId), r = skyRef.current; if (!p || !r || useApp.getState().view3d) return; activity.t = performance.now();
     const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; const g = gesture.current;
     if (ptrs.current.size === 1) {
       g.moved += Math.abs(dx) + Math.abs(dy); if (g.moved < 6) return;
       r.drag(dx, dy); const now = performance.now(), dt = Math.max(1, now - g.lt); g.lt = now; g.vx = g.vx * 0.6 + (dx / dt) * 0.4; g.vy = g.vy * 0.6 + (dy / dt) * 0.4;
     } else if (ptrs.current.size === 2) {
-      const [a, b] = [...ptrs.current.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (g.pinch) r.zoomBy(d / g.pinch); g.pinch = d; g.moved = 99;
+      const [a, b] = [...ptrs.current.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (g.pinch) { r.zoomToward(d / g.pinch, useApp.getState().selected); pushIn(d / g.pinch); } g.pinch = d; g.moved = 99;
     }
   };
   const onUp = (e: React.PointerEvent) => {
@@ -77,7 +87,10 @@ export function SkyView() {
       select(id); if (useApp.getState().guide && id !== useApp.getState().guide) stopGuide();
     } else if (performance.now() - g.lt < 60) r.fling(g.vx, g.vy);
   };
-  const onWheel = (e: React.WheelEvent) => { activity.t = performance.now(); skyRef.current?.zoomBy(Math.exp(-e.deltaY * 0.0015)); };
+  const onWheel = (e: React.WheelEvent) => {
+    const g = gesture.current, f = Math.exp(-e.deltaY * 0.0015); const now = performance.now(); if (now - g.wt > 600) g.over = 1; activity.t = g.wt = now;
+    skyRef.current?.zoomToward(f, useApp.getState().selected); pushIn(Math.pow(f, 0.5));
+  };
 
   return (
     <div className="sky" ref={wrap}>

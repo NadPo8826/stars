@@ -79,6 +79,9 @@ export function satInfo(id: ObjId, date: Date, lat: number, lon: number): Look |
   const s = sats.find(x => x.id === id); return s ? look(s, date, observer(lat, lon), sunDir(date)) : null;
 }
 
+/** Minutes for one trip around the Earth. */
+export function satPeriodMin(id: ObjId): number | null { const s = sats.find(x => x.id === id); return s && s.rec.no > 0 ? 2 * Math.PI / s.rec.no : null; }
+
 export interface Pass { id: ObjId; start: Date; end: Date; peak: Date; maxAlt: number; azAtPeak: number; }
 /** Visible passes: satellite at least 10° up and sunlit while the observer is in twilight or darkness. */
 export function visiblePasses(id: ObjId, from: Date, hours: number, lat: number, lon: number): Pass[] {

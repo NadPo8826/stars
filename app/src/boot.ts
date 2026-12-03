@@ -6,7 +6,7 @@ import { loadSatellites } from './core/satellites';
 import { loadSmallBodies } from './core/smallbodies';
 import { loadMoons } from './core/moons';
 import { locate, setDeclinationFor } from './core/sensors';
-import { addGift, push, setLocation, syncPublicNames, useApp } from './core/store';
+import { addGift, close3d, push, setLocation, syncPublicNames, useApp } from './core/store';
 import { decodeGift } from './core/naming';
 import { closePaywall, useEntitlements } from './core/entitlements';
 import { darkStatusBar, noteDayOfUse, onNativeBack } from './core/native';
@@ -19,6 +19,7 @@ import type { ObjId } from './core/types';
 function goBack(): boolean {
   const s = useApp.getState();
   if (useEntitlements.getState().paywallFor) { closePaywall(); return true; }
+  if (s.view3d) { close3d(); return true; }
   if (s.stack.length) { useApp.setState({ stack: s.stack.slice(0, -1) }); return true; }
   if (s.timePanel) { useApp.setState({ timePanel: false }); return true; }
   if (useTour.getState().on) { endTour(); return true; }
@@ -28,7 +29,7 @@ function goBack(): boolean {
 }
 /** A tapped notification: show what it was about. */
 function openFromAlert(obj: ObjId) {
-  useApp.setState({ stack: [], selected: obj, timePanel: false });
+  useApp.setState({ stack: [], selected: obj, timePanel: false, view3d: null });
   window.setTimeout(() => skyRef.current?.flyTo(obj), 700);
 }
 

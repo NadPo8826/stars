@@ -17,12 +17,15 @@ import { Icon } from './icons';
 
 /** The live renderer, for components that need to steer the view or ask where something is. */
 export const skyRef: { current: SkyRenderer | null } = { current: null };
+/** Set while something covers the whole sky (the 3D close-up): the sky is not redrawn behind it. */
+export const skyPause = { on: false };
 export const useHud = create<Hud>(() => ({ az: 180, alt: 35, fov: 65, focus: null, guide: null }));
 
 /** Re-renders the caller every `ms`. */
 export function useTick(ms: number) { const [n, set] = useState(0); useEffect(() => { const id = window.setInterval(() => set(x => x + 1), ms); return () => window.clearInterval(id); }, [ms]); return n; }
 
-export function satLabel(id: ObjId, raw = satName(id)) { return id === ISS_ID ? t('sat.iss') : raw.replace(/\s*\(.*\)$/, ''); }
+const SAT_NAMES: Record<string, StringKey> = { [ISS_ID]: 'sat.iss', 'sat:20580': 'sat.hubble', 'sat:48274': 'sat.tiangong' };
+export function satLabel(id: ObjId, raw = satName(id)) { return SAT_NAMES[id] ? t(SAT_NAMES[id]) : raw.replace(/\s*\(.*\)$/, ''); }
 
 /** `name` is what the UI shows as the title: the name the user bought for the object if there is one, otherwise its
  *  real name. `realName` is always the real one, and with a bought name it also leads `kindLine`. */
