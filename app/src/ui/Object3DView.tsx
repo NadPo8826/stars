@@ -11,7 +11,7 @@ import { fmtNum, fmtSmart, t, useT } from '../core/i18n';
 import type { StringKey } from '../core/i18n/en';
 import { PLANETS, SUN } from '../data/planets';
 import type { ObjId } from '../core/types';
-import { fmtMag, skyPause, skyRef, useObjInfo } from './common';
+import { Fit, fmtMag, skyPause, skyRef, useObjInfo } from './common';
 import { Icon } from './icons';
 import { StarPortrait } from './Pictures';
 
@@ -120,7 +120,7 @@ function Viewer({ id, from, closing }: { id: ObjId; from: Spot | null; closing: 
         <div className="d3-foot" ref={foot}>
           <div className={'d3-hint' + (touched ? ' off' : '')}><Icon name="turn" size={17} />{tt(onPage ? 'd3.hintPage' : 'd3.hintSky')}</div>
           <div className="d3-sheet glass">
-            <div className="tiles three">{tiles.map((x, i) => <div className="tile" key={i}><b className="num">{x.v}</b><span>{x.k}</span></div>)}</div>
+            <div className="tiles three">{tiles.map((x, i) => <div className="tile" key={i}><Fit>{x.v}</Fit><span>{x.k}</span></div>)}</div>
             {lit && <div className="d3-seg" role="group">
               <button className={full ? '' : 'on'} aria-pressed={!full} onClick={() => setFull(false)}>{tt('d3.lightNow')}</button>
               <button className={full ? 'on' : ''} aria-pressed={full} onClick={() => setFull(true)}>{tt('d3.lightFull')}</button>

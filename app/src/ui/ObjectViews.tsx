@@ -12,7 +12,7 @@ import { nameRegistry, publicNamesOn } from '../core/registry';
 import { satInfo } from '../core/satellites';
 import { can, openPaywall, useEntitlements, withFeature } from '../core/entitlements';
 import type { ObjId, SkyObj } from '../core/types';
-import { BackButton, Chevron, fmtAlt, fmtDir, fmtMag, hiddenHint, orbStyle, showInSky, statusText, useObjInfo, useRiseSet } from './common';
+import { BackButton, Chevron, Fit, fmtAlt, fmtDir, fmtMag, hiddenHint, orbStyle, showInSky, statusText, useObjInfo, useRiseSet } from './common';
 import { Icon } from './icons';
 import { photoCredit, StarPortrait, usePhotos } from './Pictures';
 import { perihelionDate, smallBody, smallInfo } from '../core/smallbodies';
@@ -96,14 +96,14 @@ export function ObjectSheet() {
       </div>
       {fact && <p className="fact">{fact}</p>}
       <div className={'tiles' + (dist || sat || small ? '' : isCon ? ' three' : ' three')}>
-        {small && <div className="tile"><b className="num">{fmtMag(small.mag)}</b><span>{tt('obj.magnitude')}</span></div>}
-        {!isCon && !minor && <div className="tile"><b className="num">{fmtMag(obj.mag)}</b><span>{tt('obj.magnitude')}</span></div>}
-        <div className="tile"><b className="num">{fmtAlt(info.alt)}</b><span>{tt('obj.altitude')}</span></div>
-        <div className="tile"><b className="num">{fmtDir(info.az)}</b><span>{tt('obj.direction')}</span></div>
-        {dist && <div className="tile"><b className="num">{dist.v}</b><span>{dist.k}</span></div>}
-        {small && <div className="tile"><b className="num">{tt('small.mkm', { n: fmtNum(Math.round(small.earthAu * 149.6)) })}</b><span>{tt('small.fromEarth')}</span></div>}
-        {sat && <div className="tile"><b className="num">{tt('u.km', { n: fmtNum(Math.round(sat.heightKm)) })}</b><span>{tt('sat.height')}</span></div>}
-        {sat && <div className="tile"><b className="num">{tt('u.kms', { n: fmtNum(sat.speedKms, 1) })}</b><span>{tt('sat.speed')}</span></div>}
+        {small && <div className="tile"><Fit>{fmtMag(small.mag)}</Fit><span>{tt('obj.magnitude')}</span></div>}
+        {!isCon && !minor && <div className="tile"><Fit>{fmtMag(obj.mag)}</Fit><span>{tt('obj.magnitude')}</span></div>}
+        <div className="tile"><Fit>{fmtAlt(info.alt)}</Fit><span>{tt('obj.altitude')}</span></div>
+        <div className="tile"><Fit>{fmtDir(info.az)}</Fit><span>{tt('obj.direction')}</span></div>
+        {dist && <div className="tile"><Fit>{dist.v}</Fit><span>{dist.k}</span></div>}
+        {small && <div className="tile"><Fit>{tt('small.mkm', { n: fmtNum(Math.round(small.earthAu * 149.6)) })}</Fit><span>{tt('small.fromEarth')}</span></div>}
+        {sat && <div className="tile"><Fit>{tt('u.km', { n: fmtNum(Math.round(sat.heightKm)) })}</Fit><span>{tt('sat.height')}</span></div>}
+        {sat && <div className="tile"><Fit>{tt('d3.kmh', { n: fmtNum(Math.round(sat.speedKms * 36) * 100) })}</Fit><span>{tt('sat.speed')}</span></div>}
         {isCon && <div className="tile"><b style={{ fontSize: 13.5, lineHeight: 1.2, whiteSpace: 'normal', textAlign: 'center' }}>{info.up ? tt('obj.upNow') : tt('obj.belowNow')}</b><span>{obj.names.la}</span></div>}
       </div>
       {!minor && !rs?.neverUp && <NightBar obj={obj} compact />}
@@ -246,10 +246,10 @@ export function ObjectPage({ id }: { id: ObjId }) {
           {fact && <p className="fact">{fact}</p>}
           <div className="status"><b>{st.main}</b>{st.sub && <span className="num">{st.sub}</span>}</div>
           <div className={'tiles' + (dist && !isCon ? '' : ' three')}>
-            {!isCon && <div className="tile"><b className="num">{fmtMag(obj.mag)}</b><span>{tt('obj.magnitude')}</span></div>}
-            <div className="tile"><b className="num">{fmtAlt(info.alt)}</b><span>{tt('obj.altitude')}</span></div>
-            <div className="tile"><b className="num">{fmtDir(info.az)}</b><span>{tt('obj.direction')}</span></div>
-            {dist && <div className="tile"><b className="num">{dist.v}</b><span>{dist.k}</span></div>}
+            {!isCon && <div className="tile"><Fit>{fmtMag(obj.mag)}</Fit><span>{tt('obj.magnitude')}</span></div>}
+            <div className="tile"><Fit>{fmtAlt(info.alt)}</Fit><span>{tt('obj.altitude')}</span></div>
+            <div className="tile"><Fit>{fmtDir(info.az)}</Fit><span>{tt('obj.direction')}</span></div>
+            {dist && <div className="tile"><Fit>{dist.v}</Fit><span>{dist.k}</span></div>}
             {isCon && <div className="tile"><b>{obj.names.la}</b><span>{id.slice(4)}</span></div>}
           </div>
           {obj.kind === 'moon' && <div className="note">{moonPhaseName(new Date(simNow()))} · {tt('obj.lit', { pct: Math.round((useApp.getState().bodies.find(b => b.id === 'moon')?.phase ?? 0) * 100) })}</div>}

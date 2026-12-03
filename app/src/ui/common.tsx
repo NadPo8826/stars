@@ -1,5 +1,5 @@
 // Shared hooks and helpers for the screens.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { create } from 'zustand';
 import type { SkyRenderer, Hud } from '../sky/SkyRenderer';
 import { assetUrl, designationOf, getObj, nameOf } from '../core/catalog';
@@ -20,6 +20,23 @@ export const skyRef: { current: SkyRenderer | null } = { current: null };
 /** Set while something covers the whole sky (the 3D close-up): the sky is not redrawn behind it. */
 export const skyPause = { on: false };
 export const useHud = create<Hud>(() => ({ az: 180, alt: 35, fov: 65, focus: null, guide: null }));
+
+/** A tile's number, made smaller until it fits its box: "395,000 km" in a narrow tile stays inside it. */
+export function Fit({ children }: { children: string }) {
+  const ref = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current, box = el?.parentElement; if (!el || !box) return;
+    const fit = () => {
+      el.style.fontSize = ''; el.style.whiteSpace = ''; el.style.lineHeight = '';
+      const cs = getComputedStyle(box), room = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); let size = parseFloat(getComputedStyle(el).fontSize);
+      while (el.offsetWidth > room && size > 11.5) { size -= 0.5; el.style.fontSize = size + 'px'; }
+      if (el.offsetWidth > room) { el.style.whiteSpace = 'normal'; el.style.lineHeight = '1.15'; }
+    };
+    fit(); void document.fonts?.ready.then(fit);
+    const ro = new ResizeObserver(fit); ro.observe(box); return () => ro.disconnect();
+  }, [children]);
+  return <b className="num" ref={ref}>{children}</b>;
+}
 
 /** Re-renders the caller every `ms`. */
 export function useTick(ms: number) { const [n, set] = useState(0); useEffect(() => { const id = window.setInterval(() => set(x => x + 1), ms); return () => window.clearInterval(id); }, [ms]); return n; }
