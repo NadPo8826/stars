@@ -1,6 +1,7 @@
 // Everything that floats over the live sky: the toast, time travel, the guiding arrow, the camera layer and the paywall.
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { isLive, resetTime, setRate, setSimTime, simNow, stopGuide, toast, useApp } from '../core/store';
+import { isLive, push, resetTime, setRate, setSimTime, simNow, stopGuide, toast, useApp } from '../core/store';
+import { isSmallBody } from '../core/smallbodies';
 import { nightInfo } from '../core/astro';
 import { DAILY_FREE, PRODUCTS, closePaywall, purchases, refreshTier, tierFor, useEntitlements, type PaywallReason } from '../core/entitlements';
 import type { StringKey } from '../core/i18n/en';
@@ -208,7 +209,10 @@ function Guide({ id }: { id: ObjId }) {
       <section className="panel glass ov-guide" aria-label={`${tt('guide.to')} ${name}`}>
         <div className="ov-head mid">
           <div><div className="eyebrow">{tt('guide.to')}</div><h2 className="ov-name">{name}</h2></div>
-          <button className="secondary" onClick={stopGuide}>{tt('guide.stop')}</button>
+          <span className="ov-acts">
+            {!isSmallBody(id) && <button className="round glass" aria-label={tt('obj.details')} onClick={() => push({ name: 'object', id })}><Icon name="info" size={20} /></button>}
+            <button className="secondary" onClick={stopGuide}>{tt('guide.stop')}</button>
+          </span>
         </div>
         <GuideSteps g={g} found={found} />
         <p className="ov-note muted" role="status">

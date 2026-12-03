@@ -214,7 +214,8 @@ ol.steps { margin-block: 0; padding: 0; list-style: none; }
 .ov-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .ov-head.mid { align-items: center; }
 .ov-head > div { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.ov-head > button { flex: none; }
+.ov-head > button, .ov-acts { flex: none; }
+.ov-acts { display: flex; align-items: center; gap: 8px; }
 .ov-note { font-size: 12px; line-height: 1.45; }
 .ov-note svg { margin-inline-end: 6px; vertical-align: -3px; color: var(--gold); }
 /* Time travel. The "back to now" pill sits above the panel in one bottom-anchored column, so it can come and go without moving the controls under a finger. */

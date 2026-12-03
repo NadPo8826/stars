@@ -443,7 +443,11 @@ export class SkyRenderer {
   dirOf(id: ObjId): THREE.Vector3 | null {
     if (isSmallBody(id)) { const m = this.minor.find(x => x.id === id) ?? smallInfo(id, new Date(this.time)); return m ? ('v' in m ? m.v.clone() : v3(m.dir)).applyMatrix4(this.skyM) : null; }
     if (id.startsWith('shower:')) { const sh = showerById(id.slice(7)); return sh ? v3(equToVec(sh.ra, sh.dec)).applyMatrix4(this.skyM) : null; }
-    if (id.startsWith('sat:')) { const s = this.sats.find(x => x.id === id); return s ? v3(s.dir) : null; }
+    if (id.startsWith('sat:')) {
+      // The drawn list holds only what is up and switched on: a satellite under the horizon, or with its layer off, can still be pointed at.
+      const s = this.sats.find(x => x.id === id); if (s) return v3(s.dir);
+      const l = satInfo(id, new Date(this.time), this.lat, this.lon); return l ? v3(worldFromAltAz(l.alt, l.az)) : null;
+    }
     const o = getObj(this.cat, id, this.bodies); if (!o) return null;
     return v3(equToVec(o.ra, o.dec)).applyMatrix4(this.skyM);
   }
