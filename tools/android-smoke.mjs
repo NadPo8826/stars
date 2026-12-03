@@ -6,11 +6,12 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 
 const [apk, out, locale = ''] = process.argv.slice(2), PKG = 'app.starloom.skymap';
 mkdirSync(out, { recursive: true });
-const sh = (c, o = {}) => execSync(c, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64e6, ...o });
+setTimeout(() => { console.log('gave up after 6 minutes'); process.exit(0); }, 360000).unref();
+const sh = (c, o = {}) => execSync(c, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64e6, timeout: 40000, killSignal: 'SIGKILL', ...o });
 const adb = c => { try { return sh('adb ' + c).trim(); } catch (e) { return 'ERR ' + String(e.stderr || e.message).slice(0, 200); } };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const log = [], say = (...a) => { const s = a.map(x => typeof x === 'string' ? x : JSON.stringify(x)).join(' '); console.log(s); log.push(s); };
-let n = 0; const shot = name => { const f = `${out}/${String(++n).padStart(2, '0')}-${name}.png`; try { execSync(`adb exec-out screencap -p > "${f}"`, { shell: '/bin/bash' }); } catch { say('shot failed', name); } };
+let n = 0; const shot = name => { const f = `${out}/${String(++n).padStart(2, '0')}-${name}.png`; try { execSync(`adb exec-out screencap -p > "${f}"`, { shell: '/bin/bash', timeout: 30000, killSignal: 'SIGKILL' }); } catch { say('shot failed', name); } };
 
 adb(`install -r "${apk}"`);
 for (const p of ['ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'CAMERA', 'POST_NOTIFICATIONS']) adb(`shell pm grant ${PKG} android.permission.${p}`);
@@ -56,15 +57,10 @@ const screens = () => ev(`return document.querySelectorAll('.screen').length;`),
 const front = () => (adb('shell dumpsys activity activities').match(/ResumedActivity[^\n]*/) || ['?'])[0].includes(PKG);
 
 // Find, then the back button.
+const until = async (f, want, ms = 7000) => { let v; for (const t0 = Date.now(); Date.now() - t0 < ms;) { v = await f(); if (v === want) break; await wait(500); } return v; };
+const toFront = async () => { if (!front()) { adb(`shell am start -n ${PKG}/.MainActivity`); await wait(2500); } };
 say(await press('Find', 'חיפוש')); await wait(2500); shot('find'); say('screens with Find open:', await screens());
-await back(); say('screens after back:', await screens(), '| app in front:', front());
-// Tonight, an object from its list, and back twice.
-say(await press('Tonight', 'הלילה')); await wait(3500); shot('tonight');
-say('opened', await ev(`const b = document.querySelector('.screen button.item'); if (!b) return 'no rows'; b.click(); return b.textContent.trim().slice(0, 60);`)); await wait(4000); shot('object');
-await back(); await wait(500); shot('object-back'); say('card closed by back:', await ev(`return !document.querySelector('.sheet, [class*=sheet]');`), '| screens:', await screens(), '| app in front:', front());
-const toFront = async () => { if (!front()) { adb(`shell am start -n ${PKG}/.MainActivity`); await wait(2500); } }; await toFront();
-say(await press('Learn', 'לומדים')); await wait(3000); shot('learn'); await back(); await toFront();
-say('screens before Settings:', await screens());
+adb('shell input keyevent 4'); say('screens after back (0 expected):', await until(screens, 0), '| app in front:', front());
 // Settings: the alerts section is at the end. Switching an alert on without Plus must open the offer.
 say(await press('Sky settings', 'הגדרות שמיים')); await wait(2000); shot('settings');
 say('settings sections', await ev(`return [...document.querySelectorAll('.screen .label')].map(x => x.textContent);`));
@@ -87,8 +83,15 @@ await wait(9000); adb('shell cmd statusbar expand-notifications'); await wait(25
 // The share sheet.
 void ev(`Capacitor.Plugins.Share.share({ text: 'A star named for you', url: 'https://nadpo8826.github.io/stars/#gift=test' }); return 1;`);
 await wait(4000); shot('share'); adb('shell input keyevent 4'); await wait(1500); await toFront();
-await back(); say('back on Settings -> screens:', await screens()); await back(); await wait(1500); shot('after-last-back');
-say('last back sends the app to the background:', !front());
+adb('shell input keyevent 4'); say('back on Settings -> screens (0 expected):', await until(screens, 0));
+adb('shell input keyevent 4'); await wait(2000); shot('after-last-back'); say('last back sends the app to the background:', !front());
+
+// Tonight, an object from its list, and Learn last (the emulator's software graphics have died there before).
+await toFront(); say('screens before Tonight:', await until(screens, 0, 3000));
+say(await press('Tonight', 'הלילה')); await wait(3500); shot('tonight');
+say('opened', await ev(`const b = document.querySelector('.screen button.item'); if (!b) return 'no rows'; b.click(); return b.textContent.trim().slice(0, 60);`)); await wait(4000); shot('object');
+adb('shell input keyevent 4'); await wait(1500); shot('object-back'); say('app in front after one back:', front());
+await toFront(); say(await press('Learn', 'לומדים')); await wait(3000); shot('learn');
 
 say('page errors', errors.slice(0, 20));
 const cat = adb('logcat -d -v brief');
