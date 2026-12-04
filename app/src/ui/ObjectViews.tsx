@@ -15,7 +15,7 @@ import type { ObjId, SkyObj } from '../core/types';
 import { BackButton, Chevron, Fit, fmtAlt, fmtDir, fmtMag, daylightHint, hiddenHint, orbStyle, showInSky, statusText, useObjInfo, useRiseSet } from './common';
 import { hasWhen } from './WhenScreen';
 import { Icon } from './icons';
-import { photoCredit, StarPortrait, usePhotos } from './Pictures';
+import { DsoPortrait, photoCredit, StarPortrait, usePhotos } from './Pictures';
 import { perihelionDate, smallBody, smallInfo } from '../core/smallbodies';
 import { saturnMoons, type PlanetMoon } from '../core/moons';
 import { getAbout, type About } from '../core/content';
@@ -241,7 +241,8 @@ export function ObjectPage({ id }: { id: ObjId }) {
       <div className="screen-in flush">
         <div className="hero">
           {ownPhoto ? <img src={assetUrl('content/' + ownPhoto)} alt="" /> : art?.image ? <img src={imageUrl(art.image)} alt="" /> : conArt ? <img src={assetUrl(conArt)} alt="" className={conFig?.p ? 'engraving' : 'figure'} /> : obj.kind === 'star' ? <StarHero id={id} bv={obj.bv ?? 0.6} key={id} />
-            : <span className="pic under"><StarPortrait bv={FALLBACK_BV[obj.id] ?? (obj.kind === 'dso' ? 0.1 : 0.5)} seed={obj.id} scale={0.8} /></span>}
+            : obj.dsoKind ? <span className="pic under"><DsoPortrait kind={obj.dsoKind} seed={obj.id} dim={obj.dim} /></span>
+            : <span className="pic under"><StarPortrait bv={FALLBACK_BV[obj.id] ?? 0.5} seed={obj.id} scale={0.8} /></span>}
           {has3d(id) && <Open3DChip id={id} />}
           <div className="back"><BackButton onClick={pop} /></div>
           <div className="back end"><FavButton id={id} glass /></div>
