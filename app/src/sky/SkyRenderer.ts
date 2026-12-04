@@ -416,13 +416,13 @@ export class SkyRenderer {
   setSensorQuaternion(q: THREE.Quaternion) { this.sensorQ.copy(q); this.hasSensorQ = true; }
 
   // ---------------------------------------------------------------- view control
-  private degPerPx() { return this.vfov() / this.h; }
+  degPerPx() { return this.vfov() / this.h; }
   /** `fov` spans the longer screen side; three.js wants the vertical one. */
   private vfov() { return this.w <= this.h ? this.fov : 2 * Math.atan(Math.tan(this.fov * DEG / 2) / (this.w / this.h)) / DEG; }
 
   drag(dx: number, dy: number) {
     this.fly = null;
-    if (this.mode === 'sensor') { this.yawOffset += dx * this.degPerPx(); return; }
+    if (this.mode === 'sensor') return;   // the phone steers. A sideways correction goes through the compass alignment (yawOffset)
     const k = this.degPerPx();
     this.az = (this.az - dx * k / Math.max(0.25, Math.cos(this.alt * DEG)) + 360) % 360;
     this.alt = clamp(this.alt + dy * k, -89.5, 89.5);

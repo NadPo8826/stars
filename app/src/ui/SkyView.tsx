@@ -1,7 +1,7 @@
 // The live sky: mounts the renderer, turns touches into look/zoom/tap, and draws the chrome around it.
 import { useEffect, useRef, useState } from 'react';
 import { SkyRenderer } from '../sky/SkyRenderer';
-import { goSky, isLive, open3d, openTab, push, select, simNow, stopGuide, toast, useApp } from '../core/store';
+import { goSky, isLive, open3d, openTab, push, select, setTrim, simNow, stopGuide, toast, useApp } from '../core/store';
 import { has3d } from '../core/model3d';
 import { compassShort, fmtDateShort, fmtTime, isRtl, langDef, t, useT } from '../core/i18n';
 import type { StringKey } from '../core/i18n/en';
@@ -29,7 +29,7 @@ export function SkyView() {
     const el = wrap.current!, fit = () => r.resize(el.clientWidth || 1, el.clientHeight || 1);
     const ro = new ResizeObserver(fit); ro.observe(el); fit();
     let namedFrom: unknown = null, publicFrom: unknown = null;
-    const apply = (s = useApp.getState()) => { activity.t = performance.now(); r.layers = s.layers; r.selected = s.selected; r.guide = s.guide; r.ar = s.ar; r.arMix = s.arMix; r.mode = s.mode; if (s.ar) r.fov = 62;
+    const apply = (s = useApp.getState()) => { activity.t = performance.now(); r.layers = s.layers; r.selected = s.selected; r.guide = s.guide; r.yawOffset = s.compassTrim; r.ar = s.ar; r.arMix = s.arMix; r.mode = s.mode; if (s.ar) r.fov = 62;
       if (namedFrom !== s.gifts || publicFrom !== s.publicNames) { namedFrom = s.gifts; publicFrom = s.publicNames; r.named = s.gifts.map(g => ({ id: g.obj, name: g.name }));
         const own = new Set(s.gifts.map(g => g.obj)); r.publicNamed = Object.values(s.publicNames).filter(p => !own.has(p.obj)).map(p => ({ id: p.obj, name: p.name })); } };
     apply(); const unsub = useApp.subscribe(apply);
@@ -74,20 +74,22 @@ export function SkyView() {
     const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; const g = gesture.current;
     if (ptrs.current.size === 1) {
       g.moved += Math.abs(dx) + Math.abs(dy); if (g.moved < 6) return;
-      // While the sky follows the phone, a real drag with one finger means "let me steer": hand over to dragging, from where the view is now.
-      // Not with the camera on or while being guided, where a sideways drag still lines the map up with the real sky.
       const s = useApp.getState();
-      if (s.mode === 'sensor' && !s.ar && !s.guide && !useTour.getState().on) {
+      // Following the phone, a sideways drag corrects the compass instead, where there is something to correct against: in the alignment mode, with the camera on,
+      // or on a phone whose compass gives no north. The sky follows the finger.
+      const trims = s.mode === 'sensor' && (s.align || s.ar || (!headingIsAbsolute && (!!s.guide || useTour.getState().on)));
+      if (trims) { setTrim(s.compassTrim - dx * r.degPerPx()); return; }
+      // Otherwise a real drag with one finger means "let me steer": hand over to dragging, from where the view is now. Not while being guided.
+      if (s.mode === 'sensor' && !s.guide && !useTour.getState().on) {
         if (g.moved < 18) return;
         stopSensors(); useApp.setState({ mode: 'touch' }); toast(t('sky.manualOn'), 3600);
-      } else if (s.mode === 'sensor' && headingIsAbsolute && !s.ar) return;   // the compass sets the direction: only against the camera picture is there something to line up with
+      } else if (s.mode === 'sensor') return;
       r.drag(dx, dy); const now = performance.now(), dt = Math.max(1, now - g.lt); g.lt = now; g.vx = g.vx * 0.6 + (dx / dt) * 0.4; g.vy = g.vy * 0.6 + (dy / dt) * 0.4;
     } else if (ptrs.current.size === 2) {
       const [a, b] = [...ptrs.current.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
-      // Two fingers pushed sideways together line the map up with the real sky, where that is needed: with the camera on, or on a phone
-      // whose compass gives no north. A pinch must never do it: it used to nudge the sky a little sideways with every zoom.
+      // Two fingers pushed sideways together also correct the compass, in the same cases. A pinch must never do it: it used to nudge the sky a little sideways with every zoom.
       const s = useApp.getState(), mid = (a.x + b.x) / 2, slide = g.pinch ? mid - g.mid : 0; g.mid = mid;
-      if (s.mode === 'sensor' && (s.ar || !headingIsAbsolute) && Math.abs(slide) > 1.5 * Math.abs(d - g.pinch)) r.drag(slide, 0);
+      if (s.mode === 'sensor' && (s.align || s.ar || !headingIsAbsolute) && Math.abs(slide) > 1.5 * Math.abs(d - g.pinch)) setTrim(s.compassTrim - slide * r.degPerPx());
       if (g.pinch) { r.zoomToward(d / g.pinch, useApp.getState().selected); pushIn(d / g.pinch); } g.pinch = d; g.moved = 99;
     }
   };
@@ -95,7 +97,7 @@ export function SkyView() {
     const g = gesture.current, r = skyRef.current, was = ptrs.current.size; ptrs.current.delete(e.pointerId); g.pinch = 0; if (!r || was !== 1) return;
     if (g.moved < 6 && performance.now() - g.t0 < 450) {
       const box = wrap.current!.getBoundingClientRect(), id = r.pick(e.clientX - box.left, e.clientY - box.top);
-      if (useTour.getState().on) return;   // the tour decides what is selected
+      if (useTour.getState().on || useApp.getState().align) return;   // the tour decides what is selected, and while aligning a tap picks nothing
       select(id); if (useApp.getState().guide && id !== useApp.getState().guide) stopGuide();
     } else if (performance.now() - g.lt < 60) r.fling(g.vx, g.vy);
   };
@@ -115,10 +117,18 @@ export function SkyView() {
 /** Switches between dragging and pointing the phone. Must run from a tap so iOS can show its permission prompt. */
 export async function toggleSensors() {
   const s = useApp.getState();
-  if (s.mode === 'sensor') { stopSensors(); useApp.setState({ mode: 'touch', ar: false, guide: null }); return; }
+  if (s.mode === 'sensor') { stopSensors(); useApp.setState({ mode: 'touch', ar: false, guide: null, align: false }); return; }
   const status = await startSensors(q => skyRef.current?.setSensorQuaternion(q));
-  if (status === 'granted') { if (skyRef.current) skyRef.current.yawOffset = 0; useApp.setState({ mode: 'sensor', sensor: 'granted' }); toast(headingIsAbsolute ? t('sky.sensorOn') : t('sky.calibrate'), 4200); }
+  if (status === 'granted') { useApp.setState({ mode: 'sensor', sensor: 'granted' }); toast(headingIsAbsolute ? t('sky.sensorOn') : t('sky.calibrate'), 4200); }
   else { useApp.setState({ sensor: status, mode: 'touch' }); toast(t('sky.sensorDenied'), 4200); }
+}
+
+/** Opens the compass alignment on the sky. Must run from a tap, because it may first have to switch on following the phone. */
+export async function startAlign() {
+  if (useApp.getState().mode !== 'sensor') await toggleSensors();
+  if (useApp.getState().mode !== 'sensor') return;   // no motion sensors, or access refused: the message was already shown
+  useApp.setState({ align: true, guide: null, selected: null, timePanel: false, stack: [] });
+  toast(t('align.drag'), 6000);
 }
 
 /** How the sky is steered (drag, phone direction, camera): one small button at the side that opens for a few seconds. */
@@ -158,7 +168,7 @@ export function Chrome() {
   const onSky = s.stack.length === 0, live = isLive(), now = new Date(simNow());
   const locName = s.location.source === 'default' ? tt('loc.choose') : s.location.source === 'gps' ? tt('loc.current') : s.location.name;
   const touring = useTour(x => x.on) && onSky;
-  const showDock = (onSky || !!tab) && !s.timePanel && !(s.guide && s.mode === 'sensor') && !touring;
+  const showDock = (onSky || !!tab) && !s.timePanel && !((s.guide || s.align) && s.mode === 'sensor') && !touring;
   return (
     <>
       {onSky && !touring && <>
@@ -192,7 +202,7 @@ export function Chrome() {
           <button className={tab === 'saved' ? 'on' : ''} onClick={() => openTab('saved')}><Icon name="heart" size={22} />{tt('nav.saved')}</button>
         </nav>
       )}
-      {onSky && !s.guide && !s.selected && !s.timePanel && <ModeBar />}
+      {onSky && !s.guide && !s.align && !s.selected && !s.timePanel && <ModeBar />}
     </>
   );
 }

@@ -2,10 +2,10 @@
 // Each one asks for a permission only after saying what it is for, and each can be skipped.
 // The compass-calibration picture is shared with the screen of the same name in Settings.
 import { useEffect, useRef, useState } from 'react';
-import { pop, push, setLocation, useApp } from '../core/store';
-import { useT } from '../core/i18n';
+import { pop, push, setLocation, setTrim, startIntro, useApp } from '../core/store';
+import { fmtNum, useT } from '../core/i18n';
 import { locate, setDeclinationFor } from '../core/sensors';
-import { toggleSensors } from './SkyView';
+import { startAlign, toggleSensors } from './SkyView';
 import { BackButton } from './common';
 import { Icon } from './icons';
 
@@ -55,7 +55,7 @@ export function FirstSteps({ onDone }: { onDone: () => void }) {
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   // The city list is the ordinary location screen, opened over the sky. Back from it with a city chosen moves on; back without one returns here.
   useEffect(() => { if (picking && stackLen === 0) { setPicking(false); if (useApp.getState().location.source !== 'default') setStep(2); } }, [picking, stackLen]);
-  const finish = () => { markWelcomed(); onDone(); };
+  const finish = () => { markWelcomed(); onDone(); startIntro(); };
   const fromGps = async () => {
     if (busy) return; setBusy(true); setNoGps(false);
     try { const here = await locate(); setLocation(here); setDeclinationFor(here.lat, here.lon); if (alive.current) setStep(2); }
@@ -93,7 +93,7 @@ export function FirstSteps({ onDone }: { onDone: () => void }) {
 
 /** Settings → Compass calibration: the same movement, with the two things that most often throw a compass off. */
 export function CalibrateScreen() {
-  const tt = useT();
+  const tt = useT(), trim = useApp(s => s.compassTrim);
   return (
     <div className="screen solid">
       <div className="screen-in tight">
@@ -102,8 +102,12 @@ export function CalibrateScreen() {
         <ol className="cal-steps">
           <li>{tt('cal.eight')}</li>
           <li>{tt('cal.case')}</li>
-          <li>{tt('cal.drag')}</li>
         </ol>
+        <div className="card padded cal-align">
+          <p>{tt('cal.alignHint')}</p>
+          <button className="primary" onClick={() => void startAlign()}><Icon name="turn" size={18} />{tt('cal.align')}</button>
+          {Math.abs(trim) >= 0.5 && <p className="muted">{tt('cal.now', { v: tt(trim < 0 ? 'align.right' : 'align.left', { d: fmtNum(Math.round(Math.abs(trim))) }) })} · <button className="link" onClick={() => setTrim(0)}>{tt('align.reset')}</button></p>}
+        </div>
       </div>
     </div>
   );

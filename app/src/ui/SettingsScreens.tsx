@@ -1,7 +1,7 @@
 // Sky settings (layers, night vision, language, location, credits) and the location picker.
 import { useEffect, useRef, useState } from 'react';
 import type { City } from '../core/catalog';
-import { pop, push, setLayer, setLocation, toast, useApp } from '../core/store';
+import { pop, push, setLayer, setLocation, startIntro, toast, useApp } from '../core/store';
 import { LANGS, fmtNum, langDef, setLanguage, t, useT } from '../core/i18n';
 import type { StringKey } from '../core/i18n/en';
 import { locate, setDeclinationFor } from '../core/sensors';
@@ -73,6 +73,10 @@ export function SettingsScreen() {
           <button className="item" onClick={() => push({ name: 'calibrate' })}>
             <span className="gold" style={{ display: 'inline-flex' }}><Icon name="compass" size={20} /></span>
             <span className="grow"><span className="t">{tt('cal.title')}</span><span className="s">{tt('cal.rowHint')}</span></span><Chevron />
+          </button>
+          <button className="item" onClick={startIntro}>
+            <span className="gold" style={{ display: 'inline-flex' }}><Icon name="sky" size={20} /></span>
+            <span className="grow"><span className="t">{tt('intro.name')}</span><span className="s">{tt('intro.rowHint')}</span></span><Chevron />
           </button>
         </div>
         {isNative && <>

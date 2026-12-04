@@ -258,6 +258,20 @@ ol.steps { margin-block: 0; padding: 0; list-style: none; }
 .ov-time.drag .ov-close { opacity: 0; }
 .ov-time.run .ov-dial { opacity: 0.55; }
 .ov-time.run .ov-transport button, .ov-time.run .ov-close, .ov-time.aside .ov-scrub { pointer-events: auto; }
+/* Compass alignment: a low bar, so the sky above it stays free to compare with the real one */
+.panel.ov-align { gap: 6px; padding: 8px 10px; border-radius: 26px; }
+.align-top { display: flex; align-items: center; gap: 10px; }
+.align-top .primary { flex: none; min-height: 44px; padding: 0 20px; }
+.align-row { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; }
+.align-val { flex: 1; min-width: 0; text-align: center; }
+.align-val .eyebrow { font-size: 10.5px; }
+.align-val b { display: block; font-size: 17px; font-weight: 600; line-height: 1.2; white-space: nowrap; }
+.align-step { display: flex; flex-direction: column; gap: 2px; }
+.ov-align p { margin: 0; font-size: 13px; line-height: 1.4; text-align: center; }
+.align-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 0 22px; }
+.align-links:empty { display: none; }
+.ov-align .link { min-height: 40px; padding: 0 6px; font-size: 13px; color: var(--ice); }
+.ov-align .link.strong { font-weight: 700; color: var(--gold); }
 /* Guide */
 .arrow.ov-arrow { transition: transform 0.12s linear; }
 .panel.ov-guide { max-width: 520px; margin-inline: auto; }
@@ -485,6 +499,10 @@ a.item { text-decoration: none; color: inherit; }
 .card.cal { align-items: center; }
 .cal-steps { margin: 4px 0 0; padding-inline-start: 22px; display: flex; flex-direction: column; gap: 12px; font-size: 15px; line-height: 1.5; color: #DCE4FA; }
 .cal-steps li::marker { color: var(--gold); font-weight: 600; }
+.card.cal-align { margin-top: 16px; display: flex; flex-direction: column; gap: 12px; }
+.card.cal-align p { margin: 0; font-size: 14.5px; line-height: 1.5; color: #DCE4FA; }
+.card.cal-align p.muted { font-size: 13.5px; color: var(--muted); }
+.card.cal-align .link { min-height: 0; padding: 0; font-size: inherit; }
 
 /* One short fact under an object's name. */
 .fact { font-size: 14px; line-height: 1.45; color: var(--gold-soft); }
@@ -611,3 +629,15 @@ img.sunphoto { filter: sepia(1) saturate(3.4) hue-rotate(-14deg) brightness(1.04
 .lb-foot { position: absolute; inset-inline: 0; bottom: 0; padding: 12px 22px calc(18px + var(--sb)); display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; pointer-events: none; }
 .lb-foot p { margin: 0; font-size: 14px; line-height: 1.4; color: var(--text); }
 .lb-foot span { font-size: 12px; color: var(--muted); }
+
+/* First tour of the sky screen: a dark veil with one lit control, and a small card next to it. */
+.intro { position: absolute; inset: 0; z-index: 90; }
+.intro-dim { position: absolute; inset: 0; background: rgba(4, 6, 15, 0.45); }
+.intro-hole { position: absolute; box-shadow: 0 0 0 2px var(--gold), 0 0 20px 4px rgba(242, 200, 121, 0.5), 0 0 0 200vmax rgba(4, 6, 15, 0.62); transition: left 0.28s ease, top 0.28s ease, width 0.28s ease, height 0.28s ease, border-radius 0.28s ease; pointer-events: none; }
+.intro-card { position: absolute; inset-inline: max(16px, var(--sl)) max(16px, var(--sr)); max-width: 380px; margin-inline: auto; padding: 14px 16px 12px; border-radius: 22px; display: flex; flex-direction: column; gap: 6px; background: rgba(9, 14, 34, 0.96); border-color: rgba(242, 200, 121, 0.35); animation: rise 0.22s ease-out; }
+.intro-card h2 { font: 400 21px/1.2 var(--font-display); color: var(--gold-soft); }
+.intro-card p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--text); }
+.intro-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 4px; }
+.intro-foot .link { min-height: 44px; padding: 0 4px; }
+.intro-foot .primary { flex: none; min-height: 44px; padding: 0 22px; }
+.intro-foot .first-dots { margin: 0; }

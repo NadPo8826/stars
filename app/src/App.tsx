@@ -12,6 +12,7 @@ import { LocationScreen, SettingsScreen } from './ui/SettingsScreens';
 import { TourOverlay, useTour } from './ui/Tour';
 import { ARLayer, GuideOverlay, Paywall, TimePanel, Toast } from './ui/Overlays';
 import { Splash } from './ui/Splash';
+import { IntroOverlay } from './ui/Intro';
 import { CalibrateScreen } from './ui/FirstSteps';
 import { ArrivalWatcher, Celebration } from './ui/Celebration';
 import { SavedScreen } from './ui/SavedScreen';
@@ -63,6 +64,7 @@ export function App() {
         <Object3DView />
         <ArrivalWatcher />
         <Celebration />
+        <IntroOverlay />
         <Toast />
         <Paywall />
       </>}

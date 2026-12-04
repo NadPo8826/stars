@@ -1,15 +1,15 @@
 // Everything that floats over the live sky: the toast, time travel, the guiding arrow, the camera layer and the paywall.
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { isLive, push, resetTime, setRate, setSimTime, simNow, stopGuide, toast, useApp } from '../core/store';
+import { isLive, push, resetTime, setRate, setSimTime, setTrim, simNow, stopAlign, stopGuide, toast, useApp } from '../core/store';
 import { isSmallBody } from '../core/smallbodies';
-import { nightInfo } from '../core/astro';
+import { nightInfo, sunAltitude } from '../core/astro';
 import { DAILY_FREE, PRODUCTS, closePaywall, purchases, refreshTier, tierFor, useEntitlements, type PaywallReason } from '../core/entitlements';
 import type { StringKey } from '../core/i18n/en';
 import { vibrate } from '../core/sensors';
 import { fmtDateShort, fmtDuration, fmtNum, fmtTime, isRtl, t, useT } from '../core/i18n';
 import type { ObjId } from '../core/types';
 import type { Hud } from '../sky/SkyRenderer';
-import { LegalAgree, useHud, useObjInfo, useTick } from './common';
+import { LegalAgree, objInfo, useHud, useObjInfo, useTick } from './common';
 import { Icon } from './icons';
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -141,8 +141,67 @@ function TimeControls() {
 const FOUND = 4, LOST = 8;   // degrees from the centre: inside FOUND the target counts as found, outside LOST it can be found again
 
 export function GuideOverlay() {
-  const id = useApp(s => s.guide), mode = useApp(s => s.mode);
-  return id && mode === 'sensor' ? <Guide key={id} id={id} /> : null;
+  const id = useApp(s => s.guide), mode = useApp(s => s.mode), align = useApp(s => s.align);
+  if (mode !== 'sensor') return null;
+  return align ? <Align /> : id ? <Guide key={id} id={id} /> : null;
+}
+
+// --------------------------------------------------------------------------------------------- compass alignment
+// The phone's compass is often a few degrees off. Here the user corrects it against the real sky: by dragging the map sideways
+// until it matches, or by pointing the phone at something that cannot be mistaken (the Sun, the Moon, a bright planet or star)
+// and tapping once. The correction is kept (store.compassTrim) until it is reset.
+const ALIGN_BODIES: ObjId[] = ['moon', 'planet:venus', 'planet:jupiter', 'planet:mars', 'planet:saturn'];
+// The brightest stars, brightest first: Sirius, Canopus, Arcturus, Vega, Capella, Rigel, Procyon, Betelgeuse, Altair, Aldebaran, Antares, Spica, Pollux, Fomalhaut, Deneb, Regulus.
+const ALIGN_STARS: ObjId[] = [32349, 30438, 69673, 91262, 24608, 24436, 37279, 27989, 97649, 21421, 80763, 65474, 37826, 113368, 102098, 49669].map(h => `star:${h}` as ObjId);
+/** What can be pointed at now: high enough to be clear of the horizon, and not so high that left and right lose their meaning. */
+function alignTargets(): ObjId[] {
+  const s = useApp.getState(), day = sunAltitude(new Date(simNow()), s.location.lat, s.location.lon) > -6;
+  const ok = (id: ObjId) => { const i = objInfo(id); return !!i && i.alt > 8 && i.alt < 68; };
+  return (day ? (['sun', 'moon'] as ObjId[]) : [...ALIGN_BODIES, ...ALIGN_STARS]).filter(ok).slice(0, 4);
+}
+
+function Align() {
+  const tt = useT(), trim = useApp(s => s.compassTrim), id = useApp(s => s.guide), g = useHud(s => s.guide), plain = useObjInfo(id)?.name ?? '';
+  const [targets] = useState(alignTargets), plainFirst = useObjInfo(targets[0] ?? null)?.name ?? '';
+  // English says "the Sun" and "the Moon", but plain "Saturn" or "Sirius".
+  const named = (o: ObjId | null | undefined, n: string) => (n && (o === 'sun' || o === 'moon') ? tt('align.the', { name: n }) : n);
+  const name = named(id, plain), first = named(targets[0], plainFirst);
+  const next = () => { const i = id ? targets.indexOf(id) : -1; useApp.setState({ guide: targets[(i + 1) % targets.length] }); };
+  const shown = Math.abs(trim) < 0.5 ? tt('align.none') : tt(trim < 0 ? 'align.right' : 'align.left', { d: fmtNum(Math.round(Math.abs(trim))) });
+  const snap = () => {
+    if (!g || !id) return;
+    if (Math.abs(g.dAlt) > 12) { toast(tt(g.dAlt > 0 ? 'align.raise' : 'align.lower'), 3600); return; }
+    if (Math.abs(g.dAz) > 70) { toast(tt('align.far', { name }), 4200); return; }
+    setTrim(useApp.getState().compassTrim + g.dAz); vibrate(60); toast(tt('align.ok'), 2600); useApp.setState({ guide: null });
+  };
+  return (
+    <section className="panel glass ov-guide ov-align" aria-label={tt('align.title')}>
+      <div className="align-top">
+        <div className="align-row" dir="ltr">
+          <button className="round glass" aria-label={tt('align.nudgeL')} onClick={() => setTrim(trim + 1)}><Icon name="back" size={20} /></button>
+          <div className="align-val" dir="auto"><div className="eyebrow">{tt('align.title')}</div><b className="num" role="status">{shown}</b></div>
+          <button className="round glass" aria-label={tt('align.nudgeR')} onClick={() => setTrim(trim - 1)}><Icon name="fwd" size={20} /></button>
+        </div>
+        <button className="primary" onClick={stopAlign}>{tt('align.done')}</button>
+      </div>
+      {id && name ? (
+        // The second way, opened on request: point the phone at something bright and line the map up in one tap.
+        <div className="align-step">
+          <p className="muted" role="status">{tt('align.step', { name })}{id === 'sun' && <> {tt('align.sun')}</>}</p>
+          <div className="align-links">
+            <button className="link strong" onClick={snap}>{tt('align.go')}</button>
+            {targets.length > 1 && <button className="link" onClick={next}>{tt('align.other')}</button>}
+            <button className="link" onClick={() => useApp.setState({ guide: null })}>{tt('common.cancel')}</button>
+          </div>
+        </div>
+      ) : (
+        <div className="align-links">
+          {first && <button className="link" onClick={() => useApp.setState({ guide: targets[0] })}>{tt('align.by', { name: first })}</button>}
+          {Math.abs(trim) >= 0.5 && <button className="link" onClick={() => setTrim(0)}>{tt('align.reset')}</button>}
+        </div>
+      )}
+    </section>
+  );
 }
 
 /** Which way to move the phone. These are real-world directions, so they are never mirrored for right-to-left languages. */
