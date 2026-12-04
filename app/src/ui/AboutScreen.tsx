@@ -6,6 +6,7 @@ import { useT } from '../core/i18n';
 import type { StringKey } from '../core/i18n/en';
 import { pop, useApp } from '../core/store';
 import { BackButton } from './common';
+import { useGallery } from './Gallery';
 import { allPhotoCredits, loadPhotos, type PhotoCredit } from './Pictures';
 
 const SECTIONS: { title: StringKey; lines: StringKey[] }[] = [
@@ -15,7 +16,7 @@ const SECTIONS: { title: StringKey; lines: StringKey[] }[] = [
 ];
 
 export function AboutScreen() {
-  const tt = useT(), lang = useApp(s => s.lang), cat = useApp(s => s.catalog), [rows, setRows] = useState<PhotoCredit[]>(allPhotoCredits());
+  const tt = useT(), lang = useApp(s => s.lang), cat = useApp(s => s.catalog), [rows, setRows] = useState<PhotoCredit[]>(allPhotoCredits()), gallery = useGallery();
   useEffect(() => { let live = true; void loadPhotos().then(() => live && setRows(allPhotoCredits())); return () => { live = false; }; }, []);
   const title = (id: string) => (cat ? nameOf(getObj(cat, id), lang) : '') || id;
   return (
@@ -40,6 +41,18 @@ export function AboutScreen() {
             </p>
           ))}
         </div>
+        {Object.keys(gallery).length > 0 && <>
+          <div className="label" role="heading" aria-level={2}>{tt('about.gallery')}</div>
+          <div className="card about">
+            <p>{tt('about.galleryNote')}</p>
+            {Object.entries(gallery).map(([id, photos]) => (
+              <p key={id} className="ph">
+                <b>{title(id)}</b>
+                {photos.map((p, i) => <span key={p.f} dir="auto">{i + 1}. {p.credit} · {p.license} <a href={p.source} target="_blank" rel="noreferrer">{tt('about.source')}</a></span>)}
+              </p>
+            ))}
+          </div>
+        </>}
         <div className="label" role="heading" aria-level={2}>{tt('about.software')}</div>
         <div className="card about"><p>{tt('about.code')}</p><p>{tt('about.fonts')}</p></div>
         <p className="credit inset">{tt('about.nasa')}</p>

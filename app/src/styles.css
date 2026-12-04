@@ -596,3 +596,18 @@ img.sunphoto { filter: sepia(1) saturate(3.4) hue-rotate(-14deg) brightness(1.04
 .card.about p.ph { display: flex; flex-direction: column; gap: 1px; padding-top: 10px; border-top: 1px solid rgba(170, 195, 255, 0.1); font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
 .card.about p.ph b { font-size: 14px; font-weight: 600; color: var(--text); }
 .card.about a { color: var(--ice); }
+
+/* Photo gallery: a strip on the object's page and a full-screen viewer. */
+.galstrip { display: flex; gap: 8px; overflow-x: auto; margin-inline: calc(-1 * max(16px, var(--sl))) calc(-1 * max(16px, var(--sr))); padding: 2px 16px 6px; scrollbar-width: none; scroll-snap-type: x proximity; }
+.galstrip::-webkit-scrollbar { display: none; }
+.galstrip button { flex: none; width: 132px; height: 98px; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: #000; scroll-snap-align: start; }
+.galstrip img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.lightbox { position: fixed; inset: 0; z-index: 400; background: #02030a; animation: fadein 0.18s ease-out; }
+.lb-rail { position: absolute; inset: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.lb-rail::-webkit-scrollbar { display: none; }
+.lb-slide { flex: none; width: 100%; height: 100%; scroll-snap-align: center; scroll-snap-stop: always; display: flex; align-items: center; justify-content: center; padding: calc(64px + var(--st)) 0 calc(96px + var(--sb)); }
+.lb-slide img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+.lb-close { position: absolute; top: calc(12px + var(--st)); inset-inline-start: max(16px, var(--sl)); }
+.lb-foot { position: absolute; inset-inline: 0; bottom: 0; padding: 12px 22px calc(18px + var(--sb)); display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; pointer-events: none; }
+.lb-foot p { margin: 0; font-size: 14px; line-height: 1.4; color: var(--text); }
+.lb-foot span { font-size: 12px; color: var(--muted); }

@@ -22,6 +22,7 @@ import { getAbout, type About } from '../core/content';
 import { mythsFor, useMyths } from './LearnScreens';
 import { NightBar } from './NightBar';
 import { Hero3D, Open3DButton, Open3DChip } from './Object3DView';
+import { GalleryStrip } from './Gallery';
 import { has3d } from '../core/model3d';
 import { nextFact } from '../data/facts';
 
@@ -273,6 +274,7 @@ export function ObjectPage({ id }: { id: ObjId }) {
           <PublicNameLine id={id} />
           {canBuy(obj) && mineP && <button className="secondary buy" onClick={() => push({ name: 'gift', gid: mineP.gid })}><Icon name="sky" size={18} />{tt('gift.view')}</button>}
           {canBuy(obj) && !mineP && <button className="secondary buy" onClick={() => push({ name: 'buy', id })}><Icon name="sky" size={18} />{tt(buyEntryKey(obj))}</button>}
+          <GalleryStrip id={id} />
           {about ? <><h2>{tt('obj.about')}</h2><div className="prose"><Paras text={about.summary} /></div></>
             : art?.summary && <><h2>{tt('obj.about')}</h2><div className="prose" dir={dirAttr}><Paras text={art.summary} /></div></>}
 
