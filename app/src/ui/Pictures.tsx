@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useState } from 'react';
 import { assetUrl, getObj, type Catalog } from '../core/catalog';
 import { bvToRgb } from '../core/astro';
 import { useApp } from '../core/store';
+import { dsoForm, globularClass } from '../core/dsoForms';
 import type { ObjId, SkyObj } from '../core/types';
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -71,19 +72,34 @@ type DsoKind = NonNullable<SkyObj['dsoKind']>;
  *  globular, a small ring for a planetary nebula, torn wisps for what a dead star left behind. The shape comes from the
  *  object's id, so each one keeps its own look, and its catalogue size decides how stretched a galaxy is. */
 export function DsoPortrait({ kind, seed = 'x', dim, scale = 1 }: { kind: DsoKind; seed?: string; dim?: string; scale?: number }) {
-  const uid = useId().replace(/[^a-zA-Z0-9]/g, ''), h = hash(seed);
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, ''), h = hash(seed), form = dsoForm(seed), packing = globularClass(seed);
   const g = useMemo(() => {
     const rnd = seeded(h), gauss = () => (rnd() + rnd() + rnd() + rnd() - 2) / 2;
     const field = Array.from({ length: 46 }, () => ({ x: rnd() * 200, y: rnd() * 200, r: 0.3 + rnd() * rnd() * 1.1, o: 0.2 + rnd() * 0.55 }));
     const m = /([\d.]+)\s*x\s*([\d.]+)/.exec(dim ?? ''), flat = m ? Math.max(0.24, Math.min(1, +m[2] / +m[1])) : 0.45 + rnd() * 0.4, angle = Math.round(rnd() * 180);
     const blobs = Array.from({ length: 8 }, (_, i) => ({ x: 100 + gauss() * 56, y: 100 + gauss() * 46, rx: 36 + rnd() * 34, ry: 28 + rnd() * 26, rot: rnd() * 180, tone: i % 3 }));
-    const loose = Array.from({ length: 58 }, () => { const a = rnd() * 6.283, d = 6 + Math.pow(rnd(), 0.75) * 76; return { x: 100 + Math.cos(a) * d, y: 100 + Math.sin(a) * d * 0.9, r: 0.5 + rnd() * rnd() * 2.3, hot: rnd() < 0.7 }; });
-    const packed = Array.from({ length: 330 }, () => { const a = rnd() * 6.283, d = Math.pow(rnd(), 1.9) * 78; return { x: 100 + Math.cos(a) * d, y: 100 + Math.sin(a) * d, r: 0.35 + rnd() * rnd() * 1.25, o: 0.35 + rnd() * 0.6, warm: rnd() < 0.3 }; });
-    return { field, flat, angle, blobs, loose, packed, turn: Math.round(rnd() * 360) };
-  }, [h, dim]);
-  const cloud = kind === 'nebula' || kind === 'supernovaRemnant', ring = kind === 'planetaryNebula';
+    // Open clusters: how many stars and how far they scatter follows how rich the cluster is.
+    const count = form === 'rich' ? 130 : form === 'double' ? 96 : form === 'sparse' ? 22 : form === 'starCloud' ? 420 : 58, reach = form === 'rich' ? 66 : form === 'starCloud' ? 120 : 76, power = form === 'rich' ? 1.25 : form === 'double' ? 1.5 : form === 'starCloud' ? 0.6 : 0.75;
+    const centres = form === 'double' ? [[64, 106], [138, 94]] : [[100, 100]];
+    const loose = Array.from({ length: count }, (_, i) => { const a = rnd() * 6.283, c = centres[i % centres.length], d = (form === 'double' ? 3 : 6) + Math.pow(rnd(), power) * (form === 'double' ? 38 : reach);
+      return { x: c[0] + Math.cos(a) * d, y: c[1] + Math.sin(a) * d * 0.9, r: (form === 'sparse' ? 0.9 : 0.5) + rnd() * rnd() * (form === 'starCloud' ? 1.3 : form === 'rich' ? 1.9 : 2.3), hot: rnd() < 0.7 }; });
+    // Globulars: class 1 is a hard bright knot, class 12 is spread almost evenly.
+    const tight = 2.75 - (packing - 1) * 0.14, packed = Array.from({ length: 330 }, () => { const a = rnd() * 6.283, d = Math.pow(rnd(), tight) * (64 + packing * 1.6); return { x: 100 + Math.cos(a) * d, y: 100 + Math.sin(a) * d, r: 0.35 + rnd() * rnd() * 1.25, o: 0.35 + rnd() * 0.6, warm: rnd() < 0.3 }; });
+    // Spiral arms as real spirals: each winds outward from the core, or from the ends of the bar.
+    const wind = 0.27 + rnd() * 0.08, hand = rnd() < 0.5 ? 1 : -1, r0 = form === 'barred' ? 27 : 11, turns = form === 'barred' ? 4.3 : 5.9;
+    const arm = (start: number) => { let d = ''; for (let k = 0; k <= 48; k++) { const th = k / 48 * turns, r = r0 * Math.exp((form === 'barred' ? 0.25 : wind) * th), a = start + hand * th; d += (k ? 'L' : 'M') + (100 + Math.cos(a) * r).toFixed(1) + ' ' + (100 + Math.sin(a) * r).toFixed(1); } return d; };
+    const arms = [arm(0), arm(Math.PI)];
+    const knots = Array.from({ length: 16 }, (_, i) => { const th = 1.2 + rnd() * (turns - 1.6), r = r0 * Math.exp((form === 'barred' ? 0.25 : wind) * th), a = (i % 2) * Math.PI + hand * th + gauss() * 0.12; return { x: 100 + Math.cos(a) * r, y: 100 + Math.sin(a) * r, pink: rnd() < 0.5, r: 1 + rnd() * 1.4 }; });
+    const clumps = Array.from({ length: 7 }, () => ({ x: 100 + gauss() * 46, y: 100 + gauss() * 22, rx: 14 + rnd() * 20, ry: 8 + rnd() * 12, rot: rnd() * 60 - 30, o: 0.35 + rnd() * 0.4 }));
+    return { field, flat, angle, blobs, loose, packed, arms, knots, clumps, turn: Math.round(rnd() * 360) };
+  }, [h, dim, form, packing]);
+  const cloud = kind === 'nebula' || kind === 'supernovaRemnant' || form === 'nebulous', pn = kind === 'planetaryNebula';
   // Colours as long exposures show them: hydrogen glows red-pink, hot young stars light blue dust, old stars are amber.
-  const TONES = kind === 'supernovaRemnant' ? ['#ff8a5c', '#5cd0c8', '#ffc08a'] : ['#ff5f8f', '#e0507a', '#7f9cff'];
+  const TONES = kind === 'supernovaRemnant' ? ['#ff8a5c', '#5cd0c8', '#ffc08a'] : form === 'reflection' ? ['#6f9cff', '#a8c4ff', '#5a7ce8'] : form === 'dark' ? ['#ff5f6f', '#e04a5a', '#ff7a8a'] : ['#ff5f8f', '#e0507a', '#7f9cff'];
+  const gal = kind === 'galaxy' ? form ?? 'spiral' : null, edgeOn = g.flat < 0.36;
+  // An ellipse is rounder than a disc seen at the same angle, a lens is a thin smooth disc around a fat bulge.
+  const squash = gal === 'elliptical' ? Math.max(0.62, g.flat) : gal === 'lenticular' ? Math.min(0.4, g.flat) : gal === 'irregular' ? 1 : g.flat;
+  const blobsOf = () => g.blobs.map((b, i) => <ellipse key={i} cx={b.x} cy={b.y} rx={b.rx} ry={b.ry} transform={`rotate(${b.rot} ${b.x} ${b.y})`} fill={`url(#t${b.tone}${uid})`} />);
   return (
     <svg className="starpic" viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <defs>
@@ -91,8 +107,13 @@ export function DsoPortrait({ kind, seed = 'x', dim, scale = 1 }: { kind: DsoKin
         <radialGradient id={`fd${uid}`}><stop offset="0" stopColor="#fff" stopOpacity="1" /><stop offset="0.55" stopColor="#fff" stopOpacity="0.75" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></radialGradient>
         {TONES.map((c, i) => <radialGradient key={i} id={`t${i}${uid}`}><stop offset="0" stopColor={c} stopOpacity="1" /><stop offset="0.6" stopColor={c} stopOpacity="0.55" /><stop offset="1" stopColor={c} stopOpacity="0" /></radialGradient>)}
         <radialGradient id={`gx${uid}`}><stop offset="0" stopColor="#fff6dc" /><stop offset="0.1" stopColor="#ffe2a8" stopOpacity="0.95" /><stop offset="0.32" stopColor="#b9c6ff" stopOpacity="0.5" /><stop offset="0.7" stopColor="#7f95e6" stopOpacity="0.16" /><stop offset="1" stopColor="#7f95e6" stopOpacity="0" /></radialGradient>
+        <radialGradient id={`el${uid}`}><stop offset="0" stopColor="#fff8e6" /><stop offset="0.12" stopColor="#ffe9bd" stopOpacity="0.95" /><stop offset="0.4" stopColor="#f3cf96" stopOpacity="0.45" /><stop offset="0.75" stopColor="#d9b07a" stopOpacity="0.13" /><stop offset="1" stopColor="#d9b07a" stopOpacity="0" /></radialGradient>
+        <radialGradient id={`ds${uid}`}><stop offset="0" stopColor="#ffe9bd" stopOpacity="0.85" /><stop offset="0.5" stopColor="#e6d2b0" stopOpacity="0.5" /><stop offset="0.85" stopColor="#c9c0c8" stopOpacity="0.16" /><stop offset="1" stopColor="#c9c0c8" stopOpacity="0" /></radialGradient>
         <radialGradient id={`gb${uid}`}><stop offset="0" stopColor="#fff1cf" stopOpacity="0.9" /><stop offset="0.3" stopColor="#ffdca0" stopOpacity="0.4" /><stop offset="1" stopColor="#ffdca0" stopOpacity="0" /></radialGradient>
         <radialGradient id={`pn${uid}`}><stop offset="0" stopColor="#3fd9c4" stopOpacity="0.12" /><stop offset="0.5" stopColor="#46e0c0" stopOpacity="0.5" /><stop offset="0.74" stopColor="#7af0d2" stopOpacity="0.95" /><stop offset="0.88" stopColor="#ff7a6a" stopOpacity="0.75" /><stop offset="1" stopColor="#ff7a6a" stopOpacity="0" /></radialGradient>
+        <radialGradient id={`lb${uid}`}><stop offset="0" stopColor="#8ff5dc" stopOpacity="0.95" /><stop offset="0.55" stopColor="#46d8c0" stopOpacity="0.6" /><stop offset="0.85" stopColor="#ff7a8a" stopOpacity="0.5" /><stop offset="1" stopColor="#ff7a8a" stopOpacity="0" /></radialGradient>
+        <radialGradient id={`ey${uid}`}><stop offset="0" stopColor="#d8fff4" stopOpacity="0.95" /><stop offset="0.6" stopColor="#5fe6d2" stopOpacity="0.85" /><stop offset="0.86" stopColor="#7ab8ff" stopOpacity="0.9" /><stop offset="1" stopColor="#7ab8ff" stopOpacity="0" /></radialGradient>
+        <radialGradient id={`ha${uid}`}><stop offset="0" stopColor="#59e0a8" stopOpacity="0.32" /><stop offset="0.7" stopColor="#59e0a8" stopOpacity="0.14" /><stop offset="1" stopColor="#59e0a8" stopOpacity="0" /></radialGradient>
         {/* Cloud texture: soft noise eats holes and wisps into the smooth glow. */}
         <filter id={`cl${uid}`} x="-20%" y="-20%" width="140%" height="140%">
           <feTurbulence type="fractalNoise" baseFrequency={kind === 'supernovaRemnant' ? 0.03 : 0.016} numOctaves="4" seed={h % 997} result="n" />
@@ -106,8 +127,8 @@ export function DsoPortrait({ kind, seed = 'x', dim, scale = 1 }: { kind: DsoKin
       <rect width="200" height="200" fill={`url(#bg${uid})`} />
       {g.field.map((f, i) => <circle key={i} cx={f.x} cy={f.y} r={f.r} fill="#dfe8ff" opacity={f.o} />)}
       <g transform={scale === 1 ? undefined : `translate(100 100) scale(${scale}) translate(-100 -100)`}>
-        {kind === 'nebula' && <g mask={`url(#mk${uid})`} opacity="0.3">{g.blobs.map((b, i) => <ellipse key={i} cx={b.x} cy={b.y} rx={b.rx} ry={b.ry} transform={`rotate(${b.rot} ${b.x} ${b.y})`} fill={`url(#t${b.tone}${uid})`} />)}</g>}
-        {cloud && <g mask={`url(#mk${uid})`}><g filter={`url(#cl${uid})`}>
+        {(kind === 'nebula' || form === 'nebulous') && <g mask={`url(#mk${uid})`} opacity={form === 'nebulous' ? 0.2 : 0.3}>{blobsOf()}</g>}
+        {cloud && <g mask={`url(#mk${uid})`} opacity={form === 'nebulous' ? 0.6 : 1}><g filter={`url(#cl${uid})`}>
           {kind === 'supernovaRemnant'
             ? <g fill="none" strokeLinecap="round" filter={`url(#sf${uid})`} transform={`rotate(${g.turn} 100 100)`}>
                 <ellipse cx="100" cy="100" rx="64" ry="56" stroke={TONES[0]} strokeWidth="9" strokeDasharray="90 34 130 52" />
@@ -115,19 +136,48 @@ export function DsoPortrait({ kind, seed = 'x', dim, scale = 1 }: { kind: DsoKin
                 <ellipse cx="98" cy="102" rx="71" ry="61" stroke={TONES[2]} strokeWidth="5" strokeDasharray="60 80 40 110" opacity="0.8" />
                 <ellipse cx="100" cy="100" rx="40" ry="34" stroke={TONES[0]} strokeWidth="4" strokeDasharray="30 70" opacity="0.5" />
               </g>
-            : g.blobs.map((b, i) => <ellipse key={i} cx={b.x} cy={b.y} rx={b.rx} ry={b.ry} transform={`rotate(${b.rot} ${b.x} ${b.y})`} fill={`url(#t${b.tone}${uid})`} />)}
+            : blobsOf()}
         </g></g>}
-        {cloud && g.loose.slice(0, 9).map((s, i) => <circle key={i} cx={s.x} cy={s.y} r={Math.min(1.8, s.r)} fill="#fff" opacity="0.85" />)}
-        {kind === 'galaxy' && <g transform={`rotate(${g.angle} 100 100)`}>
-          <ellipse cx="100" cy="100" rx="88" ry={88 * g.flat} fill={`url(#gx${uid})`} />
-          {g.flat > 0.42 && !/^dso:(LMC|SMC)$/.test(seed) && <g fill="none" stroke="#c9d4ff" strokeLinecap="round" opacity="0.26" filter={`url(#sf2${uid})`} transform={`translate(100 100) scale(1 ${g.flat}) translate(-100 -100)`}>
-            <path d="M100 100c18-22 52-18 60 12s-18 58-52 56" strokeWidth="11" /><path d="M100 100c-18 22-52 18-60-12s18-58 52-56" strokeWidth="11" />
-          </g>}
-          <ellipse cx="100" cy="100" rx="13" ry={Math.max(7, 13 * g.flat)} fill="#fff6dc" opacity="0.9" filter={`url(#sf${uid})`} />
+        {/* A dark nebula is seen only as a shape cut out of the glow behind it. */}
+        {form === 'dark' && <g fill="#04050d" filter={`url(#sf${uid})`} transform={`rotate(${(g.turn % 30) - 15} 100 100)`}>
+          <path d="M40 200C52 150 78 150 86 128c4-12 2-24 12-32c9-7 22-3 25 8c2 8-5 12-5 20c0 22 26 26 40 76z" /><ellipse cx="60" cy="182" rx="56" ry="20" /><ellipse cx="150" cy="188" rx="50" ry="16" />
         </g>}
-        {kind === 'openCluster' && g.loose.map((s, i) => <g key={i}>{s.r > 1.7 && <circle cx={s.x} cy={s.y} r={s.r * 3.4} fill={s.hot ? '#9db8ff' : '#ffd9a0'} opacity="0.3" filter={`url(#sf${uid})`} />}<circle cx={s.x} cy={s.y} r={s.r} fill={s.r > 1.2 ? (s.hot ? '#dbe6ff' : '#ffe6c2') : '#fff'} opacity={s.r > 1 ? 1 : 0.8} /></g>)}
-        {kind === 'globular' && <><circle cx="100" cy="100" r="70" fill={`url(#gb${uid})`} />{g.packed.map((s, i) => <circle key={i} cx={s.x} cy={s.y} r={s.r} fill={s.warm ? '#ffd9a0' : '#fff'} opacity={s.o} />)}<circle cx="100" cy="100" r="16" fill="#fff6dc" opacity="0.55" filter={`url(#sf${uid})`} /></>}
-        {ring && <g transform={`rotate(${g.turn} 100 100)`}><ellipse cx="100" cy="100" rx="46" ry={46 * (0.72 + g.flat * 0.28)} fill={`url(#pn${uid})`} filter={`url(#sf${uid})`} /><circle cx="100" cy="100" r="2.2" fill="#fff" /></g>}
+        {cloud && kind !== 'openCluster' && g.loose.slice(0, 9).map((s, i) => <circle key={i} cx={s.x} cy={s.y} r={Math.min(1.8, s.r)} fill="#fff" opacity="0.85" />)}
+        {gal && <g transform={`rotate(${g.angle} 100 100)`}>
+          {(gal === 'spiral' || gal === 'barred') && <>
+            <ellipse cx="100" cy="100" rx="88" ry={88 * squash} fill={`url(#gx${uid})`} />
+            {!edgeOn && <g transform={`translate(100 100) scale(1 ${squash}) translate(-100 -100)`}>
+              <g fill="none" stroke="#c4d0ff" strokeLinecap="round"><g filter={`url(#sf2${uid})`} opacity="0.5">{g.arms.map((d, i) => <path key={i} d={d} strokeWidth="13" />)}</g><g filter={`url(#sf${uid})`} opacity="0.45">{g.arms.map((d, i) => <path key={i} d={d} strokeWidth="3.5" />)}</g></g>
+              {g.knots.map((k, i) => <circle key={i} cx={k.x} cy={k.y} r={k.r} fill={k.pink ? '#ff8fb0' : '#bcd0ff'} opacity="0.85" />)}
+              {gal === 'barred' && <rect x="71" y="93" width="58" height="14" rx="7" fill="#ffe9bd" opacity="0.75" filter={`url(#sf${uid})`} />}
+            </g>}
+            {edgeOn && <ellipse cx="100" cy={100 + 2.5} rx="74" ry="2.6" fill="#05060f" opacity="0.7" filter={`url(#sf${uid})`} />}
+            <ellipse cx="100" cy="100" rx="13" ry={Math.max(7, 13 * squash)} fill="#fff6dc" opacity="0.9" filter={`url(#sf${uid})`} />
+          </>}
+          {gal === 'elliptical' && <><ellipse cx="100" cy="100" rx="84" ry={84 * squash} fill={`url(#el${uid})`} /><ellipse cx="100" cy="100" rx="15" ry={15 * squash} fill="#fff8e6" opacity="0.85" filter={`url(#sf${uid})`} /></>}
+          {gal === 'lenticular' && <>
+            <ellipse cx="100" cy="100" rx="88" ry={88 * squash} fill={`url(#ds${uid})`} />
+            <ellipse cx="100" cy="100" rx="30" ry={Math.max(18, 30 * squash * 1.7)} fill={`url(#el${uid})`} />
+            {seed === 'dso:NGC5128' && <path d="M52 96c20 10 40-8 60 2s24 4 36-2" fill="none" stroke="#05060f" strokeWidth="7" strokeLinecap="round" opacity="0.8" filter={`url(#sf${uid})`} />}
+            <ellipse cx="100" cy="100" rx="11" ry="9" fill="#fff8e6" opacity="0.9" filter={`url(#sf${uid})`} />
+          </>}
+          {gal === 'irregular' && <>
+            <g filter={`url(#sf2${uid})`}>{g.clumps.map((c, i) => <ellipse key={i} cx={c.x} cy={c.y} rx={c.rx} ry={c.ry} transform={`rotate(${c.rot} ${c.x} ${c.y})`} fill="#b9c8ff" opacity={c.o} />)}</g>
+            <rect x="74" y="94" width="50" height="11" rx="5.5" fill="#ffe9bd" opacity="0.6" filter={`url(#sf${uid})`} transform="rotate(-8 100 100)" />
+            {g.clumps.map((c, i) => <circle key={i} cx={c.x + c.rx * 0.3} cy={c.y - c.ry * 0.2} r={1.3 + (i % 3) * 0.5} fill={i % 2 ? '#ff8fb0' : '#dbe6ff'} opacity="0.9" />)}
+          </>}
+        </g>}
+        {kind === 'openCluster' && <>
+          {form === 'starCloud' && <ellipse cx="100" cy="100" rx="96" ry="60" fill={`url(#gx${uid})`} opacity="0.35" transform={`rotate(${g.angle} 100 100)`} />}
+          {g.loose.map((s, i) => <g key={i}>{s.r > 1.7 && <circle cx={s.x} cy={s.y} r={s.r * 3.4} fill={s.hot ? '#9db8ff' : '#ffd9a0'} opacity="0.3" filter={`url(#sf${uid})`} />}<circle cx={s.x} cy={s.y} r={s.r} fill={s.r > 1.2 ? (s.hot ? '#dbe6ff' : '#ffe6c2') : '#fff'} opacity={s.r > 1 ? 1 : 0.8} /></g>)}
+        </>}
+        {kind === 'globular' && <><circle cx="100" cy="100" r={58 + packing * 1.5} fill={`url(#gb${uid})`} opacity={1.05 - packing * 0.05} />{g.packed.map((s, i) => <circle key={i} cx={s.x} cy={s.y} r={s.r} fill={s.warm ? '#ffd9a0' : '#fff'} opacity={s.o} />)}<circle cx="100" cy="100" r={15 - packing * 0.7} fill="#fff6dc" opacity={0.7 - packing * 0.04} filter={`url(#sf2${uid})`} /></>}
+        {pn && <g transform={`rotate(${g.turn} 100 100)`}>
+          {form === 'bipolar' ? <g filter={`url(#sf${uid})`}><ellipse cx="74" cy="100" rx="34" ry="27" fill={`url(#lb${uid})`} /><ellipse cx="126" cy="100" rx="34" ry="27" fill={`url(#lb${uid})`} /><ellipse cx="100" cy="100" rx="12" ry="30" fill="#ff8a9a" opacity="0.28" /></g>
+            : form === 'eye' ? <><circle cx="100" cy="100" r="62" fill={`url(#ha${uid})`} /><g filter={`url(#sf${uid})`}><ellipse cx="100" cy="100" rx="30" ry="22" fill={`url(#ey${uid})`} /><ellipse cx="100" cy="100" rx="22" ry="30" fill={`url(#ey${uid})`} opacity="0.55" /></g></>
+            : <ellipse cx="100" cy="100" rx="46" ry={46 * (0.72 + g.flat * 0.28)} fill={`url(#pn${uid})`} filter={`url(#sf${uid})`} />}
+          <circle cx="100" cy="100" r="2.2" fill="#fff" />
+        </g>}
       </g>
     </svg>
   );

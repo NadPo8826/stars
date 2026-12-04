@@ -46,6 +46,7 @@ export const he: Strings = {
   'credits.text': 'נתוני כוכבים וקבוצות כוכבים: היפרכוס / d3-celestial. איורי קבוצות הכוכבים: יוהאן מאוריס, Stellarium (רישיון Free Art). שביל החלב: NASA Scientific Visualization Studio. ערכים ותמונות: כותבי ויקיפדיה וויקישיתוף (CC BY-SA וכמצוין). מפות כוכבי הלכת, הירח והשמש: Solar System Scope (CC BY 4.0). דגמי החלליות: NASA. מסלולי לוויינים: CelesTrak. חישובים: Astronomy Engine.',
 
   'kind.star': 'כוכב', 'kind.planet': 'כוכב לכת', 'kind.dwarf': 'כוכב לכת ננסי', 'kind.sun': 'הכוכב שלנו', 'kind.moon': 'הירח של כדור הארץ', 'kind.constellation': 'קבוצת כוכבים',
+  'form.spiral': 'גלקסיה ספירלית', 'form.barred': 'גלקסיה ספירלית מוטית', 'form.elliptical': 'גלקסיה אליפטית', 'form.lenticular': 'גלקסיה עדשתית', 'form.irregular': 'גלקסיה לא סדירה', 'form.emission': 'ערפילית פליטה', 'form.reflection': 'ערפילית החזרה', 'form.dark': 'ערפילית אפלה',
   'kind.galaxy': 'גלקסיה', 'kind.openCluster': 'צביר כוכבים פתוח', 'kind.globular': 'צביר כדורי', 'kind.nebula': 'ערפילית',
   'kind.planetaryNebula': 'ערפילית פלנטרית', 'kind.supernovaRemnant': 'שארית סופרנובה', 'kind.satellite': 'לוויין',
   'star.class.O/B': 'כוכב כחול לוהט', 'star.class.B': 'כוכב כחול־לבן', 'star.class.A': 'כוכב לבן', 'star.class.F': 'כוכב צהוב־לבן',

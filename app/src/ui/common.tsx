@@ -6,6 +6,7 @@ import { assetUrl, designationOf, getObj, nameOf } from '../core/catalog';
 import { altAzOf, bvToClass, bvToRgb, nextSeen, riseTransitSet, sunAltitude, type NextSeen, type RiseSet, type Vec3 } from '../core/astro';
 import { celebrateArrival, goSky, select, simNow, startGuide, toast, useApp } from '../core/store';
 import { compassName, compassShort, fmtNum, fmtTime, isRtl, loc, t, useT } from '../core/i18n';
+import { dsoForm, NAMED_FORMS } from '../core/dsoForms';
 import type { StringKey } from '../core/i18n/en';
 import type { ObjId, SkyObj } from '../core/types';
 import { nextVisiblePass, satInfo, satName, ISS_ID } from '../core/satellites';
@@ -72,7 +73,7 @@ export function objInfo(id: ObjId): ObjInfo | null {
   const des = designationOf(cat, obj, s.lang), conName = obj.con && obj.kind !== 'constellation' ? nameOf(getObj(cat, 'con:' + obj.con), s.lang) : '';
   let kind = '';
   if (obj.kind === 'star') kind = t(`star.class.${bvToClass(obj.bv ?? 0.6)}` as StringKey);
-  else if (obj.kind === 'dso') kind = t(`kind.${obj.dsoKind}` as StringKey);
+  else if (obj.kind === 'dso') { const f = dsoForm(id); kind = t((f && NAMED_FORMS.has(f) ? `form.${f}` : `kind.${obj.dsoKind}`) as StringKey); }
   else kind = id === 'planet:pluto' ? t('kind.dwarf') : t(`kind.${obj.kind}` as StringKey);
   const kindLine = [kind, des, conName && obj.kind === 'star' ? t('obj.inCon', { con: conName }) : ''].filter(Boolean).join(' · ');
   const realName = nameOf(obj, s.lang), given = s.gifts.find(g => g.obj === id)?.name;
