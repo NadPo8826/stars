@@ -247,7 +247,7 @@ export const en = {
   'cal.title': 'Compass calibration', 'cal.rowHint': 'If the sky does not match what you see',
   'cal.tip': 'For an accurate compass, move the phone in a figure of eight a few times. A magnetic case can throw it off.',
   'cal.eight': 'Draw a figure of eight in the air with the phone a few times, with a wide turn of the wrist. It does not matter which way the screen faces.', 'cal.case': 'Take off a magnetic case, and move away from metal and speakers.',
-  'obj.sunset': 'Sunset', 'obj.sunrise': 'Sunrise',
+  'obj.sunset': 'Night begins', 'obj.sunrise': 'Night ends',
   'obj.nightBar': 'When it is up tonight', 'obj.nightCap': 'Tonight: gold marks the hours above the horizon',
   'start.tagline': 'Hold your phone up to the night sky', 'start.point': 'Point at the sky', 'start.drag': 'Explore by dragging instead',
   'obj.visibleFrom': 'Visible from {time}', 'obj.dayNow': 'Daylight now', 'obj.visibleDay': 'Visible from {day} {time}', 'obj.visibleDate': 'Visible again from {date}, {part}', 'obj.partEvening': 'in the evening', 'obj.partDawn': 'before dawn',

@@ -5,7 +5,6 @@ import { altAzOf, bodyDir, equToVec, mul, nightInfo, skyMatrix } from '../core/a
 import { simNow, useApp } from '../core/store';
 import { fmtTime, useT } from '../core/i18n';
 import type { SkyObj } from '../core/types';
-import { Icon } from './icons';
 
 const STEPS = 36, FIXED = new Set(['star', 'dso', 'constellation', 'shower', 'comet', 'asteroid']);
 
@@ -36,7 +35,7 @@ export function NightBar({ obj, compact }: { obj: SkyObj; compact?: boolean }) {
   if (compact) return (
     <div className="nightbar num" role="img" aria-label={label}>
       {cap}
-      <div className="row"><span><Icon name="sunset" size={13} />{fmtTime(bar.sunset)}</span>{track}<span><Icon name="sunrise" size={13} />{fmtTime(bar.sunrise)}</span></div>
+      <div className="row"><span>{fmtTime(bar.sunset)}</span>{track}<span>{fmtTime(bar.sunrise)}</span></div>
     </div>
   );
   return (
