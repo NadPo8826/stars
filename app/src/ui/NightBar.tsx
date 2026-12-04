@@ -32,10 +32,16 @@ export function NightBar({ obj, compact }: { obj: SkyObj; compact?: boolean }) {
   const now = (simNow() - bar.t0) / bar.span;
   const track = <div className="track"><i style={{ background: bar.twilight }} /><i style={{ background: bar.up }} />{now >= 0 && now <= 1 && <u style={{ left: `${(now * 100).toFixed(1)}%` }} />}</div>;
   const label = `${tt('obj.nightBar')}: ${tt('obj.sunset')} ${fmtTime(bar.sunset)}, ${tt('obj.sunrise')} ${fmtTime(bar.sunrise)}`;
-  if (compact) return <div className="nightbar row num" role="img" aria-label={label}><span><Icon name="sunset" size={13} />{fmtTime(bar.sunset)}</span>{track}<span><Icon name="sunrise" size={13} />{fmtTime(bar.sunrise)}</span></div>;
+  const cap = <div className="cap"><i />{tt('obj.nightCap')}</div>;
+  if (compact) return (
+    <div className="nightbar num" role="img" aria-label={label}>
+      {cap}
+      <div className="row"><span><Icon name="sunset" size={13} />{fmtTime(bar.sunset)}</span>{track}<span><Icon name="sunrise" size={13} />{fmtTime(bar.sunrise)}</span></div>
+    </div>
+  );
   return (
     <div className="nightbar num" role="img" aria-label={label}>
-      <div className="cap"><i />{tt('obj.nightCap')}</div>
+      {cap}
       {track}
       <div className="ends"><span>{tt('obj.sunset')} {fmtTime(bar.sunset)}</span><span>{tt('obj.sunrise')} {fmtTime(bar.sunrise)}</span></div>
     </div>

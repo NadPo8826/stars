@@ -515,9 +515,9 @@ a.item { text-decoration: none; color: inherit; }
 .nightbar .track u { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #fff; border-radius: 1px; }
 [dir="rtl"] .nightbar .track { transform: scaleX(-1); }
 .nightbar .ends { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
-.nightbar.row { flex-direction: row; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); }
-.nightbar.row .track { flex: 1; }
-.nightbar.row span { display: inline-flex; align-items: center; gap: 3px; }
+.nightbar .row { display: flex; flex-direction: row; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); }
+.nightbar .row .track { flex: 1; }
+.nightbar .row span { display: inline-flex; align-items: center; gap: 3px; }
 .splash .start .only { flex: none; min-height: 54px; }
 
 /* ── The 3D close-up ── */
