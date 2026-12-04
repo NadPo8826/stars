@@ -185,7 +185,7 @@ export function Chrome() {
           </div>
           <div className="row-gap">
             <button className={'round glass' + (s.night ? ' on' : '')} aria-label={tt('settings.night')} aria-pressed={s.night} onClick={() => withFeature('nightVision', () => useApp.setState({ night: !s.night }))}><Icon name="eye" size={18} /></button>
-            <button className="round glass" aria-label={tt('settings.title')} onClick={() => push({ name: 'settings' })}><Icon name="layers" size={18} /></button>
+            <button className="round glass" aria-label={tt('settings.title')} onClick={() => push({ name: 'settings' })}><Icon name="gear" size={19} /></button>
           </div>
         </div>
         <div className="heading">
