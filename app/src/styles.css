@@ -509,15 +509,6 @@ a.item { text-decoration: none; color: inherit; }
 .sheet .fact { margin-top: -4px; }
 
 /* Tonight, from sunset to sunrise: gold where the object is above the horizon, brighter the higher it is. */
-.nightbar { display: flex; flex-direction: column; gap: 4px; }
-.nightbar .track { position: relative; height: 8px; border-radius: 4px; overflow: hidden; background: rgba(170, 195, 255, 0.1); }
-.nightbar .track i { position: absolute; inset: 0; }
-.nightbar .track u { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #fff; border-radius: 1px; }
-[dir="rtl"] .nightbar .track { transform: scaleX(-1); }
-.nightbar .ends { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
-.nightbar .row { display: flex; flex-direction: row; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); }
-.nightbar .row .track { flex: 1; }
-.nightbar .row span { display: inline-flex; align-items: center; gap: 3px; }
 .splash .start .only { flex: none; min-height: 54px; }
 
 /* ── The 3D close-up ── */
@@ -641,6 +632,20 @@ img.sunphoto { filter: sepia(1) saturate(3.4) hue-rotate(-14deg) brightness(1.04
 .intro-foot .link { min-height: 44px; padding: 0 4px; }
 .intro-foot .primary { flex: none; min-height: 44px; padding: 0 22px; }
 .intro-foot .first-dots { margin: 0; }
-
-.nightbar .cap { display: flex; align-items: center; gap: 7px; margin-bottom: 2px; font-size: 12.5px; color: var(--soft); }
-.nightbar .cap i { flex: none; width: 14px; height: 6px; border-radius: 3px; background: var(--gold); }
+/* Tonight's path of an object over the horizon, and the one-line answer to "when can I see it". */
+.nightpath { display: flex; flex-direction: column; gap: 4px; }
+.nightpath .cap { font-size: 13px; font-weight: 600; color: var(--soft); }
+.nightpath svg { display: block; width: 100%; height: auto; overflow: visible; }
+.nightpath text { font-family: var(--font-body); }
+.np-up { fill: none; stroke: rgba(242, 200, 121, 0.38); stroke-width: 2; stroke-dasharray: 2 5; stroke-linecap: round; }
+.np-seen { fill: none; stroke: var(--gold); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.np-axis { stroke: rgba(170, 195, 255, 0.4); stroke-width: 1; }
+.np-hour { font-size: 11px; fill: var(--dim); }
+.np-now { stroke: rgba(255, 255, 255, 0.75); stroke-width: 1; stroke-dasharray: 3 3; }
+.np-hour.np-nowt { fill: var(--text); }
+.np-dot { fill: var(--gold); }
+.np-top { fill: #FFF6DC; }
+.np-edge { font-size: 12px; font-weight: 600; fill: var(--gold-soft); }
+.np-peak { font-size: 12.5px; font-weight: 600; fill: var(--text); }
+.nightline { font-size: 13px; color: var(--soft); }
+.nightline span { color: var(--muted); }

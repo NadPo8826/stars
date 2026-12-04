@@ -108,8 +108,9 @@ export function ObjectSheet() {
         {sat && <div className="tile"><Fit>{tt('d3.kmh', { n: fmtNum(Math.round(sat.speedKms * 36) * 100) })}</Fit><span>{tt('sat.speed')}</span></div>}
         {isCon && <div className="tile"><b style={{ fontSize: 13.5, lineHeight: 1.2, whiteSpace: 'normal', textAlign: 'center' }}>{info.up ? tt('obj.upNow') : tt('obj.belowNow')}</b><span>{obj.names.la}</span></div>}
       </div>
-      {!minor && !rs?.neverUp && <NightBar obj={obj} compact />}
-      {rs && !rs.alwaysUp && !rs.neverUp && (
+      {/* Where there is no night to describe (the Sun, the polar day), the plain rise and set times stand in. */}
+      {!minor && !rs?.neverUp && <NightBar obj={obj} compact fallback={rs && !rs.alwaysUp ? <div className="times num"><span>{tt('obj.rises')} <b>{fmtTime(rs.rise)}</b></span><span>{tt('obj.highest')} <b>{fmtTime(rs.transit)}</b></span><span>{tt('obj.sets')} <b>{fmtTime(rs.set)}</b></span></div> : null} />}
+      {minor && rs && !rs.alwaysUp && !rs.neverUp && (
         <div className="times num"><span>{tt('obj.rises')} <b>{fmtTime(rs.rise)}</b></span><span>{tt('obj.highest')} <b>{fmtTime(rs.transit)}</b></span><span>{tt('obj.sets')} <b>{fmtTime(rs.set)}</b></span></div>
       )}
       {rs?.alwaysUp && <div className="times"><span>{tt('obj.alwaysUp')}</span></div>}
@@ -265,8 +266,7 @@ export function ObjectPage({ id }: { id: ObjId }) {
             {isCon && <div className="tile"><b>{obj.names.la}</b><span>{id.slice(4)}</span></div>}
           </div>
           {obj.kind === 'moon' && <div className="note">{moonPhaseName(new Date(simNow()))} · {tt('obj.lit', { pct: Math.round((useApp.getState().bodies.find(b => b.id === 'moon')?.phase ?? 0) * 100) })}</div>}
-          {!rs?.neverUp && <NightBar obj={obj} />}
-          {rs && !rs.alwaysUp && !rs.neverUp && <div className="times num"><span>{tt('obj.rises')} <b>{fmtTime(rs.rise)}</b></span><span>{tt('obj.highest')} <b>{fmtTime(rs.transit)}</b></span><span>{tt('obj.sets')} <b>{fmtTime(rs.set)}</b></span></div>}
+          {!rs?.neverUp && <NightBar obj={obj} fallback={rs && !rs.alwaysUp ? <div className="times num"><span>{tt('obj.rises')} <b>{fmtTime(rs.rise)}</b></span><span>{tt('obj.highest')} <b>{fmtTime(rs.transit)}</b></span><span>{tt('obj.sets')} <b>{fmtTime(rs.set)}</b></span></div> : null} />}
 
           {hasWhen(obj) && <button className="mythlink" onClick={() => push({ name: 'when', id })}><Icon name="clock" size={16} /><span>{tt('when.title')}</span><Icon name="fwd" size={16} flip={document.documentElement.dir === 'rtl'} /></button>}
           {id === 'planet:jupiter' && <MoonsStrip planet="jupiter" />}

@@ -244,11 +244,12 @@ export const en = {
   'intro.topTitle': 'Place and time', 'intro.top': 'The map is worked out for your place and for the time. Tap the time to travel to any night, past or future.',
   'intro.eyeTitle': 'Night mode and settings', 'intro.eye': 'The eye switches to a red display that protects your night vision. Next to it are the settings: what is shown in the sky, the language, compass calibration and more.',
   'intro.dockTitle': 'The menu', 'intro.dock': 'Search, what is up tonight, the Learn centre and your saved objects. The middle button always takes you back to the sky.',
+  'night.title': 'Its path across the sky tonight', 'night.now': 'Now', 'night.rise': 'Rises {t}', 'night.set': 'Sets {t}', 'night.top': 'Highest {t}', 'night.window': 'Visible tonight from {a} to {b}', 'night.window2': 'Visible tonight from {a} to {b}, and again from {c} to {d}', 'night.all': 'Visible all night, from {a} to {b}', 'night.none': 'Not visible tonight. It is above the horizon only in daylight.',
   'cal.title': 'Compass calibration', 'cal.rowHint': 'If the sky does not match what you see',
   'cal.tip': 'For an accurate compass, move the phone in a figure of eight a few times. A magnetic case can throw it off.',
   'cal.eight': 'Draw a figure of eight in the air with the phone a few times, with a wide turn of the wrist. It does not matter which way the screen faces.', 'cal.case': 'Take off a magnetic case, and move away from metal and speakers.',
-  'obj.sunset': 'Night begins', 'obj.sunrise': 'Night ends',
-  'obj.nightBar': 'When it is up tonight', 'obj.nightCap': 'Tonight: gold marks the hours above the horizon',
+ 
+ 
   'start.tagline': 'Hold your phone up to the night sky', 'start.point': 'Point at the sky', 'start.drag': 'Explore by dragging instead',
   'obj.visibleFrom': 'Visible from {time}', 'obj.dayNow': 'Daylight now', 'obj.visibleDay': 'Visible from {day} {time}', 'obj.visibleDate': 'Visible again from {date}, {part}', 'obj.partEvening': 'in the evening', 'obj.partDawn': 'before dawn',
   'nav.saved': 'Saved', 'saved.title': 'Saved', 'saved.recent': 'Recently viewed', 'sky.point': 'Point phone', 'sky.drag': 'Drag',
