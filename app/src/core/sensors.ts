@@ -23,6 +23,7 @@ const q1 = new THREE.Quaternion(-Math.SQRT1_2, 0, 0, Math.SQRT1_2);   // camera 
 let handler: ((e: DeviceOrientationEvent) => void) | null = null;
 let eventName: 'deviceorientationabsolute' | 'deviceorientation' = 'deviceorientation';
 let iosOffset: number | null = null;     // absolute alpha − relative alpha, learned from the compass
+let steady = false, last: { a: number; b: number; g: number; t: number } | null = null;   // has the offset been learned from a calm reading yet
 let declination = 0;
 /** True when the heading is anchored to north (false = relative only; the user lines it up by dragging). */
 export let headingIsAbsolute = false;
@@ -47,10 +48,17 @@ export async function startSensors(onQuat: (q: THREE.Quaternion) => void): Promi
     const e = ev as IOSEvent; if (e.alpha == null || e.beta == null || e.gamma == null) return;
     got = true; let alpha = e.alpha;
     if (typeof e.webkitCompassHeading === 'number' && e.webkitCompassHeading >= 0) {
-      // Learn / refine the compass offset only in the "reading a book" pose, where iOS's heading is reliable.
-      if (iosOffset === null || (e.beta > 15 && e.beta < 75 && Math.abs(e.gamma) < 40)) {
+      // Learn / refine the compass offset only in the "reading a book" pose, where iOS's heading is reliable, and only while the
+      // phone is held calmly: the compass reading lags behind the gyroscope, so an offset learned in the middle of a swing is wrong
+      // by as much as the phone turned in that lag, and it would then stay wrong for as long as the phone points at the sky.
+      const now = performance.now(), dt = last ? now - last.t : 0;
+      const rate = last && dt > 0 && dt < 500 ? (Math.abs(wrap(e.alpha - last.a)) + Math.abs(e.beta - last.b) + Math.abs(e.gamma - last.g)) / dt * 1000 : Infinity;   // degrees a second
+      last = { a: e.alpha, b: e.beta, g: e.gamma, t: now };
+      const book = e.beta > 15 && e.beta < 75 && Math.abs(e.gamma) < 40, calm = rate < 25;
+      if (iosOffset === null || (book && (calm || !steady))) {
         const target = 360 - e.webkitCompassHeading - e.alpha;
         iosOffset = iosOffset === null ? target : iosOffset + wrap(target - iosOffset) * 0.04;
+        if (book && calm) steady = true;
       }
       alpha += iosOffset; headingIsAbsolute = true;
     } else headingIsAbsolute = eventName === 'deviceorientationabsolute' || e.absolute === true;
@@ -74,7 +82,7 @@ export async function startSensors(onQuat: (q: THREE.Quaternion) => void): Promi
 
 export function stopSensors() {
   if (handler) window.removeEventListener(eventName, handler as EventListener, true);
-  handler = null; iosOffset = null;
+  handler = null; iosOffset = null; steady = false; last = null;
 }
 
 /** One GPS fix. Rejects when the user declines or the platform has no location. */

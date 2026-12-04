@@ -55,7 +55,7 @@ export function SkyView() {
   useEffect(() => { const d = langDef(lang); skyRef.current?.setLanguage(lang, d.display, d.body, d.dir === 'rtl', DIRS.map(k => t(`dir.${k}` as StringKey))); }, [lang, catalog]);
 
   // ---- touch: one finger looks around, two fingers zoom, a quick tap selects
-  const ptrs = useRef(new Map<number, { x: number; y: number }>()), gesture = useRef({ moved: 0, t0: 0, pinch: 0, vx: 0, vy: 0, lt: 0, over: 1, wt: 0 });
+  const ptrs = useRef(new Map<number, { x: number; y: number }>()), gesture = useRef({ moved: 0, t0: 0, pinch: 0, mid: 0, vx: 0, vy: 0, lt: 0, over: 1, wt: 0 });
   /** Zooming in past the closest zoom, with something selected that has a close-up, opens it: the object grows out of its place in the sky. */
   const pushIn = (factor: number) => {
     const g = gesture.current, r = skyRef.current, s = useApp.getState(); if (!r) return;
@@ -80,11 +80,14 @@ export function SkyView() {
       if (s.mode === 'sensor' && !s.ar && !s.guide && !useTour.getState().on) {
         if (g.moved < 18) return;
         stopSensors(); useApp.setState({ mode: 'touch' }); toast(t('sky.manualOn'), 3600);
-      }
+      } else if (s.mode === 'sensor' && headingIsAbsolute && !s.ar) return;   // the compass sets the direction: only against the camera picture is there something to line up with
       r.drag(dx, dy); const now = performance.now(), dt = Math.max(1, now - g.lt); g.lt = now; g.vx = g.vx * 0.6 + (dx / dt) * 0.4; g.vy = g.vy * 0.6 + (dy / dt) * 0.4;
     } else if (ptrs.current.size === 2) {
       const [a, b] = [...ptrs.current.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
-      if (useApp.getState().mode === 'sensor') r.drag(dx / 2, 0);   // two fingers pushed sideways line the map up with the real sky
+      // Two fingers pushed sideways together line the map up with the real sky, where that is needed: with the camera on, or on a phone
+      // whose compass gives no north. A pinch must never do it: it used to nudge the sky a little sideways with every zoom.
+      const s = useApp.getState(), mid = (a.x + b.x) / 2, slide = g.pinch ? mid - g.mid : 0; g.mid = mid;
+      if (s.mode === 'sensor' && (s.ar || !headingIsAbsolute) && Math.abs(slide) > 1.5 * Math.abs(d - g.pinch)) r.drag(slide, 0);
       if (g.pinch) { r.zoomToward(d / g.pinch, useApp.getState().selected); pushIn(d / g.pinch); } g.pinch = d; g.moved = 99;
     }
   };
@@ -114,7 +117,7 @@ export async function toggleSensors() {
   const s = useApp.getState();
   if (s.mode === 'sensor') { stopSensors(); useApp.setState({ mode: 'touch', ar: false, guide: null }); return; }
   const status = await startSensors(q => skyRef.current?.setSensorQuaternion(q));
-  if (status === 'granted') { useApp.setState({ mode: 'sensor', sensor: 'granted' }); toast(headingIsAbsolute ? t('sky.sensorOn') : t('sky.calibrate'), 4200); }
+  if (status === 'granted') { if (skyRef.current) skyRef.current.yawOffset = 0; useApp.setState({ mode: 'sensor', sensor: 'granted' }); toast(headingIsAbsolute ? t('sky.sensorOn') : t('sky.calibrate'), 4200); }
   else { useApp.setState({ sensor: status, mode: 'touch' }); toast(t('sky.sensorDenied'), 4200); }
 }
 
