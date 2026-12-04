@@ -641,3 +641,6 @@ img.sunphoto { filter: sepia(1) saturate(3.4) hue-rotate(-14deg) brightness(1.04
 .intro-foot .link { min-height: 44px; padding: 0 4px; }
 .intro-foot .primary { flex: none; min-height: 44px; padding: 0 22px; }
 .intro-foot .first-dots { margin: 0; }
+
+.nightbar .cap { display: flex; align-items: center; gap: 7px; margin-bottom: 2px; font-size: 12.5px; color: var(--soft); }
+.nightbar .cap i { flex: none; width: 14px; height: 6px; border-radius: 3px; background: var(--gold); }

@@ -35,6 +35,7 @@ export function NightBar({ obj, compact }: { obj: SkyObj; compact?: boolean }) {
   if (compact) return <div className="nightbar row num" role="img" aria-label={label}><span><Icon name="sunset" size={13} />{fmtTime(bar.sunset)}</span>{track}<span><Icon name="sunrise" size={13} />{fmtTime(bar.sunrise)}</span></div>;
   return (
     <div className="nightbar num" role="img" aria-label={label}>
+      <div className="cap"><i />{tt('obj.nightCap')}</div>
       {track}
       <div className="ends"><span>{tt('obj.sunset')} {fmtTime(bar.sunset)}</span><span>{tt('obj.sunrise')} {fmtTime(bar.sunrise)}</span></div>
     </div>

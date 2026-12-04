@@ -249,7 +249,7 @@ export const he: Strings = {
   'cal.tip': 'כדי שהמצפן ידייק, הזיזו את הטלפון בתנועת שמונה כמה פעמים. כיסוי מגנטי עלול לשבש אותו.',
   'cal.eight': 'ציירו עם הטלפון באוויר את הספרה 8 כמה פעמים, בתנועה רחבה של פרק היד. לא משנה לאן המסך פונה.', 'cal.case': 'הסירו כיסוי מגנטי, והתרחקו ממתכת ומרמקולים.',
   'obj.sunset': 'שקיעת השמש', 'obj.sunrise': 'זריחת השמש',
-  'obj.nightBar': 'מתי נראה הלילה',
+  'obj.nightBar': 'מתי נראה הלילה', 'obj.nightCap': 'הלילה: הזהב מסמן את השעות מעל האופק',
   'start.tagline': 'הרימו את הטלפון אל שמי הלילה', 'start.point': 'כוונו אל השמיים', 'start.drag': 'או גררו את המפה באצבע',
   'obj.visibleFrom': 'ייראה מהשעה {time}', 'obj.dayNow': 'אור יום עכשיו', 'obj.visibleDay': 'ייראה מ{day}, {time}', 'obj.visibleDate': 'ייראה שוב מ־{date}, {part}', 'obj.partEvening': 'בערב', 'obj.partDawn': 'לפני הזריחה',
   'nav.saved': 'שמורים', 'saved.title': 'השמורים שלי', 'saved.recent': 'נצפו לאחרונה', 'sky.point': 'כיוון הטלפון', 'sky.drag': 'גרירה',
