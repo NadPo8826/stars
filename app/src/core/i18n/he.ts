@@ -123,7 +123,7 @@ export const he: Strings = {
 
   'find.title': 'חיפוש בשמיים',
   'find.placeholder': 'כוכב, קבוצת כוכבים, כוכב לכת…',
-  'find.upNow': 'בשמיים עכשיו', 'find.planets': 'כוכבי לכת', 'find.constellations': 'קבוצות כוכבים', 'find.stars': 'כוכבים',
+  'find.upNow': 'בשמיים עכשיו', 'find.planets': 'מערכת השמש', 'find.constellations': 'קבוצות כוכבים', 'find.stars': 'כוכבים',
   'find.deepsky': 'גלקסיות וערפיליות', 'find.satellites': 'לוויינים',
   'find.brightest': 'הבהירים ביותר מעליכם עכשיו',
   'find.empty': 'לא מצאנו כלום. נסו שם אחר.',

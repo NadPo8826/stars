@@ -122,7 +122,7 @@ export const en = {
 
   'find.title': 'Find in the sky',
   'find.placeholder': 'Star, constellation, planet…',
-  'find.upNow': 'Up now', 'find.planets': 'Planets', 'find.constellations': 'Constellations', 'find.stars': 'Stars',
+  'find.upNow': 'Up now', 'find.planets': 'Solar System', 'find.constellations': 'Constellations', 'find.stars': 'Stars',
   'find.deepsky': 'Galaxies and nebulae', 'find.satellites': 'Satellites',
   'find.brightest': 'Brightest above you now',
   'find.empty': 'Nothing found. Try another name.',
