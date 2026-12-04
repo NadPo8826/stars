@@ -6,7 +6,7 @@ import { simNow, useApp, push } from '../core/store';
 import { compassShort, t, useT } from '../core/i18n';
 import type { StringKey } from '../core/i18n/en';
 import { ISS_ID, satCount, satInfo, satList, satellitesNow } from '../core/satellites';
-import { smallBodiesNow, smallCount } from '../core/smallbodies';
+import { isSmallBody, smallBodiesNow, smallCount } from '../core/smallbodies';
 import type { Constellation, ObjId, SkyObj } from '../core/types';
 import { givenNames, hiddenHint, objInfo, orbStyle, satLabel, showInSky, useTick, type ObjInfo } from './common';
 import { Icon } from './icons';
@@ -127,13 +127,18 @@ function smallHits(query: string): ObjInfo[] {
 
 function Row({ info, counted }: { info: ObjInfo; counted?: boolean }) {
   // Below the horizon too: the sky turns to where the object is (under the ground) and says when it will be up.
-  const go = () => showInSky(info.obj.id);
+  const id = info.obj.id, go = () => showInSky(id), about = () => push({ name: 'object', id }), run = (f: () => void) => (counted ? withQuota('search', f) : f());
+  // Comets, asteroids and meteor showers have no page of their own.
+  const hasPage = !isSmallBody(id) && !id.startsWith('shower:');
   return (
-    <button className={'item' + (info.up ? '' : ' below')} onClick={() => counted ? withQuota('search', go) : go()}>
-      <Glyph obj={info.obj} />
-      <span className="grow"><span className="t">{info.name}</span><span className="s">{info.kindLine}</span></span>
-      <span className="end num">{info.up ? <>{compassShort(info.az)}<br />{t('sky.up', { alt: Math.round(info.alt) })}</> : hiddenHint(info)}</span>
-    </button>
+    <div className={'item split' + (info.up ? '' : ' below')}>
+      <button className="rowhit" onClick={() => run(go)}>
+        <Glyph obj={info.obj} />
+        <span className="grow"><span className="t">{info.name}</span><span className="s">{info.kindLine}</span></span>
+        <span className="end num">{info.up ? <>{compassShort(info.az)}<br />{t('sky.up', { alt: Math.round(info.alt) })}</> : hiddenHint(info)}</span>
+      </button>
+      {hasPage && <button className="bell" aria-label={t('obj.details')} onClick={() => run(about)}><Icon name="info" size={20} /></button>}
+    </div>
   );
 }
 /** Memoized so that typing in the search field does not redraw a long list whose rows have not changed. */

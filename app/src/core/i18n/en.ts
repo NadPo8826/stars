@@ -152,6 +152,7 @@ export const en = {
   'ar.unavailable': 'The camera view works in the installed app, with camera and motion access allowed.',
   'ar.needSensors': 'The camera view needs the phone’s motion sensors.',
 
+  'sat.about': 'A satellite in orbit around the Earth. When it is lit by the Sun and the sky here is dark, it looks like a star moving in a straight line, without blinking.',
   'sat.iss': 'Space Station (ISS)', 'sat.hubble': 'Hubble Space Telescope', 'sat.tiangong': 'Tiangong (China’s station)', 'sat.nextPass': 'Visible pass {time}', 'sat.noPass': 'No visible pass in the next 3 days', 'sat.loading': 'Loading satellite orbits…', 'sat.offline': 'Satellite orbits need an internet connection.',
   'sat.visible': 'Sunlit and visible now', 'sat.shadow': 'In Earth’s shadow now', 'sat.height': 'Height above Earth', 'sat.speed': 'Speed',
 

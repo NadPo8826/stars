@@ -21,7 +21,7 @@ import { saturnMoons, type PlanetMoon } from '../core/moons';
 import { getAbout, type About } from '../core/content';
 import { mythsFor, useMyths } from './LearnScreens';
 import { NightBar } from './NightBar';
-import { Open3DButton, Open3DChip, StarHero } from './Object3DView';
+import { Hero3D, Open3DButton, Open3DChip } from './Object3DView';
 import { has3d } from '../core/model3d';
 import { nextFact } from '../data/facts';
 
@@ -218,7 +218,7 @@ export function ObjectPage({ id }: { id: ObjId }) {
   const full = can('fullArticles', useEntitlements(s => s.tier));
   const mineP = useApp(s => s.gifts.find(g => g.obj === id));
   const tt = useT(), lang = useApp(s => s.lang), cat = useApp(s => s.catalog)!, info = useObjInfo(id), rs = useRiseSet(info?.obj ?? null), facts = useStarFacts(id);
-  const [res, setRes] = useState<ArticleResult | null>(null), [open, setOpen] = useState(false), [tab, setTab] = useState(0);
+  const [res, setRes] = useState<ArticleResult | null>(null), [open, setOpen] = useState(false), [tab, setTab] = useState(0), [no3d, setNo3d] = useState<ObjId | null>(null);
   useEffect(() => { addRecent(id); }, [id]);
   // Our own text comes first. Only when there is none for this object is the encyclopedia article fetched.
   const [aboutAll, setAboutAll] = useState<Record<string, About> | null>(null), about = aboutAll?.[id] ?? null, photos = usePhotos();
@@ -234,15 +234,19 @@ export function ObjectPage({ id }: { id: ObjId }) {
   const hidden = hiddenHint(info, rs);
   const conFig = id.startsWith('con:') ? cat.conById.get(id.slice(4))?.art ?? null : null, conArt = conFig ? conFig.p ?? conFig.f : null;
   const { obj } = info, art = res?.article ?? null, st = statusText(info, rs), dist = distanceTile(obj, facts), rows = simpleRows(obj, facts), isCon = obj.kind === 'constellation';
-  const ownPhoto = !id.startsWith('con:') && !id.startsWith('star:') ? photos[id] : undefined, credit = about && ownPhoto ? photoCredit(id) : null;
+  const ownPhoto = !id.startsWith('con:') && !id.startsWith('star:') ? photos[id] : undefined, credit = about && ownPhoto && !(has3d(id) && no3d !== id) ? photoCredit(id) : null;
   const dirAttr = art && art.lang !== lang ? (art.lang === 'he' ? 'rtl' : 'ltr') : undefined;
+  // The picture at the top: the 3D model where there is one, otherwise (or when 3D graphics fail) a photo or a drawing.
+  const live3d = has3d(id) && no3d !== id, isSat = obj.kind === 'satellite';
+  const still = ownPhoto ? <img src={assetUrl('content/' + ownPhoto)} alt="" className={id === 'sun' ? 'sunphoto' : undefined} /> : art?.image ? <img src={imageUrl(art.image)} alt="" /> : conArt ? <img src={assetUrl(conArt)} alt="" className={conFig?.p ? 'engraving' : 'figure'} />
+    : obj.dsoKind ? <span className="pic under"><DsoPortrait kind={obj.dsoKind} seed={obj.id} dim={obj.dim} /></span>
+    : <span className="pic under"><StarPortrait bv={obj.kind === 'star' ? obj.bv ?? 0.6 : FALLBACK_BV[obj.id] ?? 0.5} seed={obj.id} scale={0.8} /></span>;
+  const satNow = isSat ? satInfo(id, new Date(simNow()), useApp.getState().location.lat, useApp.getState().location.lon) : null;
   return (
     <div className="screen solid">
       <div className="screen-in flush">
-        <div className="hero">
-          {ownPhoto ? <img src={assetUrl('content/' + ownPhoto)} alt="" /> : art?.image ? <img src={imageUrl(art.image)} alt="" /> : conArt ? <img src={assetUrl(conArt)} alt="" className={conFig?.p ? 'engraving' : 'figure'} /> : obj.kind === 'star' ? <StarHero id={id} bv={obj.bv ?? 0.6} key={id} />
-            : obj.dsoKind ? <span className="pic under"><DsoPortrait kind={obj.dsoKind} seed={obj.id} dim={obj.dim} /></span>
-            : <span className="pic under"><StarPortrait bv={FALLBACK_BV[obj.id] ?? 0.5} seed={obj.id} scale={0.8} /></span>}
+        <div className={'hero' + (has3d(id) ? ' with3d' : '')}>
+          {live3d ? <Hero3D id={id} key={id} fallback={still} onFail={() => setNo3d(id)} /> : still}
           {has3d(id) && <Open3DChip id={id} />}
           <div className="back"><BackButton onClick={pop} /></div>
           <div className="back end"><FavButton id={id} glass /></div>
@@ -252,10 +256,11 @@ export function ObjectPage({ id }: { id: ObjId }) {
           {fact && <p className="fact">{fact}</p>}
           <div className="status"><b>{st.main}</b>{st.sub && <span className="num">{st.sub}</span>}</div>
           <div className={'tiles' + (dist && !isCon ? '' : ' three')}>
-            {!isCon && <div className="tile"><Fit>{fmtMag(obj.mag)}</Fit><span>{tt('obj.magnitude')}</span></div>}
+            {!isCon && !isSat && <div className="tile"><Fit>{fmtMag(obj.mag)}</Fit><span>{tt('obj.magnitude')}</span></div>}
             <div className="tile"><Fit>{fmtAlt(info.alt)}</Fit><span>{tt('obj.altitude')}</span></div>
             <div className="tile"><Fit>{fmtDir(info.az)}</Fit><span>{tt('obj.direction')}</span></div>
             {dist && <div className="tile"><Fit>{dist.v}</Fit><span>{dist.k}</span></div>}
+            {satNow && <div className="tile"><Fit>{tt('u.km', { n: fmtNum(Math.round(satNow.heightKm)) })}</Fit><span>{tt('sat.height')}</span></div>}
             {isCon && <div className="tile"><b>{obj.names.la}</b><span>{id.slice(4)}</span></div>}
           </div>
           {obj.kind === 'moon' && <div className="note">{moonPhaseName(new Date(simNow()))} · {tt('obj.lit', { pct: Math.round((useApp.getState().bodies.find(b => b.id === 'moon')?.phase ?? 0) * 100) })}</div>}
@@ -297,7 +302,7 @@ export function ObjectPage({ id }: { id: ObjId }) {
           {about && !full && about.sections.length > 1 && <button className="secondary" onClick={() => openPaywall('fullArticles')}><Icon name="lock" size={16} />{tt('art.more')}</button>}
           {about && credit && <p className="credit">{tt('art.image', { credit: [credit.artist, credit.license].filter(Boolean).join(', ') })}</p>}
           {!about && aboutAll && res === null && <p className="muted">{tt('art.loading')}</p>}
-          {!about && res && !art && <p className="muted">{res.state === 'offline' ? tt('art.offline') : tt('art.none')}</p>}
+          {!about && res && !art && <p className="muted">{isSat ? tt('sat.about') : res.state === 'offline' ? tt('art.offline') : tt('art.none')}</p>}
           {!about && art && art.sections.length > 0 && <>
             <h2>{tt('art.title')}</h2>
             {res?.state === 'fallback' && <div className="note">{tt('art.fallback')}</div>}

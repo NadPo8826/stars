@@ -232,7 +232,7 @@ const FALLBACK_BV: Record<string, number> = { sun: 0.65, moon: 0.5, 'planet:mars
 export function ObjPicture({ id, w = 200, h = 200 }: { id: ObjId; w?: number; h?: number }) {
   const photos = usePhotos(), cat = useApp(s => s.catalog), file = photos[id];
   // Stars keep their portrait in cards: the few star photos in the content pack are charts and wide fields.
-  if (file && !id.startsWith('star:')) return <img className="photo" src={assetUrl('content/' + file)} alt="" loading="lazy" />;
+  if (file && !id.startsWith('star:')) return <img className={id === 'sun' ? 'photo sunphoto' : 'photo'} src={assetUrl('content/' + file)} alt="" loading="lazy" />;
   if (id.startsWith('con:')) return <ConFigure id={id} w={w} h={h} />;
   const dso = cat && id.startsWith('dso:') ? getObj(cat, id) : null;
   if (dso?.dsoKind) return <DsoPortrait kind={dso.dsoKind} seed={id} dim={dso.dim} scale={w / h > 1.6 ? 0.7 : 1} />;

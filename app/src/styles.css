@@ -582,3 +582,10 @@ button.times.below.whenlink { width: 100%; min-height: 32px; align-items: center
 .passfacts .d { font-size: 11px; color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .passnote { margin: 0 4px; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
 .secondary.passgo { min-height: 44px; }
+
+/* The Sun's photo is taken in white light, which comes out grey: warmed to the colour people know. */
+img.sunphoto { filter: sepia(1) saturate(3.4) hue-rotate(-14deg) brightness(1.04) contrast(1.05); }
+.item.split.below > * { opacity: 1; }
+.item.split.below > .rowhit > * { opacity: 0.55; }
+/* The name keeps clear of the 3D chip beside it. */
+.hero.with3d .title h1 { padding-inline-end: 86px; }

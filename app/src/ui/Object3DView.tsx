@@ -1,6 +1,6 @@
 // The 3D close-up as a screen: the object in the middle, its name above, three numbers and a lighting switch below.
 // It grows out of the object's place in the sky (or its picture on a page) and shrinks back into it.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Stage3D, type Spot } from '../sky/Stage3D';
 import { bodySpec, satSpec, starRadius, starSpec, starType, tempFromBv, type SatModel, type Spec3D } from '../core/model3d';
 import { starFacts, type StarFacts } from '../core/content';
@@ -13,7 +13,6 @@ import { PLANETS, SUN } from '../data/planets';
 import type { ObjId } from '../core/types';
 import { Fit, fmtMag, skyPause, skyRef, useObjInfo } from './common';
 import { Icon } from './icons';
-import { StarPortrait } from './Pictures';
 
 const stillMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const hours = (h: number) => h < 100 ? t('u.hours', { n: fmtSmart(h) }) : t('u.days', { n: fmtSmart(h / 24) });
@@ -145,28 +144,31 @@ export function Open3DChip({ id }: { id: ObjId }) {
   return <button className="chip glass d3-chip" aria-label={tt('d3.open')} onClick={() => open3d(id, null)}><Icon name="cube" size={16} />3D</button>;
 }
 
-/** The picture at the top of a star's page: the star itself, in its real colour and bigger for a giant than for a dwarf.
- *  A tap opens the close-up, which grows out of it. Without 3D graphics it is the drawn portrait. */
-export function StarHero({ id, bv }: { id: ObjId; bv: number }) {
+/** The picture at the top of an object's page when it has a 3D model: the object itself, slowly turning. A star shows in
+ *  its real colour and bigger for a giant than for a dwarf. A tap opens the close-up, which grows out of it.
+ *  Without 3D graphics the page falls back to `fallback` (and is told, so it can credit a photo it then shows). */
+export function Hero3D({ id, fallback, onFail }: { id: ObjId; fallback: ReactNode; onFail?: () => void }) {
   const tt = useT(), cv = useRef<HTMLCanvasElement>(null), spot = useRef<Spot | null>(null), stage = useRef<Stage3D | null>(null), [failed, setFailed] = useState(false);
   const covered = useApp(s => !!s.view3d);
   useEffect(() => {
     let live = true, ro: ResizeObserver | null = null;
-    void starFacts(id).catch(() => null).then(f => {
-      const el = cv.current; if (!live || !el) return;
-      let st: Stage3D; try { st = new Stage3D(el, starSpec(id, bv, f), { hero: true, still: stillMotion() }); } catch { setFailed(true); return; }
-      stage.current = st; st.ready.catch(() => live && setFailed(true));
+    const fail = () => { if (live) { setFailed(true); onFail?.(); } };
+    void specFor(id).then(({ spec, facts: f }) => {
+      const el = cv.current; if (!live || !el) return; if (!spec) return fail();
+      let st: Stage3D; try { st = new Stage3D(el, spec, { hero: true, still: stillMotion() }); } catch { return fail(); }
+      // On the card the whole face is lit, whatever the phase is now. The close-up shows the real light.
+      stage.current = st; st.ready.then(() => { if (live && spec.kind === 'body') st.setFullLight(true); }, fail);
       const q = starRadius(f), fit = () => {
         const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return;
-        const r = Math.min(q ? Math.max(30, 54 + 36 * Math.log10(q)) : 58, h * 0.33, w * 0.4), s = { x: w / 2, y: h * 0.43, r };
+        const r = spec.kind === 'star' ? Math.min(q ? Math.max(30, 54 + 36 * Math.log10(q)) : 58, h * 0.33, w * 0.4) : spec.kind === 'sat' ? Math.min(h * 0.23, w * 0.3) : Math.min(h * 0.3, w * 0.34), s = { x: w / 2, y: h * (spec.kind === 'star' ? 0.43 : spec.kind === 'sat' ? 0.34 : 0.4), r };
         st.resize(w, h); st.layout(s); st.show(); spot.current = s;
       };
       fit(); ro = new ResizeObserver(fit); ro.observe(el);
     });
     return () => { live = false; ro?.disconnect(); stage.current?.dispose(); stage.current = null; };
-  }, [id, bv]);
+  }, [id]);
   useEffect(() => { stage.current?.setPaused(covered); }, [covered]);
-  if (failed) return <span className="pic under"><StarPortrait bv={bv} seed={id} scale={0.8} /></span>;
+  if (failed) return <>{fallback}</>;
   const go = () => { const el = cv.current, s = spot.current, b = el?.getBoundingClientRect(); open3d(id, s && b ? { x: b.left + s.x, y: b.top + s.y, r: s.r } : null); };
   return <canvas className="orb d3-hero" ref={cv} role="button" tabIndex={0} aria-label={tt('d3.open')} onClick={go} onKeyDown={e => { if (e.key === 'Enter') go(); }} />;
 }
