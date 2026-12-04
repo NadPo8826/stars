@@ -93,8 +93,9 @@ export function SettingsScreen() {
           <a className="item" href={legalUrl('terms')} target="_blank" rel="noopener"><span className="grow"><span className="t">{tt('legal.terms')}</span></span><Chevron /></a>
           <a className="item" href={legalUrl('privacy')} target="_blank" rel="noopener"><span className="grow"><span className="t">{tt('legal.privacy')}</span></span><Chevron /></a>
         </div>
-        <div className="label">{tt('settings.credits')}</div>
-        <p className="credit inset">{tt('credits.text')}</p>
+        <div className="card list" style={{ marginTop: 10 }}>
+          <button className="item" onClick={() => push({ name: 'about' })}><span className="gold" style={{ display: 'inline-flex' }}><Icon name="info" size={20} /></span><span className="grow"><span className="t">{tt('about.title')}</span><span className="s">{tt('about.hint')}</span></span><Chevron /></button>
+        </div>
       </div>
     </div>
   );

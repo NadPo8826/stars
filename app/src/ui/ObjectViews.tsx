@@ -234,11 +234,11 @@ export function ObjectPage({ id }: { id: ObjId }) {
   const hidden = hiddenHint(info, rs);
   const conFig = id.startsWith('con:') ? cat.conById.get(id.slice(4))?.art ?? null : null, conArt = conFig ? conFig.p ?? conFig.f : null;
   const { obj } = info, art = res?.article ?? null, st = statusText(info, rs), dist = distanceTile(obj, facts), rows = simpleRows(obj, facts), isCon = obj.kind === 'constellation';
-  const ownPhoto = !id.startsWith('con:') && !id.startsWith('star:') ? photos[id] : undefined, credit = about && ownPhoto && !(has3d(id) && no3d !== id) ? photoCredit(id) : null;
+  const ownPhoto = !id.startsWith('con:') && !id.startsWith('star:') ? photos[id] : undefined;
   const dirAttr = art && art.lang !== lang ? (art.lang === 'he' ? 'rtl' : 'ltr') : undefined;
   // The picture at the top: the 3D model where there is one, otherwise (or when 3D graphics fail) a photo or a drawing.
   const live3d = has3d(id) && no3d !== id, isSat = obj.kind === 'satellite';
-  const still = ownPhoto ? <img src={assetUrl('content/' + ownPhoto)} alt="" className={id === 'sun' ? 'sunphoto' : undefined} /> : art?.image ? <img src={imageUrl(art.image)} alt="" /> : conArt ? <img src={assetUrl(conArt)} alt="" className={conFig?.p ? 'engraving' : 'figure'} />
+  const still = ownPhoto ? <img src={assetUrl('content/' + ownPhoto)} alt="" className={id === 'sun' ? 'sunphoto' : undefined} /> : conArt ? <img src={assetUrl(conArt)} alt="" className={conFig?.p ? 'engraving' : 'figure'} />
     : obj.dsoKind ? <span className="pic under"><DsoPortrait kind={obj.dsoKind} seed={obj.id} dim={obj.dim} /></span>
     : <span className="pic under"><StarPortrait bv={obj.kind === 'star' ? obj.bv ?? 0.6 : FALLBACK_BV[obj.id] ?? 0.5} seed={obj.id} scale={0.8} /></span>;
   const satNow = isSat ? satInfo(id, new Date(simNow()), useApp.getState().location.lat, useApp.getState().location.lon) : null;
@@ -300,7 +300,6 @@ export function ObjectPage({ id }: { id: ObjId }) {
 
           {about && <div className="prose own">{about.sections.slice(0, full ? undefined : 1).map((sec, i) => <div key={i}><h3>{sec.h}</h3><Paras text={sec.text} /></div>)}</div>}
           {about && !full && about.sections.length > 1 && <button className="secondary" onClick={() => openPaywall('fullArticles')}><Icon name="lock" size={16} />{tt('art.more')}</button>}
-          {about && credit && <p className="credit">{tt('art.image', { credit: [credit.artist, credit.license].filter(Boolean).join(', ') })}</p>}
           {!about && aboutAll && res === null && <p className="muted">{tt('art.loading')}</p>}
           {!about && res && !art && <p className="muted">{isSat ? tt('sat.about') : res.state === 'offline' ? tt('art.offline') : tt('art.none')}</p>}
           {!about && art && art.sections.length > 0 && <>
@@ -310,10 +309,7 @@ export function ObjectPage({ id }: { id: ObjId }) {
               ? <div className="prose" dir={dirAttr}>{art.sections.map((s, i) => <div key={i}>{s.level <= 2 ? <h3>{s.h}</h3> : <h4>{s.h}</h4>}<Paras text={s.text} /></div>)}</div>
               : <button className="secondary" onClick={() => withFeature('fullArticles', () => setOpen(true))}>{tt('art.expand')}<Icon name="arrow" size={16} flip={document.documentElement.dir === 'rtl'} /></button>}
           </>}
-          {!about && art && <p className="credit">
-            {tt('art.source')} <a href={art.url} target="_blank" rel="noreferrer">{tt('art.readOn')}</a>
-            {art.image && <><br />{tt('art.image', { credit: [art.image.artist, art.image.license].filter(Boolean).join(', ') })} · <a href={art.image.source} target="_blank" rel="noreferrer">Wikimedia Commons</a></>}
-          </p>}
+          {!about && art && <p className="credit"><a href={art.url} target="_blank" rel="noreferrer">{tt('art.readOn')}</a></p>}
           <div className="bar"><button className="primary" onClick={() => showInSky(id)}><Icon name="go" size={18} />{tt('obj.show')}</button></div>
         </div>
       </div>

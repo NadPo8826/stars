@@ -1,3 +1,4 @@
+import { AboutScreen } from './ui/AboutScreen';
 import { useEffect, useState } from 'react';
 import { boot } from './boot';
 import { useApp, type Screen } from './core/store';
@@ -28,6 +29,7 @@ function screenFor(s: Screen) {
     case 'myth': return <MythPage id={s.id} key={s.id} />;
     case 'object': return <ObjectPage id={s.id} key={s.id} />;
     case 'settings': return <SettingsScreen />;
+    case 'about': return <AboutScreen />;
     case 'location': return <LocationScreen />;
     case 'calibrate': return <CalibrateScreen />;
     case 'saved': return <SavedScreen />;

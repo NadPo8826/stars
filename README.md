@@ -65,4 +65,4 @@ The free tier has the sky map, search and guided finding with a daily allowance,
 - Articles and photos: Wikipedia and Wikimedia Commons contributors (CC BY-SA 4.0 for text; each photo's licence is in `app/public/content/credits.json`).
 - Satellite orbits: [CelesTrak](https://celestrak.org). Calculations: [Astronomy Engine](https://github.com/cosinekitty/astronomy) and satellite.js (MIT).
 
-The in-app credits text lives in the `credits.text` string.
+The in-app credits live on one screen, About and credits (`app/src/ui/AboutScreen.tsx`, the `about.*` strings and `credits.json`).

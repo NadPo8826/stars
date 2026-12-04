@@ -12,7 +12,7 @@ import type { ObjId, SkyObj } from '../core/types';
 
 export interface PhotoCredit { id: string; file: string; artist: string; license: string; source: string; }
 let photoMap: Record<string, string> | null = null, photoP: Promise<Record<string, string>> | null = null, photoRows: Record<string, PhotoCredit> = {};
-function loadPhotos() {
+export function loadPhotos() {
   photoP ??= fetch(assetUrl('content/credits.json')).then(r => r.ok ? r.json() : []).then((rows: PhotoCredit[]) => { photoRows = Object.fromEntries(rows.map(r => [r.id, r])); return (photoMap = Object.fromEntries(rows.map(r => [r.id, r.file]))); }, () => (photoMap = {}));
   return photoP;
 }
@@ -25,6 +25,8 @@ export function usePhotos(): Record<string, string> {
 
 /** Who made an object's photo, once the list has been read. */
 export const photoCredit = (id: string): PhotoCredit | null => photoRows[id] ?? null;
+/** Every photo's credit, for the page that lists them all. */
+export const allPhotoCredits = (): PhotoCredit[] => Object.values(photoRows);
 
 // ---------------------------------------------------------------------------------------------------------------
 // star portrait

@@ -53,7 +53,6 @@ export function StargazingCard({ from, to, moonLit, lat, lon, title }: { from: n
           <span key={h.t} className={h.cloud < CLEAR ? 'ok' : ''}><i style={{ height: `${Math.max(6, Math.round(h.cloud))}%` }} /><small className="num">{new Date(h.t).getHours()}</small></span>))}</div>
         <p className="wx-best">{night.best ? (night.best[0] === night.best[1] ? tt('wx.bestAt', { time: fmtTime(new Date(night.best[0])) }) : tt('wx.best', { from: fmtTime(new Date(night.best[0])), to: fmtTime(new Date(night.best[1] + HOUR)) })) : tt('wx.noBest')}</p>
       </> : <button className="quota" onClick={() => openPaywall('forecast')}><Icon name="lock" size={14} /> {tt('wx.hourly')} · <b>{tt('pay.title')}</b></button>}
-      <p className="credit">{tt('wx.credit')}</p>
     </div>
   );
 }
