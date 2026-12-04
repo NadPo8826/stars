@@ -12,6 +12,7 @@ import { outlook } from '../core/when';
 import { BackButton, useObjInfo, useTick } from './common';
 import { Icon } from './icons';
 import { Bell, dayTime, dayWord, passTag, SkyIcon, type SkyKind } from './marks';
+import { PassChart } from './PassChart';
 
 const HOUR = 3600e3, MIN = 60e3, DAYS = 10;
 /** Objects that have this screen. */
@@ -20,7 +21,7 @@ export const hasWhen = (o: SkyObj) => o.kind === 'satellite' || o.kind === 'star
 const passMark = (p: FullPass): Mark => ({ kind: 'pass', obj: p.id, at: p.start.getTime(), end: p.end.getTime(), alt: p.maxAlt, sky: p.sky });
 
 function Passes({ id }: { id: ObjId }) {
-  const tt = useT(), place = useApp(s => s.location), satV = useApp(s => s.satVersion), plus = can('satellites', useEntitlements(s => s.tier)), [all, setAll] = useState(false);
+  const tt = useT(), place = useApp(s => s.location), satV = useApp(s => s.satVersion), plus = can('satellites', useEntitlements(s => s.tier)), [all, setAll] = useState(false), [open, setOpen] = useState<number | null>(null);
   useTick(60000);
   const hour = Math.floor(Date.now() / HOUR), passes = useMemo(() => (plus ? allPasses(id, new Date(hour * HOUR), DAYS * 24, place.lat, place.lon) : []), [id, plus, place.lat, place.lon, hour, satV]);
   if (!plus) return (
@@ -40,14 +41,20 @@ function Passes({ id }: { id: ObjId }) {
       </div>
       <div className="label" role="heading" aria-level={2}>{tt('when.passes')}</div>
       {list.length === 0 ? <p className="muted" style={{ marginInline: 6 }}>{tt(satCount() ? 'when.noPasses' : 'when.noOrbit')}</p> : (
-        <div className="card list">{list.map(p => { const tag = p.seen ? passTag(id, p.maxAlt) : null; return (
-          <div className={'item' + (p.seen ? '' : ' off')} key={p.start.getTime()}>
-            <SkyIcon sky={p.sky} />
-            <span className="grow">
-              <span className="t num">{dayTime(p.start)}{tag && <span className="tag">{tag}</span>}</span>
-              <span className="s num">{p.seen ? tt('when.passLine', { min: fmtNum(Math.max(1, Math.round((p.end.getTime() - p.start.getTime()) / MIN))), alt: fmtNum(Math.round(p.maxAlt)), dir: compassName(p.azStart) }) : tt(p.why === 'day' ? 'when.day' : 'when.shadow')}</span>
-            </span>
-            {p.seen && <Bell m={passMark(p)} />}
+        <div className="card list">{list.map(p => { const tag = p.seen ? passTag(id, p.maxAlt) : null, key = p.start.getTime(), isOpen = open === key; return (
+          <div className="passrow" key={key}>
+            <div className={'item split' + (p.seen ? '' : ' off')}>
+              <button className="rowhit" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : key)}>
+                <SkyIcon sky={p.sky} />
+                <span className="grow">
+                  <span className="t num">{dayTime(p.start)}{tag && <span className="tag">{tag}</span>}</span>
+                  <span className="s num">{p.seen ? tt('when.passLine', { min: fmtNum(Math.max(1, Math.round((p.end.getTime() - p.start.getTime()) / MIN))), alt: fmtNum(Math.round(p.maxAlt)), dir: compassName(p.azStart) }) : tt(p.why === 'day' ? 'when.day' : 'when.shadow')}</span>
+                </span>
+                <span className={'muted fold' + (isOpen ? ' open' : '')}><Icon name="down" size={18} /></span>
+              </button>
+              {p.seen && <Bell m={passMark(p)} />}
+            </div>
+            {isOpen && <PassChart p={p} />}
           </div>); })}</div>
       )}
       <div className="legend">
