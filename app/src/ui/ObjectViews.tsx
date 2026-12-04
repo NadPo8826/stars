@@ -12,7 +12,8 @@ import { nameRegistry, publicNamesOn } from '../core/registry';
 import { satInfo } from '../core/satellites';
 import { can, openPaywall, useEntitlements, withFeature } from '../core/entitlements';
 import type { ObjId, SkyObj } from '../core/types';
-import { BackButton, Chevron, Fit, fmtAlt, fmtDir, fmtMag, hiddenHint, orbStyle, showInSky, statusText, useObjInfo, useRiseSet } from './common';
+import { BackButton, Chevron, Fit, fmtAlt, fmtDir, fmtMag, daylightHint, hiddenHint, orbStyle, showInSky, statusText, useObjInfo, useRiseSet } from './common';
+import { hasWhen } from './WhenScreen';
 import { Icon } from './icons';
 import { photoCredit, StarPortrait, usePhotos } from './Pictures';
 import { perihelionDate, smallBody, smallInfo } from '../core/smallbodies';
@@ -78,7 +79,7 @@ export function ObjectSheet() {
   const { obj } = info, isSat = obj.kind === 'satellite', sat = isSat ? satInfo(id, new Date(simNow()), useApp.getState().location.lat, useApp.getState().location.lon) : null;
   const isShower = obj.kind === 'shower', small = obj.kind === 'comet' || obj.kind === 'asteroid' ? smallInfo(id, new Date(simNow())) : null, minor = isSat || isShower || !!small, smallOrbit = small ? smallBody(id) : null;
   const dist = minor ? null : distanceTile(obj, facts), isCon = obj.kind === 'constellation';
-  const hidden = hiddenHint(info, isSat ? undefined : rs);
+  const hidden = hiddenHint(info, isSat ? undefined : rs), byDay = hidden ? null : daylightHint(info);
   return (
     <section className="sheet glass" aria-label={info.name}>
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
@@ -118,9 +119,13 @@ export function ObjectSheet() {
       {id === 'planet:jupiter' && <MoonsStrip planet="jupiter" compact />}
       {id === 'planet:saturn' && <MoonsStrip planet="saturn" compact />}
       {myths.map(({ m, via }) => <button key={m.id} className="mythlink" onClick={() => push({ name: 'myth', id: m.id })}><Icon name="book" size={16} /><span><small>{tt(via ? 'obj.mythCon' : 'obj.myth')}</small>{m.title}</span><Icon name="fwd" size={16} flip={document.documentElement.dir === 'rtl'} /></button>)}
-      {hidden && <div className="times below"><span><Icon name="clock" size={14} /> {tt('obj.belowNow')}{hidden !== tt('obj.belowNow') && <> · {hidden}</>}</span></div>}
-      <div className={'actions' + (has3d(id) && !minor ? ' three' : '')}>
+      {hidden && (hasWhen(obj)
+        ? <button className="times below whenlink" onClick={() => push({ name: 'when', id })}><span><Icon name="clock" size={14} /> {tt('obj.belowNow')}{hidden !== tt('obj.belowNow') && <> · {hidden}</>}</span><Icon name="fwd" size={14} flip={document.documentElement.dir === 'rtl'} /></button>
+        : <div className="times below"><span><Icon name="clock" size={14} /> {tt('obj.belowNow')}{hidden !== tt('obj.belowNow') && <> · {hidden}</>}</span></div>)}
+      {!hidden && byDay && hasWhen(obj) && <button className="times below whenlink" onClick={() => push({ name: 'when', id })}><span><Icon name="sun" size={14} /> {tt('obj.dayNow')}{byDay !== tt('obj.belowNow') && <> · {byDay}</>}</span><Icon name="fwd" size={14} flip={document.documentElement.dir === 'rtl'} /></button>}
+      <div className={'actions' + (has3d(id) && (!minor || isSat) ? ' three' : '')}>
         <button className="primary" onClick={() => showInSky(id)}><Icon name="go" size={18} />{tt('obj.guide')}</button>
+        {isSat && <button className="secondary" onClick={() => push({ name: 'when', id })}>{tt('when.passesShort')}</button>}
         {!minor && <button className="secondary" onClick={() => push({ name: 'object', id })}>{!has3d(id) && <Icon name="info" size={18} />}{tt('obj.details')}</button>}
         {has3d(id) && <Open3DButton id={id} />}
       </div>
@@ -256,6 +261,7 @@ export function ObjectPage({ id }: { id: ObjId }) {
           {!rs?.neverUp && <NightBar obj={obj} />}
           {rs && !rs.alwaysUp && !rs.neverUp && <div className="times num"><span>{tt('obj.rises')} <b>{fmtTime(rs.rise)}</b></span><span>{tt('obj.highest')} <b>{fmtTime(rs.transit)}</b></span><span>{tt('obj.sets')} <b>{fmtTime(rs.set)}</b></span></div>}
 
+          {hasWhen(obj) && <button className="mythlink" onClick={() => push({ name: 'when', id })}><Icon name="clock" size={16} /><span>{tt('when.title')}</span><Icon name="fwd" size={16} flip={document.documentElement.dir === 'rtl'} /></button>}
           {id === 'planet:jupiter' && <MoonsStrip planet="jupiter" />}
           {id === 'planet:saturn' && <MoonsStrip planet="saturn" />}
           <PublicNameLine id={id} />

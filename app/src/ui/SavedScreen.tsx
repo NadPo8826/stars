@@ -1,9 +1,14 @@
 // "Saved" tab: objects the user marked with a heart, and the pages opened most recently.
-import { openTab, push, useApp } from '../core/store';
+import { useState } from 'react';
+import { can, openPaywall, useEntitlements, withFeature } from '../core/entitlements';
+import { isNative } from '../core/native';
+import { openTab, push, useApp, type Mark } from '../core/store';
 import { compassShort, t, useT } from '../core/i18n';
 import type { ObjId } from '../core/types';
 import { Chevron, hiddenHint, objInfo, orbStyle, useTick, type ObjInfo } from './common';
+import { jumpTo } from './ComingUp';
 import { Icon } from './icons';
+import { Bell, markLines, SkyIcon } from './marks';
 
 function Rows({ ids }: { ids: ObjId[] }) {
   const infos = ids.map(id => objInfo(id)).filter((x): x is ObjInfo => !!x);
@@ -21,13 +26,52 @@ function Rows({ ids }: { ids: ObjId[] }) {
   );
 }
 
+/** What the user marked with the bell: this week's first, then the rest. */
+function Events() {
+  const tt = useT(), marks = useApp(s => s.marks), plus = can('alerts', useEntitlements(s => s.tier)), now = Date.now();
+  const live = marks.filter(m => (m.end ?? m.at) > now - 30 * 60e3), week = live.filter(m => m.at < now + 7 * 86400e3), later = live.filter(m => m.at >= now + 7 * 86400e3);
+  // A dated event opens the sky of that moment. Anything else opens the object's own list of times.
+  const open = (m: Mark) => { if (m.kind === 'event') withFeature('timeTravel', () => jumpTo(new Date(m.at), m.obj)); else if (m.obj) push({ name: 'when', id: m.obj }); };
+  const rows = (list: Mark[]) => (
+    <div className="card list">{list.map(m => { const l = markLines(m); return (
+      <div className="item split" key={`${m.kind}|${m.obj}|${m.key}|${m.at}`}>
+        <button className="rowhit" onClick={() => open(m)}>
+          <SkyIcon sky={l.sky} />
+          <span className="grow"><span className="t">{l.title}{l.tag && <span className="tag">{l.tag}</span>}</span><span className="s num">{l.sub}</span></span>
+        </button>
+        <Bell m={m} />
+      </div>); })}</div>
+  );
+  if (!live.length) return (
+    <div className="card padded" style={{ alignItems: 'center', textAlign: 'center', padding: 28 }}>
+      <span className="gold"><Icon name="bell" size={30} /></span>
+      <p className="soft">{tt('saved.noEvents')}</p>
+    </div>
+  );
+  return (
+    <>
+      {week.length > 0 && <><div className="label">{tt('saved.week')}</div>{rows(week)}</>}
+      {later.length > 0 && <><div className="label">{tt('saved.later')}</div>{rows(later)}</>}
+      {!isNative ? <div className="note quiet">{tt('saved.alertsSoon')}</div>
+        : plus ? <div className="note quiet">{tt('saved.alertsOn')}</div>
+        : <button className="quota" onClick={() => openPaywall('alerts')}><Icon name="lock" size={14} /> {tt('saved.alertsPlus')}</button>}
+    </>
+  );
+}
+
 export function SavedScreen() {
   const tt = useT(), favs = useApp(s => s.favs), gifts = useApp(s => s.gifts), recent = useApp(s => s.recent).filter(id => !favs.includes(id)).slice(0, 8);
+  const [tab, setTab] = useState<'objects' | 'events'>('objects');
   useTick(5000);
   return (
     <div className="screen">
       <div className="screen-in">
         <h1 style={{ marginInline: 6 }}>{tt('saved.title')}</h1>
+        <div className="seg2" role="tablist">
+          <button role="tab" aria-selected={tab === 'objects'} className={tab === 'objects' ? 'on' : ''} onClick={() => setTab('objects')}>{tt('saved.objects')}</button>
+          <button role="tab" aria-selected={tab === 'events'} className={tab === 'events' ? 'on' : ''} onClick={() => setTab('events')}>{tt('saved.events')}</button>
+        </div>
+        {tab === 'events' ? <Events /> : <>
         <button className="secondary buy" onClick={() => openTab('find')}><Icon name="sky" size={18} />{tt('buy.title')}<span className="muted" style={{ fontWeight: 400 }}>· {tt('buy.only')}</span></button>
         {gifts.length > 0 && <>
           <div className="label">{tt('gift.mine')}</div>
@@ -45,6 +89,7 @@ export function SavedScreen() {
           </div>
         )}
         {recent.length > 0 && <><div className="label">{tt('saved.recent')}</div><Rows ids={recent} /></>}
+        </>}
       </div>
     </div>
   );

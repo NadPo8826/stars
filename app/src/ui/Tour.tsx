@@ -8,7 +8,7 @@ import type { Catalog } from '../core/catalog';
 import { getAbout, type About } from '../core/content';
 import { resetTime, setSimTime, simNow, toast, useApp } from '../core/store';
 import { can, openPaywall, useEntitlements } from '../core/entitlements';
-import { fmtNum, fmtTime, isRtl, t, useT } from '../core/i18n';
+import { fmtNum, fmtTime, isRtl, t, useT, loc } from '../core/i18n';
 import { headingIsAbsolute, startSensors, stopSensors, vibrate, type SensorStatus } from '../core/sensors';
 import type { ObjId } from '../core/types';
 import { goodMoment } from '../core/native';
@@ -112,18 +112,22 @@ export function endTour() {
 }
 
 let starting = false;
-/** Plans and starts the tour. By day it shows tonight's sky just after dark, and says so. Must run from a tap. */
-export async function startTour() {
+/** Plans and starts the tour. By day it shows tonight's sky just after dark, and says so. With `night` (any moment of a
+ *  day) it shows the sky just after dark on that day instead. Must run from a tap. */
+export async function startTour(night?: Date) {
   const s = useApp.getState(), cat = s.catalog; if (!cat || useTour.getState().on || starting) return;
   starting = true;
-  try { await begin(s, cat); } finally { starting = false; }
+  try { await begin(s, cat, night); } finally { starting = false; }
 }
-async function begin(s: ReturnType<typeof useApp.getState>, cat: Catalog) {
+async function begin(s: ReturnType<typeof useApp.getState>, cat: Catalog, night?: Date) {
   // Ask for the motion sensors first, while this still counts as the user's tap: iOS shows its prompt only then.
   const sensing: Promise<SensorStatus> = s.mode === 'sensor' ? Promise.resolve('granted') : s.sensor === 'unavailable' ? Promise.resolve('unavailable') : startSensors(q => skyRef.current?.setSensorQuaternion(q));
   const about = await getAbout(s.lang), { lat, lon } = s.location;
   let when = new Date(simNow()), shifted = false;
-  if (sunAltitude(when, lat, lon) > -6) {
+  if (night) {
+    const n = nightInfo(new Date(night.getFullYear(), night.getMonth(), night.getDate(), 12), lat, lon), dark = n.dusk ?? (n.sunset ? new Date(n.sunset.getTime() + 60 * MIN) : null);
+    if (dark) { when = new Date(dark.getTime() + 20 * MIN); shifted = true; }
+  } else if (sunAltitude(when, lat, lon) > -6) {
     let n = nightInfo(when, lat, lon);
     if (n.sunrise && n.sunrise.getTime() < when.getTime()) n = nightInfo(new Date(n.sunrise.getTime() + 12 * HOUR), lat, lon);
     const dark = n.dusk ?? (n.sunset ? new Date(n.sunset.getTime() + 60 * MIN) : null);
@@ -137,7 +141,7 @@ async function begin(s: ReturnType<typeof useApp.getState>, cat: Catalog) {
   useApp.setState({ sensor: status });
   useTour.setState({ on: true, stops, i: 0, about, shifted, back: s.mode, voice: false, follow, canFollow: follow });
   show(stops[0]);
-  const notes = [shifted ? t('tour.shifted', { time: fmtTime(when) }) : '', !follow ? t('tour.noSensor') : !headingIsAbsolute ? t('sky.calibrate') : ''].filter(Boolean);
+  const notes = [shifted ? (night ? t('tour.shiftedOn', { date: new Intl.DateTimeFormat(loc(), { day: 'numeric', month: 'long' }).format(when), time: fmtTime(when) }) : t('tour.shifted', { time: fmtTime(when) })) : '', !follow ? t('tour.noSensor') : !headingIsAbsolute ? t('sky.calibrate') : ''].filter(Boolean);
   notes.forEach((n, k) => window.setTimeout(() => { if (useTour.getState().on) toast(n, 4200); }, k * 4500));
 }
 

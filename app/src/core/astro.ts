@@ -102,7 +102,7 @@ export function riseTransitSet(target: ObjId | { ra: number; dec: number }, date
 const darkCache = new Map<string, [number, number] | null>();
 /** The dark part of the first night whose sunset comes after `after`: from the Sun going `depth` degrees under the horizon
  *  until it climbs back to there. Null when that night never gets so dark. */
-function darkSpan(after: number, lat: number, lon: number, depth: number): [number, number] | null {
+export function darkSpan(after: number, lat: number, lon: number, depth: number): [number, number] | null {
   const key = `${Math.round(after / 6e5)}|${lat}|${lon}|${depth}`, hit = darkCache.get(key); if (hit !== undefined) return hit;
   if (darkCache.size > 3000) darkCache.clear();
   const obs = new A.Observer(lat, lon, 0); let out: [number, number] | null = null;

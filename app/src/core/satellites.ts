@@ -97,6 +97,43 @@ export function visiblePasses(id: ObjId, from: Date, hours: number, lat: number,
   return out;
 }
 
+export type PassSky = 'dark' | 'dusk' | 'dawn' | 'day';
+export interface FullPass extends Pass {
+  /** Compass directions where it comes into view and where it leaves. */
+  azStart: number; azEnd: number;
+  /** How light the sky is at the peak. */
+  sky: PassSky;
+  /** True when it can really be seen: lit by the Sun while the sky here is dark enough. */
+  seen: boolean;
+  /** Why not, otherwise: the Sun is up here, or the satellite is in the Earth's shadow. */
+  why: 'day' | 'shadow' | null;
+}
+const fullCache = new Map<string, FullPass[]>();
+/** Every pass in the coming `hours` that climbs at least 10° above the horizon, whether or not it can be seen.
+ *  For a pass that can be seen, the times are those of the part that is visible. Kept for the hour. */
+export function allPasses(id: ObjId, from: Date, hours: number, lat: number, lon: number): FullPass[] {
+  const s = sats.find(x => x.id === id); if (!s || !(s.rec.no > 0) || 2 * Math.PI / s.rec.no > 225) return [];   // low orbits only: the high ones do not "pass"
+  const key = `${id}|${Math.floor(from.getTime() / 3600e3)}|${hours}|${lat.toFixed(1)}|${lon.toFixed(1)}|${loadedAt}`, hit = fullCache.get(key); if (hit) return hit;
+  if (fullCache.size > 12) fullCache.clear();
+  const obs = observer(lat, lon), out: FullPass[] = [], COARSE = 60e3, FINE = 10e3, t0 = from.getTime(), end = t0 + hours * 3600e3;
+  let sun = sunDir(from), sunAt = t0;
+  const at = (t: number) => { if (Math.abs(t - sunAt) > 600e3) { sun = sunDir(new Date(t)); sunAt = t; } return look(s, new Date(t), obs, sun); };
+  for (let t = t0; t < end; t += COARSE) {
+    if ((at(t)?.alt ?? -90) <= 0) continue;
+    let a = t; while (a - FINE >= t0 && (at(a - FINE)?.alt ?? -90) > 0) a -= FINE;   // back to where it came over the horizon
+    // The Sun's height here hardly bends over a few minutes: two readings and a straight line between them.
+    const s0 = sunAltitude(new Date(a), lat, lon), s1 = sunAltitude(new Date(a + 600e3), lat, lon), sunAlt = (u: number) => s0 + (s1 - s0) * (u - a) / 600e3;
+    const high: { u: number; alt: number; az: number; ok: boolean }[] = []; let u = a;
+    for (; u < a + 1800e3; u += FINE) { const l = at(u); if (!l || l.alt <= 0) break; if (l.alt > 10) high.push({ u, alt: l.alt, az: l.az, ok: l.sunlit && sunAlt(u) < -6 }); }
+    t = u;
+    if (!high.length) continue;
+    const vis = high.filter(h => h.ok), seen = vis.length >= 2, part = seen ? vis : high, peak = part.reduce((m, h) => (h.alt > m.alt ? h : m)), sa = sunAlt(peak.u);
+    out.push({ id, start: new Date(part[0].u), end: new Date(part[part.length - 1].u), peak: new Date(peak.u), maxAlt: peak.alt, azAtPeak: peak.az, azStart: part[0].az, azEnd: part[part.length - 1].az,
+      sky: sa >= -6 ? 'day' : sa < -12 ? 'dark' : s1 < s0 ? 'dusk' : 'dawn', seen, why: seen ? null : sa >= -6 ? 'day' : 'shadow' });
+  }
+  fullCache.set(key, out); return out;
+}
+
 const passCache = new Map<string, Pass | null>();
 /** The next pass in which the satellite can actually be seen (sunlit, in a dark sky), within three days. Cached for the hour. */
 export function nextVisiblePass(id: ObjId, from: Date, lat: number, lon: number): Pass | null {

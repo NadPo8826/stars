@@ -6,12 +6,16 @@ import { showerById, upcomingEvents } from './events';
 import { compassName, fmtTime, t } from './i18n';
 import { isNative, platform } from './native';
 import { ISS_ID, visiblePasses } from './satellites';
-import { useApp, type AlertPrefs } from './store';
+import { useApp, type AlertPrefs, type Mark } from './store';
 import type { ObjId } from './types';
 
 export type AlertKind = keyof AlertPrefs;
 /** How long before a Space Station pass the phone is asked to speak up. Phones may deliver a few minutes late, so the text gives the clock time. */
 const PASS_LEAD = 15 * 60e3, PASS_DAYS = 7, PASS_MIN_ALT = 30, SHOWER_MIN_RATE = 20, EVENT_MONTHS = 3, CHANNEL = 'sky';
+
+/** How a marked thing is worded. The screens set this, since the names of objects live with them. */
+let markText: (m: Mark) => { title: string; sub: string } = () => ({ title: '', sub: '' });
+export const setMarkText = (f: typeof markText) => { markText = f; };
 
 export interface PlannedAlert { at: Date; title: string; body: string; obj: ObjId | null; when: number; }
 
@@ -29,6 +33,17 @@ export function plannedAlerts(now = new Date()): PlannedAlert[] {
     else if (e.kind === 'planet' && alerts.events) out.push({ at: evening, when: evening.getTime(), obj: e.target, title: t('alert.tonight', { title: e.title }), body: e.detail });
     else if ((e.kind === 'solar' || e.kind === 'lunar') && alerts.events) out.push({ at: new Date(e.at.getTime() - 3600e3), when: e.at.getTime(), obj: e.target, title: t('alert.at', { title: e.title, time: fmtTime(e.at) }), body: e.detail });
   }
+  // What the user marked with the bell. Skipped where one of the switches above already covers the same moment.
+  const covered = (m: Mark) => out.some(a => a.obj === m.obj && Math.abs(a.when - m.at) < (m.kind === 'pass' ? 5 * 60e3 : 86400e3));
+  for (const m of useApp.getState().marks) {
+    if (m.at < soon || covered(m)) continue;
+    const { title, sub } = markText(m), day = new Date(m.at), evening = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 20, 30), eveBefore = new Date(evening.getTime() - (day.getHours() < 12 ? 86400e3 : 0));
+    if (m.kind === 'pass') out.push({ at: new Date(m.at - PASS_LEAD), when: m.at, obj: m.obj, title: t('alert.markPass', { name: title, time: fmtTime(day) }), body: sub });
+    else if (m.kind === 'window') out.push({ at: new Date(m.at - 30 * 60e3), when: m.at, obj: m.obj, title, body: sub });
+    // Something that shows before dawn is announced the evening before, not in the small hours.
+    else if (m.kind === 'back') out.push({ at: m.evening ? new Date(m.at - 30 * 60e3) : eveBefore, when: m.at, obj: m.obj, title, body: sub });
+    else out.push({ at: m.evKind === 'solar' || m.evKind === 'lunar' ? new Date(m.at - 3600e3) : eveBefore, when: m.at, obj: m.obj, title, body: sub });
+  }
   return out.filter(a => a.at.getTime() > soon).sort((a, b) => a.at.getTime() - b.at.getTime()).slice(0, 40);
 }
 
@@ -40,7 +55,7 @@ async function reschedule() {
   const { LN } = await plugin(), waiting = (await LN.getPending()).notifications;
   if (waiting.length) await LN.cancel({ notifications: waiting.map(n => ({ id: n.id })) });
   const a = useApp.getState().alerts;
-  if (!(a.iss || a.showers || a.events) || !can('alerts') || (await LN.checkPermissions()).display !== 'granted') return;
+  if (!(a.iss || a.showers || a.events || useApp.getState().marks.length) || !can('alerts') || (await LN.checkPermissions()).display !== 'granted') return;
   const list = plannedAlerts(); if (!list.length) return;
   if (platform === 'android') await LN.createChannel({ id: CHANNEL, name: t('alert.channel'), importance: 3, visibility: 1, lightColor: '#F2C879' });
   await LN.schedule({ notifications: list.map((p, i) => ({ id: 100 + i, title: p.title, body: p.body, largeBody: p.body, channelId: CHANNEL, smallIcon: 'ic_stat_star', iconColor: '#F2C879',
@@ -57,6 +72,14 @@ let timer = 0;
 /** The same, a moment later: for changes that come in bursts (place, language, purchase). */
 export function refreshAlertsSoon() { if (!isNative) return; window.clearTimeout(timer); timer = window.setTimeout(() => void refreshAlerts(), 2500); }
 
+/** After the user marks something: asks the phone for permission to remind them (the first time), then plans the reminders.
+ *  Does nothing on the web, or without Plus, where there are no reminders. */
+export async function askForAlerts() {
+  if (!isNative || !can('alerts')) return;
+  try { const { LN } = await plugin(); if ((await LN.checkPermissions()).display !== 'granted') await LN.requestPermissions(); } catch { /* no reminders then */ }
+  refreshAlertsSoon();
+}
+
 /** Switches one kind of alert on or off. Switching on asks the phone for permission the first time; false means it said no. */
 export async function setAlert(kind: AlertKind, on: boolean): Promise<boolean> {
   if (!isNative) return false;
@@ -71,7 +94,7 @@ export async function setAlert(kind: AlertKind, on: boolean): Promise<boolean> {
 /** Keeps the alerts current, and opens the right object when a notification is tapped. */
 export async function initAlerts(open: (obj: ObjId, when: number) => void) {
   if (!isNative) return;
-  useApp.subscribe((s, prev) => { if (s.location !== prev.location || s.lang !== prev.lang) refreshAlertsSoon(); });
+  useApp.subscribe((s, prev) => { if (s.location !== prev.location || s.lang !== prev.lang || s.marks !== prev.marks) refreshAlertsSoon(); });
   useEntitlements.subscribe((s, prev) => { if (s.tier !== prev.tier) refreshAlertsSoon(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshAlertsSoon(); });
   try {

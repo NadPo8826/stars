@@ -8,9 +8,25 @@ import { nameRegistry, publicNamesOn } from './registry';
 export type Screen =
   | { name: 'find' } | { name: 'tonight' } | { name: 'learn' } | { name: 'lesson'; id: string }
   | { name: 'object'; id: ObjId } | { name: 'settings' } | { name: 'location' } | { name: 'calibrate' } | { name: 'gallery'; kind?: 'stars' | 'constellations' | 'deepsky' | 'myths' } | { name: 'myth'; id: string } | { name: 'saved' }
-  | { name: 'buy'; id: ObjId } | { name: 'gift'; gid: string };
+  | { name: 'buy'; id: ObjId } | { name: 'gift'; gid: string } | { name: 'when'; id: ObjId };
 
 interface Clock { real: number; sim: number; rate: number; }
+
+/** Something in the sky the user marked with the bell, to find again under Saved and (in the store apps) to be reminded of.
+ *  A pass of a satellite, the hours an object can be seen on one night, the day an object comes back into view, or a dated
+ *  event such as an eclipse. Texts are made when shown, except for events, which keep theirs. */
+export interface Mark {
+  kind: 'pass' | 'window' | 'back' | 'event'; obj: ObjId | null;
+  /** When it starts, and for a pass or a window when it ends (ms). */
+  at: number; end?: number;
+  /** Pass: highest point and how light the sky is. Back: evening or morning sky. */
+  alt?: number; sky?: 'dark' | 'dusk' | 'dawn' | 'day'; evening?: boolean;
+  /** Event: its key in the list of coming events, what kind it is, and its texts as they were when marked. */
+  key?: string; evKind?: string; title?: string; detail?: string;
+}
+/** How far apart two readings of the same thing may be: orbits and searches give slightly different times from day to day. */
+const MARK_SLACK: Record<Mark['kind'], number> = { pass: 4 * 60e3, window: 6 * 3600e3, back: 3 * 86400e3, event: 2 * 86400e3 };
+export const markOf = (marks: Mark[], m: Mark) => marks.find(x => x.kind === m.kind && x.obj === m.obj && x.key === m.key && Math.abs(x.at - m.at) < MARK_SLACK[m.kind]) ?? null;
 
 export interface AppState {
   catalog: Catalog | null;
@@ -42,6 +58,8 @@ export interface AppState {
   /** Public names by star, as last heard from the naming server. Empty while public names are switched off. */
   publicNames: Record<string, PublicName>;
   recent: ObjId[];
+  /** What the user marked with the bell, soonest first. */
+  marks: Mark[];
   /** The object shown in the 3D close-up, the spot on the screen it grew out of (CSS pixels), and whether it is on its way out. */
   view3d: { id: ObjId; from: { x: number; y: number; r: number } | null; closing?: boolean } | null;
   /** Bumped when satellite data arrives so views re-read it. */
@@ -53,9 +71,9 @@ const DEFAULT_LAYERS: Layers = { lines: true, art: true, labels: true, ground: t
 
 const PKEY = 'starloom.prefs';
 export interface AlertPrefs { iss: boolean; showers: boolean; events: boolean; }
-type Prefs = Pick<AppState, 'lang' | 'langChosen' | 'alerts' | 'location' | 'night' | 'layers' | 'favs' | 'recent'>;
+type Prefs = Pick<AppState, 'lang' | 'langChosen' | 'alerts' | 'location' | 'night' | 'layers' | 'favs' | 'recent' | 'marks'>;
 function loadPrefs(): Partial<Prefs> { try { return JSON.parse(localStorage.getItem(PKEY) || '{}'); } catch { return {}; } }
-function savePrefs(s: AppState) { try { localStorage.setItem(PKEY, JSON.stringify({ lang: s.lang, langChosen: s.langChosen, alerts: s.alerts, location: s.location, night: s.night, layers: s.layers, favs: s.favs, recent: s.recent } satisfies Prefs)); } catch { /* storage may be blocked */ } }
+function savePrefs(s: AppState) { try { localStorage.setItem(PKEY, JSON.stringify({ lang: s.lang, langChosen: s.langChosen, alerts: s.alerts, location: s.location, night: s.night, layers: s.layers, favs: s.favs, recent: s.recent, marks: s.marks } satisfies Prefs)); } catch { /* storage may be blocked */ } }
 
 const GKEY = 'starloom.gifts';
 function loadGifts(): StarGift[] { try { return JSON.parse(localStorage.getItem(GKEY) || '[]'); } catch { return []; } }
@@ -73,6 +91,8 @@ export const useApp = create<AppState>(() => ({
   layers: { ...DEFAULT_LAYERS, ...(prefs.layers || {}) },
   selected: null, guide: null, timePanel: false, stack: [], bodies: [], toast: null, celebrate: null, satVersion: 0, view3d: null,
   favs: prefs.favs || [], recent: prefs.recent || [], gifts: loadGifts(), publicNames: {},
+  // Marks whose moment has passed are dropped when the app opens.
+  marks: (prefs.marks || []).filter(m => (m.end ?? m.at) > Date.now() - 2 * 3600e3),
 }));
 useApp.subscribe(savePrefs);
 useApp.subscribe((s, prev) => { if (s.gifts !== prev.gifts) { try { localStorage.setItem(GKEY, JSON.stringify(s.gifts)); } catch { /* storage full or blocked */ } } });
@@ -93,6 +113,12 @@ export const pop = () => set(s => ({ stack: s.stack.slice(0, -1) }));
 export const replaceTop = (sc: Screen) => set(s => ({ stack: [...s.stack.slice(0, -1), sc] }));
 export const goSky = () => set({ stack: [] });
 export const openTab = (name: 'find' | 'tonight' | 'learn' | 'saved') => set({ stack: [{ name }] });
+/** Marks something, or takes the mark off. Returns true when it is marked afterwards. */
+export function toggleMark(m: Mark): boolean {
+  const hit = markOf(get().marks, m);
+  set(s => ({ marks: hit ? s.marks.filter(x => x !== hit) : [...s.marks, m].sort((a, b) => a.at - b.at) }));
+  return !hit;
+}
 export const toggleFav = (id: ObjId) => set(s => ({ favs: s.favs.includes(id) ? s.favs.filter(x => x !== id) : [id, ...s.favs] }));
 export const addGift = (g: StarGift) => set(s => ({ gifts: [g, ...s.gifts.filter(x => x.gid !== g.gid)] }));
 export const updateGift = (gid: string, patch: Partial<StarGift>) => set(s => ({ gifts: s.gifts.map(g => g.gid === gid ? { ...g, ...patch } : g) }));

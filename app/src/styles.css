@@ -533,3 +533,27 @@ a.item { text-decoration: none; color: inherit; }
 .hero .d3-hero { cursor: pointer; }
 .hero::after { pointer-events: none; }
 @media (max-height: 640px) { .d3-head { top: calc(18px + var(--st)); inset-inline: 70px; } .d3-head h1 { font-size: 30px; } .d3-hint { display: none; } }
+
+/* ---- things with a time: sky-condition icon, bell, two-way switch, rows with their own button */
+.skyic { width: 38px; height: 38px; border-radius: 19px; flex: none; display: inline-flex; align-items: center; justify-content: center; background: var(--tile); color: var(--ice); }
+.skyic.dusk, .skyic.dawn { color: #F5A86A; }
+.skyic.day { color: #FFE08A; }
+.skyic.cal, .skyic.gold { color: var(--gold); }
+.bell { width: 44px; height: 44px; border-radius: 22px; flex: none; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line); color: var(--muted); }
+.bell.on { background: rgba(242, 200, 121, 0.18); border-color: rgba(242, 200, 121, 0.55); color: var(--gold); }
+.item .tag { display: inline-block; margin-inline-start: 7px; padding: 1px 8px; border-radius: 9px; font-size: 11px; font-weight: 600; line-height: 1.5; background: rgba(242, 200, 121, 0.16); color: var(--gold); vertical-align: 1px; white-space: nowrap; }
+.item.off > :not(.bell) { opacity: 0.45; }
+.item.split { padding: 0; gap: 0; }
+.item.split > .rowhit { flex: 1; min-width: 0; min-height: 64px; padding: 8px 14px; display: flex; align-items: center; gap: 12px; text-align: start; }
+.item.split > .bell { margin-inline-end: 12px; }
+.item .s.num, .item .t.num { white-space: normal; }
+.seg2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 24px; background: var(--tile); border: 1px solid var(--line); }
+.seg2 button { min-height: 40px; padding: 0 8px; border-radius: 20px; font-size: 14px; font-weight: 600; color: var(--muted); }
+.seg2 button.on { background: rgba(242, 200, 121, 0.16); color: var(--gold); }
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-inline: 6px; font-size: 12px; color: var(--muted); }
+.legend > span { display: inline-flex; align-items: center; gap: 5px; }
+.legend .skyic { width: auto; height: auto; background: none; }
+.note.quiet { background: var(--tile); border-color: var(--line); color: var(--muted); font-size: 13px; }
+button.times.below.whenlink { width: 100%; min-height: 32px; align-items: center; color: var(--gold-soft); text-align: start; }
+.datechip { position: relative; overflow: hidden; }
+.datechip input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; }

@@ -16,6 +16,7 @@ import { ArrivalWatcher, Celebration } from './ui/Celebration';
 import { SavedScreen } from './ui/SavedScreen';
 import { BuyStarScreen, GiftScreen } from './ui/NamingScreens';
 import { Object3DView } from './ui/Object3DView';
+import { WhenScreen } from './ui/WhenScreen';
 
 function screenFor(s: Screen) {
   switch (s.name) {
@@ -32,6 +33,7 @@ function screenFor(s: Screen) {
     case 'saved': return <SavedScreen />;
     case 'buy': return <BuyStarScreen id={s.id} key={s.id} />;
     case 'gift': return <GiftScreen gid={s.gid} key={s.gid} />;
+    case 'when': return <WhenScreen id={s.id} key={s.id} />;
   }
 }
 

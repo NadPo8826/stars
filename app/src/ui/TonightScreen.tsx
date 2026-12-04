@@ -1,18 +1,18 @@
 // Tonight: the Moon, when it gets dark, and a short list of things worth stepping outside for.
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { altAzOf, bodyStates, DEG, equToVec, moonPhaseAngle, mul, nightInfo, riseTransitSet, skyMatrix, type NightInfo } from '../core/astro';
 import { designationOf, getObj, nameOf, type Catalog } from '../core/catalog';
 import { simNow, useApp } from '../core/store';
-import { compassName, currentLang, fmtDate, fmtTime, t, useT } from '../core/i18n';
+import { compassName, currentLang, fmtDate, fmtTime, loc as locale, t, useT } from '../core/i18n';
 import { ISS_ID, satCount, visiblePasses } from '../core/satellites';
 import type { ObjId } from '../core/types';
 import { Chevron, fmtMag, showInSky, useTick } from './common';
-import { can, openPaywall, useEntitlements } from '../core/entitlements';
+import { can, openPaywall, useEntitlements, withFeature } from '../core/entitlements';
 import { Icon } from './icons';
 import { StargazingCard } from './Forecast';
 import { startTour } from './Tour';
 import { moonPhaseName } from './ObjectViews';
-import { ComingUp } from './ComingUp';
+import { ComingUp, jumpTo } from './ComingUp';
 
 const HOUR = 3600e3, MIN = 60e3;
 const PLANETS: ObjId[] = ['planet:mercury', 'planet:venus', 'planet:mars', 'planet:jupiter', 'planet:saturn'];
@@ -95,14 +95,24 @@ export function TonightScreen() {
   const tt = useT(), lang = useApp(s => s.lang), cat = useApp(s => s.catalog)!, loc = useApp(s => s.location), bodies = useApp(s => s.bodies), satV = useApp(s => s.satVersion);
   useTick(30000); useApp(s => s.clock);
   const now = new Date(simNow()), hour = Math.floor(now.getTime() / HOUR);   // the plan is recomputed at most hourly
-  const { night, events: planned } = useMemo(() => planNight(cat, new Date(simNow()), loc.lat, loc.lon), [cat, loc.lat, loc.lon, hour, satV]);
+  const tonight = useMemo(() => planNight(cat, new Date(simNow()), loc.lat, loc.lon), [cat, loc.lat, loc.lon, hour, satV]);
+  // Any other night can be looked at too. Nights are counted from the evening tonight's plan belongs to (after midnight that was yesterday's).
+  const [off, setOff] = useState(0), eve = tonight.night.sunset ?? now, eveKey = `${eve.getFullYear()}-${eve.getMonth()}-${eve.getDate()}`;
+  const dayAt = (k: number) => new Date(eve.getFullYear(), eve.getMonth(), eve.getDate() + k, 12), day = dayAt(off);
+  const other = useMemo(() => (off ? planNight(cat, dayAt(off), loc.lat, loc.lon) : null), [cat, loc.lat, loc.lon, off, eveKey, satV]);
+  const { night, events: planned } = other ?? tonight;
+  const apart = (k: number) => Math.round((dayAt(k).getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12).getTime()) / 86400e3);
+  const chip = (k: number) => (k === 0 ? tt('when.tonight') : apart(k) === 0 ? tt('when.evening') : apart(k) === 1 ? tt('when.tomorrow') : new Intl.DateTimeFormat(locale(), { weekday: 'short' }).format(dayAt(k)));
+  const dayMonth = (d: Date, month: 'long' | 'short' = 'long') => new Intl.DateTimeFormat(locale(), { day: 'numeric', month }).format(d), iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const heading = off === 0 ? tt('tonight.title') : apart(off) === 0 ? tt('tonight.titleEvening') : apart(off) === 1 ? tt('tonight.titleTomorrow') : tt('tonight.titleOn', { date: dayMonth(day) });
+  const pickDate = (v: string) => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(v); if (m) setOff(Math.max(0, Math.round((new Date(+m[1], +m[2] - 1, +m[3], 12).getTime() - dayAt(0).getTime()) / 86400e3))); };
   // Space Station pass times are part of Plus: without it the list says that there are passes, not when.
   const passes = can('satellites', useEntitlements(s => s.tier)), events = passes ? planned : planned.filter(e => e.key !== 'tonight.pass'), hiddenPasses = planned.length - events.length;
 
-  const angle = moonPhaseAngle(now), lit = bodies.find(b => b.id === 'moon')?.phase ?? (1 - Math.cos(angle * DEG)) / 2;
+  const moonAt = off ? new Date(day.getTime() + 10 * HOUR) : now, angle = moonPhaseAngle(moonAt), lit = (off ? null : bodies.find(b => b.id === 'moon')?.phase) ?? (1 - Math.cos(angle * DEG)) / 2;
   // The hours the stargazing verdict covers: from full darkness (or an hour after sunset) to dawn, never before now.
   const darkFrom = night.dusk?.getTime() ?? (night.sunset ? night.sunset.getTime() + HOUR : 0), darkTo = night.dawn?.getTime() ?? (night.sunrise ? night.sunrise.getTime() - HOUR : 0);
-  const wxFrom = Math.max(darkFrom, now.getTime()), wxTo = darkFrom ? darkTo : 0;
+  const wxFrom = off ? darkFrom : Math.max(darkFrom, now.getTime()), wxTo = darkFrom ? darkTo : 0;
   const advice = lit < 0.25 ? tt('tonight.moonDark') : lit > 0.7 ? tt('tonight.moonBright') : tt('tonight.moonSome');
   const place = loc.source === 'default' ? tt('loc.default') : loc.source === 'gps' ? tt('loc.current') : loc.name;
   const nameFor = (id: ObjId) => id === ISS_ID ? tt('sat.iss') : nameOf(getObj(cat, id, bodies), lang);
@@ -110,14 +120,21 @@ export function TonightScreen() {
     <div className="screen">
       <div className="screen-in">
         <div className="tonight-head">
-          <div className="eyebrow">{fmtDate(now)}{place && <> · <bdi>{place}</bdi></>}</div>
-          <h1>{tt('tonight.title')}</h1>
+          <div className="eyebrow">{fmtDate(off ? day : now)}{place && <> · <bdi>{place}</bdi></>}</div>
+          <h1>{heading}</h1>
+        </div>
+        <div className="chips scroll" role="group" aria-label={tt('tonight.pickDate')}>
+          {[0, 1, 2, 3, 4].map(k => <button key={k} className={'chip ' + (k === off ? 'on' : 'plain')} aria-pressed={k === off} onClick={() => setOff(k)}>{chip(k)}</button>)}
+          <label className={'chip datechip ' + (off > 4 ? 'on' : 'plain')}>
+            <Icon name="cal" size={16} />{off > 4 ? dayMonth(day, 'short') : tt('tonight.pickDate')}
+            <input type="date" aria-label={tt('tonight.pickDate')} min={iso(dayAt(0))} max={iso(dayAt(730))} value={iso(day)} onChange={e => pickDate(e.target.value)} />
+          </label>
         </div>
 
         <div className="card padded moon-card">
           <MoonDisc size={72} lit={lit} waxing={angle < 180} south={loc.lat < 0} />
           <div className="in">
-            <h3>{moonPhaseName(now)}</h3>
+            <h3>{moonPhaseName(moonAt)}</h3>
             <div className="muted num">{tt('obj.lit', { pct: Math.round(lit * 100) })}</div>
             <p className="soft">{advice}</p>
           </div>
@@ -129,16 +146,16 @@ export function TonightScreen() {
           <div className="tile"><b className="num">{fmtTime(night.sunrise)}</b><span>{tt('tonight.sunrise')}</span></div>
         </div>
         {!night.dusk && <div className="note">{tt('tonight.noDark')}</div>}
-        {wxTo > wxFrom && <StargazingCard from={wxFrom} to={wxTo} moonLit={lit} lat={loc.lat} lon={loc.lon} />}
-        <button className="promise tour-entry" onClick={() => void startTour()}>
-          <b><Icon name="play" size={16} />{tt('tour.title')}</b>
-          <span>{tt('tour.sub')}</span>
+        {wxTo > wxFrom && <StargazingCard from={wxFrom} to={wxTo} moonLit={lit} lat={loc.lat} lon={loc.lon} title={off ? tt('wx.titleOn') : undefined} />}
+        <button className="promise tour-entry" onClick={() => void startTour(off ? day : undefined)}>
+          <b><Icon name="play" size={16} />{tt(off ? 'tour.titleOn' : 'tour.title')}</b>
+          <span>{tt(off ? 'tour.subOn' : 'tour.sub')}</span>
         </button>
 
         <div className="label" role="heading" aria-level={2}>{tt('tonight.events')}</div>
         {events.length === 0 && !hiddenPasses ? <p className="muted" style={{ marginInline: 6 }}>{tt('tonight.none')}</p> : (
           <div className="card list">{events.map(e => (
-            <button className="item" key={e.id + e.key + e.at.getTime()} onClick={() => showInSky(e.id)}>
+            <button className="item" key={e.id + e.key + e.at.getTime()} onClick={() => (off ? withFeature('timeTravel', () => jumpTo(e.at, e.id)) : showInSky(e.id))}>
               <span className="time num">{fmtTime(e.at)}</span>
               <span className="grow">
                 <span className="t">{tt(e.key, { name: nameFor(e.id) })}</span>
@@ -148,7 +165,7 @@ export function TonightScreen() {
             </button>))}
             {hiddenPasses > 0 && <button className="item" onClick={() => openPaywall('satellites')}>
               <span className="time gold" style={{ display: 'inline-flex', justifyContent: 'center' }}><Icon name="lock" size={18} /></span>
-              <span className="grow"><span className="t">{tt('tonight.passLocked')}</span><span className="s">{tt('sat.plus')}</span></span>
+              <span className="grow"><span className="t">{tt(off ? 'when.passes' : 'tonight.passLocked')}</span><span className="s">{tt('sat.plus')}</span></span>
               <Chevron />
             </button>}</div>
         )}

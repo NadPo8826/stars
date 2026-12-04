@@ -33,7 +33,7 @@ function judge(f: Forecast, from: number, to: number, moonLit: number, lat: numb
   return { hours, mean, moonGlow, moon, verdict, sky, best };
 }
 
-export function StargazingCard({ from, to, moonLit, lat, lon }: { from: number; to: number; moonLit: number; lat: number; lon: number }) {
+export function StargazingCard({ from, to, moonLit, lat, lon, title }: { from: number; to: number; moonLit: number; lat: number; lon: number; /** Heading, when the night is not tonight. */ title?: string }) {
   const tt = useT(), plus = can('forecast', useEntitlements(s => s.tier));
   const [f, setF] = useState<Forecast | null | undefined>(undefined);
   useEffect(() => { let live = true; setF(undefined); void getForecast(lat, lon).then(x => { if (live) setF(x); }); return () => { live = false; }; }, [lat, lon]);
@@ -44,7 +44,7 @@ export function StargazingCard({ from, to, moonLit, lat, lon }: { from: number; 
   return (
     <div className={'card padded wx ' + night.verdict}>
       <div className="wx-head">
-        <div><div className="eyebrow">{tt('wx.title')}</div><h3>{tt(`wx.${night.verdict}` as StringKey)}</h3></div>
+        <div><div className="eyebrow">{title ?? tt('wx.title')}</div><h3>{tt(`wx.${night.verdict}` as StringKey)}</h3></div>
         <b className="num wx-pct">{fmtNum(Math.round(night.mean))}%<small>{tt('wx.cloud')}</small></b>
       </div>
       <p className="soft">{tt(`wx.${night.sky}` as StringKey)} · {tt(`wx.moon${night.moon}` as StringKey)}</p>

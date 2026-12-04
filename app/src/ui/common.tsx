@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { create } from 'zustand';
 import type { SkyRenderer, Hud } from '../sky/SkyRenderer';
 import { assetUrl, designationOf, getObj, nameOf } from '../core/catalog';
-import { altAzOf, bvToClass, bvToRgb, nextSeen, riseTransitSet, type NextSeen, type RiseSet, type Vec3 } from '../core/astro';
+import { altAzOf, bvToClass, bvToRgb, nextSeen, riseTransitSet, sunAltitude, type NextSeen, type RiseSet, type Vec3 } from '../core/astro';
 import { celebrateArrival, goSky, select, simNow, startGuide, toast, useApp } from '../core/store';
 import { compassName, compassShort, fmtNum, fmtTime, isRtl, loc, t, useT } from '../core/i18n';
 import type { StringKey } from '../core/i18n/en';
@@ -116,6 +116,11 @@ export function hiddenHint(info: ObjInfo, rs?: RiseSet | null): string | null {
   if (rs?.neverUp) return t('obj.neverUp');
   // The Sun and the Moon need no dark sky.
   if (o.id === 'sun' || o.id === 'moon') { if (rs === undefined) { try { rs = riseTransitSet(o.id, now, s.location.lat, s.location.lon); } catch { rs = null; } } return rs?.rise ? t('obj.visibleFrom', { time: fmtTime(rs.rise) }) : t('obj.belowNow'); }
+  return seenText(info);
+}
+/** When something can next really be seen: above the horizon with the sky dark. Also right for an object that is up now, in daylight. */
+function seenText(info: ObjInfo): string {
+  const o = info.obj, s = useApp.getState(), now = new Date(simNow());
   const fixed = o.kind === 'star' || o.kind === 'dso' || o.kind === 'constellation' || o.kind === 'shower' || o.kind === 'comet' || o.kind === 'asteroid';
   // Planets and the brightest stars show in twilight. Everything else waits for a properly dark sky.
   const depth = o.kind === 'planet' || (o.kind === 'star' && o.mag <= 1.5) ? 6 : 12;
@@ -152,6 +157,14 @@ export function showInSky(id: ObjId) {
   // Guiding with the arrow counts against the free tier's daily allowance.
   if (s.mode === 'sensor') withQuota('guide', () => { say(); startGuide(id); });
   else { say(); select(id); goSky(); useApp.setState({ timePanel: false }); window.setTimeout(() => skyRef.current?.flyTo(id), 60); window.setTimeout(() => celebrateArrival(id), 1150); }
+}
+
+/** For an object that is above the horizon while the Sun is up: when it can next be seen. Null when the sky is dark enough
+ *  already, when the object is below the horizon (see hiddenHint), and for the Sun, the Moon and satellites. */
+export function daylightHint(info: ObjInfo): string | null {
+  const o = info.obj; if (!info.up || o.kind === 'satellite' || o.kind === 'sun' || o.kind === 'moon' || o.kind === 'shower') return null;
+  const s = useApp.getState(); if (sunAltitude(new Date(simNow()), s.location.lat, s.location.lon) < -6) return null;
+  return seenText(info);
 }
 
 /** CSS variables for a star "portrait" tinted by its colour index. */
