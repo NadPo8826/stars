@@ -124,10 +124,23 @@ function buildSearch(cat: Catalog, lang: string) {
   };
   ['sun', 'moon', 'planet:mercury', 'planet:venus', 'planet:mars', 'planet:jupiter', 'planet:saturn', 'planet:uranus', 'planet:neptune', 'planet:pluto'].forEach(id => add(id, 100));
   // Well-known star patterns that are part of a constellation: searching for one finds the constellation.
-  const PATTERNS: Record<string, string[]> = { UMa: ['העגלה הגדולה', 'Big Dipper', 'Plough'], UMi: ['העגלה הקטנה', 'Little Dipper'] };
+  const PATTERNS: Record<string, string[]> = {
+    UMa: ['העגלה הגדולה', 'Big Dipper', 'Plough'], UMi: ['העגלה הקטנה', 'Little Dipper'],
+    Ori: ['חגורת אוריון', "Orion's Belt", 'Orions Belt', 'שלושת המלכים', 'Three Kings'],
+    Cas: ['ה-W של קסיופאה', 'האות W', 'W of Cassiopeia'],
+    Sgr: ['הקומקום', 'Teapot'], Cyg: ['צלב הצפון', 'Northern Cross'],
+    Peg: ['ריבוע פגסוס', 'הריבוע הגדול', 'Great Square'], Leo: ['המגל', 'Sickle'],
+    Her: ['אבן הראשה', 'Keystone'], Cru: ['צלב הדרום', 'Southern Cross'],
+  };
   cat.constellations.forEach(c => add('con:' + c.id, 60 - c.rank * 5, [c.id, c.common?.en ?? '', ...(PATTERNS[c.id] ?? [])]));
-  for (const [hip, sn] of Object.entries(cat.starNames)) if (sn.n) { const i = cat.hipIndex.get(+hip)!; add('star:' + hip, 50 - cat.mag[i] * 5); }
-  cat.dsos.forEach(o => add('dso:' + o.id, 30 - o.mag * 2, [o.ngc, /^M\d/.test(o.id) ? o.id.replace('M', 'messier ') : o.id]));
+  // Star groups that cross constellations: searching finds their brightest star.
+  const GROUPS: Record<string, string[]> = {
+    'star:91262': ['משולש הקיץ', 'Summer Triangle'],
+    'star:32349': ['משולש החורף', 'Winter Triangle', 'משושה החורף', 'Winter Hexagon'],
+  };
+  for (const [hip, sn] of Object.entries(cat.starNames)) if (sn.n) { const i = cat.hipIndex.get(+hip)!; add('star:' + hip, 50 - cat.mag[i] * 5, GROUPS['star:' + hip]); }
+  const CLUSTERS: Record<string, string[]> = { M45: ['פליאדות', 'כימה', 'שבע האחיות', 'Seven Sisters', 'Subaru'], M44: ['כוורת', 'Beehive'] };
+  cat.dsos.forEach(o => add('dso:' + o.id, 30 - o.mag * 2, [o.ngc, /^M\d/.test(o.id) ? o.id.replace('M', 'messier ') : o.id, ...(CLUSTERS[o.id] ?? [])]));
   searchCache = { lang, rows };
 }
 
