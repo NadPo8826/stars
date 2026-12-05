@@ -38,6 +38,9 @@ jobs:
         run: npm ci
       - name: Build the web app
         working-directory: app
+        env:
+          # RevenueCat's public app key for iOS (Settings → API keys in RevenueCat). Without it the app takes no payment.
+          VITE_RC_IOS_KEY: ${{ secrets.RC_IOS_KEY }}
         run: npm run build
       - name: Copy it into the iOS project
         working-directory: app

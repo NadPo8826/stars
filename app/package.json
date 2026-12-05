@@ -25,6 +25,7 @@
     "@fontsource/heebo": "^5.0.0",
     "@fontsource/inter": "^5.0.0",
     "@fontsource/marcellus": "^5.0.0",
+    "@revenuecat/purchases-capacitor": "^11.3.3",
     "astronomy-engine": "^2.1.19",
     "geomagnetism": "^0.2.0",
     "react": "^18.3.1",
