@@ -5,5 +5,3 @@ dist/
 *.raw
 *.raw.dim
 .DS_Store
-# the iPhone project is added once there is an Apple account (`npx cap add ios`)
-app/ios/

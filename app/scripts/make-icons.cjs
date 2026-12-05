@@ -13,7 +13,13 @@ const OUT = process.env.ICON_OUT || path.join(__dirname, '../public');
     android.push([path.join(d, 'ic_launcher.png'), 48 * k, 0.36, 'full', false], [path.join(d, 'ic_launcher_round.png'), 48 * k, 0.33, 'full', true],
       [path.join(d, 'ic_launcher_foreground.png'), 108 * k, 0.235, 'none', false], [path.join(d, 'ic_launcher_background.png'), 108 * k, 0, 'only', false]);
   }
-  for (const [file, size, ratio, back, round] of [...web, ...android]) {
+  // iOS: the one app icon the project wants (its transparency is removed afterwards, as the App Store requires), and the launch picture.
+  const IOS = path.join(__dirname, '../ios/App/App/Assets.xcassets'), ios = [];
+  if (fs.existsSync(IOS)) {
+    ios.push([path.join(IOS, 'AppIcon.appiconset/AppIcon-512@2x.png'), 1024, 0.36, 'full', false]);
+    for (const n of ['splash-2732x2732.png', 'splash-2732x2732-1.png', 'splash-2732x2732-2.png']) ios.push([path.join(IOS, 'Splash.imageset', n), 2732, 0.07, 'full', false]);
+  }
+  for (const [file, size, ratio, back, round] of [...web, ...android, ...ios]) {
     const p = await b.newPage({ viewport: { width: size, height: size } });
     await p.setContent(`<body style="margin:0;background:transparent"><canvas id="c" width="${size}" height="${size}"></canvas></body>`);
     await p.evaluate(([s, ratio, back, round]) => {
