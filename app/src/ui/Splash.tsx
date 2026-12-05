@@ -41,8 +41,8 @@ export function Splash({ ready, onDone }: { ready: boolean; onDone: () => void }
     return () => { live = false; window.clearTimeout(id); };
   }, []);
   useEffect(() => { if (!go || woven) return; opening.begun = true; const id = window.setTimeout(() => setWoven(true), 1750); return () => window.clearTimeout(id); }, [go]);
-  // Someone who has been here before goes straight on to the sky once the mark is woven and the data is in.
-  useEffect(() => { if (first || !woven || !ready) return; const id = window.setTimeout(() => { onDone(); void resumeLookingAround(); }, 450); return () => window.clearTimeout(id); }, [woven, ready]);
+  // Someone who has been here before goes straight on to the sky once the mark is woven and the data is in, after a moment to see the logo.
+  useEffect(() => { if (first || !woven || !ready) return; const id = window.setTimeout(() => { onDone(); void resumeLookingAround(); }, 1500); return () => window.clearTimeout(id); }, [woven, ready]);
   if (steps) return <FirstSteps onDone={onDone} />;
   return (
     <div className="splash">
