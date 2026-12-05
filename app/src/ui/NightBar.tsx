@@ -74,15 +74,15 @@ export function NightBar({ obj, compact, fallback = null }: { obj: SkyObj; compa
     return <div className="nightline num">{line}{compact && p.top && w.length > 0 && <span> · {tt('night.top', { t: time(p.top.f) })}</span>}</div>;
   }
 
-  // Hebrew reads the night from the right (evening) to the left (morning).
-  const rtl = document.documentElement.dir === 'rtl', x = (f: number) => (rtl ? W - PAD - f * (W - 2 * PAD) : PAD + f * (W - 2 * PAD)), y = (a: number) => Y0 - Math.max(0, a) / 90 * (Y0 - TOP);
+  // Time runs from left to right in every language, as on the charts people know (weather, the forecast bars here).
+  const x = (f: number) => PAD + f * (W - 2 * PAD), y = (a: number) => Y0 - Math.max(0, a) / 90 * (Y0 - TOP);
   const pt = (f: number) => { const i = Math.min(STEPS - 1, Math.floor(f * STEPS)), k = f * STEPS - i; return `${x(f).toFixed(1)} ${y(p.alt[i] + (p.alt[i + 1] - p.alt[i]) * k).toFixed(1)}`; };
   // One stretch of the curve, with the exact ends added to the samples between them.
   const curve = ([a, b]: Span) => { const fs = [a]; for (let i = Math.ceil(a * STEPS + 1e-6); i / STEPS < b; i++) fs.push(i / STEPS); fs.push(b); return fs.map((f, i) => (i ? 'L' : 'M') + pt(f)).join(''); };
   const area = (s: Span) => `${curve(s)}L${x(s[1]).toFixed(1)} ${Y0}L${x(s[0]).toFixed(1)} ${Y0}z`;
   // A label centred on `cx`, kept inside the picture.
   const label = (text: string, cx: number, cy: number, cls: string) => { const half = text.length * CHAR / 2 + 2; return <text className={cls} x={Math.max(half, Math.min(W - half, cx))} y={cy} textAnchor="middle">{text}</text>; };
-  const out = rtl ? 1 : -1, hours: number[] = [];
+  const out = -1, hours: number[] = [];
   for (let t = Math.ceil(p.t0 / 3600e3) * 3600e3; t < p.t0 + p.span; t += 3600e3) if (new Date(t).getHours() % 3 === 0) hours.push((t - p.t0) / p.span);
   const riseText = p.rise !== null ? tt('night.rise', { t: time(p.rise) }) : '', setText = p.set !== null ? tt('night.set', { t: time(p.set) }) : '';
   const topText = p.top ? tt('night.top', { t: time(p.top.f) }) : '', now = (simNow() - p.t0) / p.span, nowOn = now >= 0 && now <= 1;

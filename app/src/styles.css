@@ -645,6 +645,8 @@ img.sunphoto { filter: sepia(1) saturate(3.4) hue-rotate(-14deg) brightness(1.04
 .np-hour.np-nowt { fill: var(--text); }
 .np-dot { fill: var(--gold); }
 .np-top { fill: #FFF6DC; }
+/* A dark edge round the labels keeps them readable where the "now" line or the curve passes behind. */
+.np-edge, .np-peak { paint-order: stroke; stroke: #060918; stroke-width: 5px; stroke-linejoin: round; }
 .np-edge { font-size: 12px; font-weight: 600; fill: var(--gold-soft); }
 .np-peak { font-size: 12.5px; font-weight: 600; fill: var(--text); }
 .nightline { font-size: 13px; color: var(--soft); }
