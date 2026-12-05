@@ -83,7 +83,6 @@ export function FirstSteps({ onDone }: { onDone: () => void }) {
         <p className="fine">{tt('cal.tip')}</p>
         <div className="start">
           <button className="primary" disabled={busy} onClick={() => void point()}><Icon name="compass" size={20} />{tt('first.allow')}</button>
-          <button className="link" onClick={finish}>{tt('start.drag')}</button>
         </div>
       </>}
       <Dots at={step} />

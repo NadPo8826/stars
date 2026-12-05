@@ -151,8 +151,6 @@ void main() {
     col += lineCol * (edge * (0.80 + 0.35 * shimmer) + halo * 0.30);
   }
   col += vec3(1.0, 0.84, 0.52) * wave * (0.2 + M * 0.5 + edge);
-  float sp = step(0.9972, hash(floor(vUv * 190.0) + floor(uTime * 2.5))) * M;
-  col += vec3(1.0, 0.97, 0.9) * sp * 0.9;
   // The light is added to whatever is behind it. Alpha says how much of the background the figure covers: none where
   // it is dark, most of it under the bright lines. Over the map's own dark sky that changes nothing; in the camera view
   // it lets the camera picture show around and through the figure instead of being blacked out by the whole rectangle.

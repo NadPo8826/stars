@@ -89,6 +89,8 @@ for (const c of Object.values(cons)) {
   fs.copyFileSync(path.join(ART, file), path.join(OUT_ART, file));
   c.art = { f: file, w: s.image.size[0], h: s.image.size[1], a }; artCount++;
 }
+// The source names the Bears after the Dippers, which are only the star patterns inside them.
+if (cons.UMa?.n) cons.UMa.n.en = 'Great Bear'; if (cons.UMi?.n) cons.UMi.n.en = 'Little Bear';
 for (const c of Object.values(cons)) if (c.n?.he) c.n.he = c.n.he.replace(/(?<=[\u05d0-\u05ea])'/g, '\u05f3');
 for (const c of Object.values(cons)) if (c.n?.he === 'נחש מים/N') c.n.he = 'נחש המים'; if (cons.TrA?.n) cons.TrA.n.he = 'המשולש הדרומי';   // a stray marker in the source list
 fs.writeFileSync(path.join(OUT, 'constellations.json'), JSON.stringify(Object.values(cons)));
