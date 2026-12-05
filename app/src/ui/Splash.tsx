@@ -1,10 +1,9 @@
-// Opening screen: the Starloom mark weaves itself, then the user chooses how to look around.
-// Starting from a tap matters: iOS only shows its motion-access prompt in response to one.
+// Opening screen: the Starloom mark weaves itself while the app loads. A new user goes on to the first-launch screens;
+// everyone else goes straight to the sky.
 import { useEffect, useState } from 'react';
 import { useT } from '../core/i18n';
 import { opening, resumedAfterUpdate, updateChecked } from '../boot';
-import { toggleSensors } from './SkyView';
-import { Icon } from './icons';
+import { resumeLookingAround } from './SkyView';
 import { FirstSteps, isFirstLaunch } from './FirstSteps';
 
 // The mark is an astroid (four-point star) made of straight threads strung between four spokes, like string art on a loom.
@@ -32,7 +31,7 @@ const HOLD = 700;
 
 export function Splash({ ready, onDone }: { ready: boolean; onDone: () => void }) {
   // After an update that reloaded the page mid-animation, the mark is shown finished instead of weaving a second time.
-  const tt = useT(), [go, setGo] = useState(resumedAfterUpdate), [woven, setWoven] = useState(resumedAfterUpdate), [busy, setBusy] = useState(false);
+  const tt = useT(), [go, setGo] = useState(resumedAfterUpdate), [woven, setWoven] = useState(resumedAfterUpdate);
   // A new user goes on from here to two short screens (place, pointing the phone). Everyone else chooses how to look around right away.
   const [first] = useState(isFirstLaunch), [steps, setSteps] = useState(false);
   // The weaving waits a moment for the update check: if a newer build is about to replace this page, that should happen before the animation.
@@ -42,7 +41,8 @@ export function Splash({ ready, onDone }: { ready: boolean; onDone: () => void }
     return () => { live = false; window.clearTimeout(id); };
   }, []);
   useEffect(() => { if (!go || woven) return; opening.begun = true; const id = window.setTimeout(() => setWoven(true), 1750); return () => window.clearTimeout(id); }, [go]);
-  const point = async () => { setBusy(true); await toggleSensors(); onDone(); };
+  // Someone who has been here before goes straight on to the sky once the mark is woven and the data is in.
+  useEffect(() => { if (first || !woven || !ready) return; const id = window.setTimeout(() => { onDone(); void resumeLookingAround(); }, 450); return () => window.clearTimeout(id); }, [woven, ready]);
   if (steps) return <FirstSteps onDone={onDone} />;
   return (
     <div className="splash">
@@ -51,10 +51,6 @@ export function Splash({ ready, onDone }: { ready: boolean; onDone: () => void }
       <p className={'tag' + (woven ? ' in' : '')}>{tt('start.tagline')}</p>
       <div className="start">
         {woven && ready && first && <button className="primary only" onClick={() => setSteps(true)}>{tt('start.begin')}</button>}
-        {woven && ready && !first && <>
-          <button className="primary" disabled={busy} onClick={point}><Icon name="compass" size={20} />{tt('start.point')}</button>
-          <button className="link" onClick={onDone}>{tt('start.drag')}</button>
-        </>}
       </div>
       {first && <div className={'first-dots' + (woven && ready ? ' in' : '')} aria-hidden="true"><i className="on" /><i /><i /></div>}
     </div>

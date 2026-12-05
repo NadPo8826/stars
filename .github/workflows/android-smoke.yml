@@ -1,10 +1,9 @@
-# Runs each new Android test build on an emulator and saves pictures of it next to the build.
+# Runs the latest Android test build on an emulator and saves pictures of it next to the build.
 name: Android device check
+# Started by hand only (Actions → Android device check → Run workflow): the emulator on GitHub's machines sometimes
+# crashes halfway, which sent failure emails for builds that were fine.
 on:
   workflow_dispatch:
-  workflow_run:
-    workflows: ['Android test build']
-    types: [completed]
 
 permissions:
   contents: write

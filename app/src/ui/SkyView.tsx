@@ -117,10 +117,30 @@ export function SkyView() {
 /** Switches between dragging and pointing the phone. Must run from a tap so iOS can show its permission prompt. */
 export async function toggleSensors() {
   const s = useApp.getState();
-  if (s.mode === 'sensor') { stopSensors(); useApp.setState({ mode: 'touch', ar: false, guide: null, align: false }); return; }
+  if (s.mode === 'sensor') { stopSensors(); useApp.setState({ mode: 'touch', ar: false, guide: null, align: false }); rememberMode('touch'); return; }
   const status = await startSensors(q => skyRef.current?.setSensorQuaternion(q));
-  if (status === 'granted') { useApp.setState({ mode: 'sensor', sensor: 'granted' }); toast(headingIsAbsolute ? t('sky.sensorOn') : t('sky.calibrate'), 4200); }
+  if (status === 'granted') { useApp.setState({ mode: 'sensor', sensor: 'granted' }); rememberMode('sensor'); toast(headingIsAbsolute ? t('sky.sensorOn') : t('sky.calibrate'), 4200); }
   else { useApp.setState({ sensor: status, mode: 'touch' }); toast(t('sky.sensorDenied'), 4200); }
+}
+
+/** How the user last chose to look around, so the next opening can start the same way. */
+const MODE_KEY = 'starloom.mode';
+function rememberMode(m: 'touch' | 'sensor') { try { localStorage.setItem(MODE_KEY, m); } catch { /* private mode */ } }
+
+/** A returning user goes straight to the sky. If they last followed the phone, it follows again: at once where no permission
+ *  is needed, and on iPhone (which asks only after a touch) at the first touch of the screen. */
+export async function resumeLookingAround() {
+  let last: string | null = null; try { last = localStorage.getItem(MODE_KEY); } catch { /* ignore */ }
+  if (last === 'touch' || typeof DeviceOrientationEvent === 'undefined') return;
+  const askFirst = typeof (DeviceOrientationEvent as unknown as { requestPermission?: unknown }).requestPermission === 'function';
+  if (!askFirst) {
+    const status = await startSensors(q => skyRef.current?.setSensorQuaternion(q));
+    if (status === 'granted') useApp.setState({ mode: 'sensor', sensor: 'granted' });
+    return;
+  }
+  const once = () => { window.removeEventListener('touchend', once, true); window.removeEventListener('click', once, true); if (useApp.getState().mode !== 'sensor') void toggleSensors(); };
+  window.addEventListener('touchend', once, true); window.addEventListener('click', once, true);
+  toast(t('sky.touchToPoint'), 5000);
 }
 
 /** Opens the compass alignment on the sky. Must run from a tap, because it may first have to switch on following the phone. */

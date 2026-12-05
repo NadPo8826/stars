@@ -17,7 +17,7 @@ export const en = {
   'sky.pointPhone': 'Point at the sky',
   'sky.dragMode': 'Drag mode', 'sky.mode': 'Steering the sky',
   'sky.sensorOn': 'Move the phone to look around. Drag with one finger to steer by hand.', 'sky.manualOn': 'Drag mode. To follow the phone again, press the hand button at the side.',
-  'sky.sensorDenied': 'Motion sensors are not available here. Drag to look around.',
+  'sky.touchToPoint': 'Touch the screen, and the map will follow your phone.', 'sky.sensorDenied': 'Motion sensors are not available here. Drag to look around.',
   'sky.calibrate': 'If the sky looks turned, line it up in Settings → Compass calibration.',
   'sky.up': '{alt}° up',
   'sky.below': 'Below the horizon',
