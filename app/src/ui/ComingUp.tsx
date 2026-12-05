@@ -1,5 +1,5 @@
 // "Coming up": eclipses, meteor showers and other dated events. Tapping one moves the sky to that moment.
-import { withFeature } from '../core/entitlements';
+// That jump is free, as a taste of time travel; choosing any time yourself is part of Plus.
 import { useMemo } from 'react';
 import { upcomingEvents, type SkyEvent } from '../core/events';
 import { goSky, setRate, setSimTime, simNow, toast, useApp } from '../core/store';
@@ -11,7 +11,7 @@ import { skyRef } from './common';
 
 const fmtDay = (d: Date, withYear: boolean) => new Intl.DateTimeFormat(loc(), { day: 'numeric', month: 'short', ...(withYear ? { year: 'numeric' } : {}) }).format(d);
 
-/** Shows the sky as it will be at a moment, turned to an object if there is one. Part of Plus (time travel). */
+/** Shows the sky as it will be at a moment, turned to an object if there is one. */
 export function jumpTo(at: Date, target: ObjId | null) {
   setRate(0); setSimTime(at.getTime()); goSky(); useApp.setState({ selected: target, timePanel: false, guide: null });
   if (target) window.setTimeout(() => skyRef.current?.flyTo(target), 120);
@@ -29,7 +29,7 @@ export function ComingUp() {
       <div className="label" role="heading" aria-level={2}>{tt('events.title')}</div>
       <div className="card list">{events.map(e => (
         <div className="item split" key={e.key}>
-          <button className="rowhit" onClick={() => withFeature('timeTravel', () => jump(e))}>
+          <button className="rowhit" onClick={() => jump(e)}>
             <span className="time num" style={{ width: 62, fontSize: 15 }}>{fmtDay(e.at, e.at.getFullYear() !== thisYear)}</span>
             <span className="grow"><span className="t">{e.title}</span><span className="s num">{e.detail}</span></span>
           </button>

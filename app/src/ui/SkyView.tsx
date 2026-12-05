@@ -1,14 +1,14 @@
 // The live sky: mounts the renderer, turns touches into look/zoom/tap, and draws the chrome around it.
 import { useEffect, useRef, useState } from 'react';
 import { SkyRenderer } from '../sky/SkyRenderer';
-import { goSky, isLive, open3d, openTab, push, select, setTrim, simNow, stopGuide, toast, useApp } from '../core/store';
+import { goSky, isLive, open3d, openTab, push, resetTime, select, setTrim, simNow, stopGuide, toast, useApp } from '../core/store';
 import { has3d } from '../core/model3d';
 import { compassShort, fmtDateShort, fmtTime, isRtl, langDef, t, useT } from '../core/i18n';
 import type { StringKey } from '../core/i18n/en';
 import { assetUrl } from '../core/catalog';
 import { satellitesNow } from '../core/satellites';
 import { headingIsAbsolute, startSensors, stopSensors } from '../core/sensors';
-import { withFeature } from '../core/entitlements';
+import { can, withFeature } from '../core/entitlements';
 import { useTour } from './Tour';
 import { satLabel, skyPause, skyRef, useHud, useTick } from './common';
 import { Icon } from './icons';
@@ -179,7 +179,7 @@ export function Chrome() {
               <span className="gold" style={{ display: 'inline-flex' }}><Icon name="pin" size={16} /></span>
               <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{locName}</span>
             </button>
-            <button className={'chip glass num' + (live ? '' : ' on')} aria-label={tt('time.title')} onClick={() => withFeature('timeTravel', () => useApp.setState({ timePanel: !s.timePanel, selected: null }))}>
+            <button className={'chip glass num' + (live ? '' : ' on')} aria-label={tt('time.title')} onClick={() => (!live && !can('timeTravel') ? resetTime() : withFeature('timeTravel', () => useApp.setState({ timePanel: !s.timePanel, selected: null })))}>
               <Icon name="clock" size={16} />{fmtTime(now)}
             </button>
           </div>
