@@ -6,7 +6,7 @@ import { showerById, upcomingEvents } from './events';
 import { compassName, fmtTime, t } from './i18n';
 import { isNative, platform } from './native';
 import { ISS_ID, visiblePasses } from './satellites';
-import { useApp, type AlertPrefs, type Mark } from './store';
+import { toast, useApp, type AlertPrefs, type Mark } from './store';
 import type { ObjId } from './types';
 
 export type AlertKind = keyof AlertPrefs;
@@ -74,11 +74,25 @@ export function refreshAlertsSoon() { if (!isNative) return; window.clearTimeout
 
 /** After the user marks something: asks the phone for permission to remind them (the first time), then plans the reminders.
  *  Does nothing on the web, or without Plus, where there are no reminders. */
-export async function askForAlerts() {
-  if (!isNative || !can('alerts')) return;
-  try { const { LN } = await plugin(); if ((await LN.checkPermissions()).display !== 'granted') await LN.requestPermissions(); } catch { /* no reminders then */ }
+export async function askForAlerts(): Promise<boolean> {
+  if (!isNative || !can('alerts')) return true;
+  let ok = true;
+  try { const { LN } = await plugin(); let p = await LN.checkPermissions(); if (p.display !== 'granted') p = await LN.requestPermissions(); ok = p.display === 'granted'; } catch { /* no reminders then */ }
   refreshAlertsSoon();
+  return ok;
 }
+
+/** Opens this app's page in the phone's settings, where notifications can be switched back on.
+ *  Once someone has said no, the phone never asks again, so this is the only way back. */
+export async function openNotificationSettings() {
+  try {
+    const { NativeSettings, AndroidSettings, IOSSettings } = await import('capacitor-native-settings');
+    // On iPhone only the app's own page is allowed (Notifications is one tap inside it).
+    await NativeSettings.open({ optionAndroid: AndroidSettings.AppNotification, optionIOS: IOSSettings.App });
+  } catch { /* nothing to open */ }
+}
+/** The toast shown when notifications are off, with a button to the phone's settings. */
+export function toastNotificationsOff(msg: string) { toast(msg, 8000, { label: t('alert.openSettings'), run: () => void openNotificationSettings() }); }
 
 /** Switches one kind of alert on or off. Switching on asks the phone for permission the first time; false means it said no. */
 export async function setAlert(kind: AlertKind, on: boolean): Promise<boolean> {

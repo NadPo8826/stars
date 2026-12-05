@@ -14,8 +14,15 @@ import { Icon } from './icons';
 
 // ---------------------------------------------------------------------------------------------------------------
 export function Toast() {
-  const msg = useApp(s => s.toast);
-  return msg ? <div className="toast" role="status"><div>{msg}</div></div> : null;
+  const msg = useApp(s => s.toast), action = useApp(s => s.toastAction);
+  if (!msg) return null;
+  return (
+    <div className="toast" role="status">
+      <div className={action ? 'with-action' : undefined}>{msg}
+        {action && <button className="link" onClick={() => { useApp.setState({ toast: null, toastAction: null }); action.run(); }}>{action.label}</button>}
+      </div>
+    </div>
+  );
 }
 
 // --------------------------------------------------------------------------------------------------- time travel

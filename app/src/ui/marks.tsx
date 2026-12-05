@@ -1,6 +1,6 @@
 // Shared pieces for things in the sky that have a time: how a day and an hour are worded ("This evening 17:42"),
 // the small icon for how light the sky is, and the bell that marks something for the Events list under Saved.
-import { refreshAlertsSoon, askForAlerts, setMarkText } from '../core/alerts';
+import { refreshAlertsSoon, askForAlerts, setMarkText, toastNotificationsOff } from '../core/alerts';
 import { fmtTime, loc, t, useT } from '../core/i18n';
 import { ISS_ID } from '../core/satellites';
 import { markOf, toast, toggleMark, useApp, type Mark } from '../core/store';
@@ -47,7 +47,7 @@ export function Bell({ m }: { m: Mark }) {
   const press = (e: React.MouseEvent) => {
     e.stopPropagation();
     const now = toggleMark(m); toast(tt(now ? 'mark.saved' : 'mark.removed'), 2600);
-    if (now) void askForAlerts(); else refreshAlertsSoon();
+    if (now) void askForAlerts().then(ok => { if (!ok) toastNotificationsOff(tt('alert.deniedMark')); }); else refreshAlertsSoon();
   };
   return <button className={'bell' + (on ? ' on' : '')} aria-pressed={on} aria-label={tt(on ? 'mark.off' : 'mark.on')} onClick={press}><Icon name="bell" size={19} /></button>;
 }

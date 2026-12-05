@@ -9,7 +9,7 @@ import { DAILY_FREE, forgetLocalTier, openPaywall, purchases, quotaLeft, useEnti
 import type { GeoLocation, Layers } from '../core/types';
 import { BackButton, Chevron, legalUrl } from './common';
 import { isNative, storePage, supportLink } from '../core/native';
-import { setAlert, type AlertKind } from '../core/alerts';
+import { setAlert, toastNotificationsOff, type AlertKind } from '../core/alerts';
 import { Icon } from './icons';
 
 const LAYER_KEYS: (keyof Layers)[] = ['lines', 'art', 'labels', 'ground', 'milkyway', 'planets', 'dsos', 'satellites', 'paths'];
@@ -37,7 +37,7 @@ export function SettingsScreen() {
   // Hebrew among its languages, or when the app is already in Hebrew or a language was picked here before.
   const chosen = useApp(st => st.langChosen), showLang = lang === 'he' || chosen || (typeof navigator !== 'undefined' && (navigator.languages ?? [navigator.language]).some(l => /^(he|iw)\b/i.test(l)));
   const alerts = useApp(st => st.alerts), rate = storePage(), mail = supportLink(lang);
-  const flipAlert = (k: AlertKind, v: boolean) => { const go = () => void setAlert(k, v).then(ok => { if (!ok) toast(tt('alert.denied'), 6000); }); if (v) withFeature('alerts', go); else go(); };
+  const flipAlert = (k: AlertKind, v: boolean) => { const go = () => void setAlert(k, v).then(ok => { if (!ok) toastNotificationsOff(tt('alert.denied')); }); if (v) withFeature('alerts', go); else go(); };
   const setNight = (v: boolean) => { const go = () => useApp.setState({ night: v }); if (v) withFeature('nightVision', go); else go(); };
   return (
     <div className="screen solid">

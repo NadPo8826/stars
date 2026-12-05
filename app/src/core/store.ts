@@ -55,6 +55,8 @@ export interface AppState {
   stack: Screen[];
   bodies: BodyState[];
   toast: string | null;
+  /** A button on the toast, when there is something to do about it. */
+  toastAction: { label: string; run: () => void } | null;
   /** Bought star whose "you found it" celebration is playing now. */
   celebrate: string | null;
   /** Objects the user marked with a heart, newest first, and the last few object pages opened. */
@@ -95,7 +97,7 @@ export const useApp = create<AppState>(() => ({
   mode: 'touch', sensor: 'unknown', ar: false, arMix: 0.6,
   night: !!prefs.night,
   layers: { ...DEFAULT_LAYERS, ...(prefs.layers || {}) },
-  selected: null, guide: null, align: false, intro: false, compassTrim: Number.isFinite(prefs.compassTrim) ? prefs.compassTrim! : 0, timePanel: false, stack: [], bodies: [], toast: null, celebrate: null, satVersion: 0, view3d: null,
+  selected: null, guide: null, align: false, intro: false, compassTrim: Number.isFinite(prefs.compassTrim) ? prefs.compassTrim! : 0, timePanel: false, stack: [], bodies: [], toast: null, toastAction: null, celebrate: null, satVersion: 0, view3d: null,
   favs: prefs.favs || [], recent: prefs.recent || [], gifts: loadGifts(), publicNames: {},
   // Marks whose moment has passed are dropped when the app opens.
   marks: (prefs.marks || []).filter(m => (m.end ?? m.at) > Date.now() - 2 * 3600e3),
@@ -171,7 +173,7 @@ export const select = (id: ObjId | null) => set({ selected: id });
 export const setLayer = (k: keyof Layers, v: boolean) => set(s => ({ layers: { ...s.layers, [k]: v } }));
 export const setLocation = (location: GeoLocation) => set({ location });
 let toastTimer = 0;
-export function toast(msg: string, ms = 3200) { set({ toast: msg }); window.clearTimeout(toastTimer); toastTimer = window.setTimeout(() => set({ toast: null }), ms); }
+export function toast(msg: string, ms = 3200, action: AppState['toastAction'] = null) { set({ toast: msg, toastAction: action }); window.clearTimeout(toastTimer); toastTimer = window.setTimeout(() => set({ toast: null, toastAction: null }), ms); }
 /** Start guiding to an object: closes screens and shows the arrow overlay. */
 export function startGuide(id: ObjId) { set({ guide: id, selected: id, stack: [], timePanel: false }); }
 export const stopGuide = () => set({ guide: null });
