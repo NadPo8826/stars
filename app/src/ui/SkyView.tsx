@@ -119,7 +119,7 @@ export async function toggleSensors() {
   const s = useApp.getState();
   if (s.mode === 'sensor') { stopSensors(); useApp.setState({ mode: 'touch', ar: false, guide: null, align: false }); rememberMode('touch'); return; }
   const status = await startSensors(q => skyRef.current?.setSensorQuaternion(q));
-  if (status === 'granted') { useApp.setState({ mode: 'sensor', sensor: 'granted' }); rememberMode('sensor'); toast(headingIsAbsolute ? t('sky.sensorOn') : t('sky.calibrate'), 4200); }
+  if (status === 'granted') { useApp.setState({ mode: 'sensor', sensor: 'granted' }); rememberMode('sensor'); if (!useApp.getState().stack.length) toast(headingIsAbsolute ? t('sky.sensorOn') : t('sky.calibrate'), 4200); }
   else { useApp.setState({ sensor: status, mode: 'touch' }); toast(t('sky.sensorDenied'), 4200); }
 }
 
@@ -138,8 +138,15 @@ export async function resumeLookingAround() {
     if (status === 'granted') useApp.setState({ mode: 'sensor', sensor: 'granted' });
     return;
   }
-  const once = () => { window.removeEventListener('touchend', once, true); window.removeEventListener('click', once, true); if (useApp.getState().mode !== 'sensor') void toggleSensors(); };
-  window.addEventListener('touchend', once, true); window.addEventListener('click', once, true);
+  // Only a tap on the sky itself turns it on: a tap on a button or a tab means something else, and a drag means dragging.
+  const once = (e: Event) => {
+    if (!(e.target instanceof Element) || !e.target.closest('.sky') || useApp.getState().stack.length) return;
+    window.removeEventListener('click', once, true);
+    if (useApp.getState().mode !== 'sensor') void toggleSensors();
+  };
+  window.addEventListener('click', once, true);
+  // Choosing drag mode, or opening another screen first, drops the offer.
+  const unsub = useApp.subscribe((st, prev) => { if (st.stack.length && !prev.stack.length) { window.removeEventListener('click', once, true); unsub(); } });
   toast(t('sky.touchToPoint'), 5000);
 }
 
