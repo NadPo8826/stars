@@ -679,3 +679,10 @@ img.sunphoto { filter: sepia(1) saturate(3.4) hue-rotate(-14deg) brightness(1.04
 .drawer-grip { align-self: center; width: 100%; height: 22px; margin: -10px 0 -6px; display: flex; align-items: center; justify-content: center; touch-action: none; cursor: grab; flex: none; }
 .drawer-grip i { width: 38px; height: 5px; border-radius: 3px; background: rgba(198, 206, 234, 0.35); }
 .drawer.folded > :not(.drawer-grip):not(.drawer-keep):not(:nth-child(2)) { display: none !important; }
+
+/* Landscape picker in Settings */
+.land-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+.land-card { display: flex; flex-direction: column; gap: 6px; padding: 0 0 8px; border-radius: 14px; background: var(--tile); border: 2px solid transparent; overflow: hidden; color: var(--muted); font-size: 12px; font-weight: 500; text-align: center; line-height: 1.25; }
+.land-card canvas { display: block; width: 100%; aspect-ratio: 8 / 5; }
+.land-card span { padding: 0 6px; }
+.land-card.on { border-color: var(--gold); color: var(--text, #eef2ff); font-weight: 600; }

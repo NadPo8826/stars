@@ -11,6 +11,7 @@ import { BackButton, Chevron, legalUrl } from './common';
 import { isNative, storePage, supportLink } from '../core/native';
 import { setAlert, toastNotificationsOff, type AlertKind } from '../core/alerts';
 import { Icon } from './icons';
+import { landPreview, type LandKind } from '../sky/landscape';
 
 const LAYER_KEYS: (keyof Layers)[] = ['lines', 'art', 'labels', 'ground', 'milkyway', 'planets', 'dsos', 'satellites', 'paths'];
 const MAX_ROWS = 80;
@@ -27,6 +28,36 @@ function Toggle({ on, label, hint, onChange }: { on: boolean; label: string; hin
       {hint ? <span className="txt">{label}<small>{hint}</small></span> : label}<span className="switch" />
     </button>
   );
+}
+
+/** Choice of the painted landscape on the ground, each with a small picture of it. */
+function LandPicker() {
+  const tt = useT(), land = useApp(s => s.land);
+  const opts = ['auto', 'country', 'lake'] as const;
+  return <>
+    <div className="label">{tt('land.title')}</div>
+    <div className="land-row">
+      {opts.map(o => <button key={o} className={'land-card' + (land === o ? ' on' : '')} aria-pressed={land === o} onClick={() => useApp.setState({ land: o })}>
+        <LandThumb kind={o} />
+        <span>{tt(`land.${o}` as StringKey)}</span>
+      </button>)}
+    </div>
+  </>;
+}
+function LandThumb({ kind }: { kind: 'auto' | LandKind }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const c = ref.current; if (!c) return;
+    const id = window.setTimeout(() => {
+      if (kind !== 'auto') { landPreview(kind, false, c); return; }
+      // half countryside, half lake, split on the diagonal
+      const a = document.createElement('canvas'), b = document.createElement('canvas'); a.width = b.width = c.width; a.height = b.height = c.height;
+      landPreview('country', false, a); landPreview('lake', false, b);
+      const g = c.getContext('2d')!; g.drawImage(a, 0, 0); g.save(); g.beginPath(); g.moveTo(c.width * 0.62, 0); g.lineTo(c.width, 0); g.lineTo(c.width, c.height); g.lineTo(c.width * 0.38, c.height); g.closePath(); g.clip(); g.drawImage(b, 0, 0); g.restore();
+    }, 60);
+    return () => clearTimeout(id);
+  }, [kind]);
+  return <canvas ref={ref} width={240} height={150} />;
 }
 
 export function SettingsScreen() {
@@ -55,6 +86,7 @@ export function SettingsScreen() {
         <div className="card" style={{ padding: '2px 16px' }}>
           {LAYER_KEYS.map(k => <Toggle key={k} on={layers[k]} label={tt(`layer.${k}` as StringKey)} onChange={v => setLayer(k, v)} />)}
         </div>
+        {layers.ground && <LandPicker />}
         <div className="card" style={{ padding: '2px 16px' }}>
           <Toggle on={night} label={tt('settings.night')} hint={tt('settings.nightHint')} onChange={setNight} />
         </div>

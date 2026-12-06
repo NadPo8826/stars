@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
-import { assetUrl, designationOf, getObj, nameOf, type Catalog } from '../core/catalog';
+import { assetUrl, getObj, nameOf, type Catalog } from '../core/catalog';
 import { bodyDir, bodyStates, bvToRgb, DEG, jupiterMoons, equToVec, mul, skyMatrix, worldFromAltAz, type BodyState, type Vec3 } from '../core/astro';
 import { satInfo } from '../core/satellites';
 import { isSmallBody, smallBodiesNow, smallCount, smallInfo } from '../core/smallbodies';
@@ -15,7 +15,7 @@ import { saturnMoons } from '../core/moons';
 import type { StringKey } from '../core/i18n/en';
 import { activeShowers, showerById } from '../core/events';
 import type { Layers, ObjId } from '../core/types';
-import { paintLandscape, SPAN_DEG, TOP_DEG } from './landscape';
+import { paintLandscape, SPAN_DEG, TOP_DEG, type LandPref } from './landscape';
 import { ART_FRAG, ART_VERT, BG_FRAG, DIR_VERT, DSO_FRAG, DSO_VERT, GROUND_FRAG, STAR_FRAG, STAR_VERT } from './shaders';
 
 const MW_OPACITY = 0.42;             // Milky Way strength (0 hidden … 1 full photo)
@@ -108,7 +108,7 @@ export class SkyRenderer {
   private focus: string | null = null;
   private lang = 'en'; private fontDisplay = 'serif'; private fontBody = 'sans-serif'; private rtl = false;
   private cardinals: string[] = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
-  private conLabels: Label[] = []; private starLabels: Label[] = []; private figureStars = new Map<string, Label[]>(); private dsoLabels: Label[] = [];
+  private conLabels: Label[] = []; private starLabels: Label[] = []; private dsoLabels: Label[] = [];
   private conRects: { id: ObjId; x: number; y: number; w: number; h: number }[] = [];
   private skyM = new THREE.Matrix4(); private lastBodies = -1e15; private time = 0; private lat = 0; private lon = 0;
   private hudTimer = 0; private focusTimer = 0; private frameNo = 0;
@@ -137,11 +137,12 @@ export class SkyRenderer {
     this.ground.visible = false;
   }
   /** Paints the landscape for the place (after the current frame, so moving the location never stalls the view). */
-  private landSeed = -1; private landTimer = 0;
+  land: LandPref = 'auto';
+  private landKey = ''; private landTimer = 0;
   private updateLandscape(s: number) {
-    if (s === this.landSeed) return; this.landSeed = s; clearTimeout(this.landTimer);
+    const key = s + '|' + this.land; if (key === this.landKey) return; this.landKey = key; clearTimeout(this.landTimer);
     this.landTimer = window.setTimeout(() => {
-      const { night, day } = paintLandscape(s), u = (this.ground.material as THREE.ShaderMaterial).uniforms;
+      const { night, day } = paintLandscape(s, this.land), u = (this.ground.material as THREE.ShaderMaterial).uniforms;
       const tex = (c: HTMLCanvasElement) => { const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.colorSpace = THREE.NoColorSpace; return t; };
       (u.uNight.value as THREE.Texture | null)?.dispose(); (u.uDayTex.value as THREE.Texture | null)?.dispose();
       u.uNight.value = tex(night); u.uDayTex.value = tex(day); this.landReady = true;
@@ -384,28 +385,10 @@ export class SkyRenderer {
     const c = this.cat;
     this.conLabels = c.constellations.map(k => ({ id: 'con:' + k.id, v: v3(equToVec(k.c[0], k.c[1])), mag: k.rank, text: nameOf(getObj(c, 'con:' + k.id), lang) }));
     this.starLabels = Object.entries(c.starNames).filter(([, s]) => s.n).map(([hip]) => { const i = c.hipIndex.get(+hip)!; return { id: 'star:' + hip, v: v3(equToVec(c.ra[i], c.dec[i])), mag: c.mag[i], text: nameOf(getObj(c, 'star:' + hip), lang) }; }).sort((a, b) => a.mag - b.mag);
-    // Every star of each figure that has no proper name, named by its letter (α Lyn), for the constellation in focus.
-    const named = new Set(this.starLabels.map(l => l.id)), bright: number[] = [];
-    for (let i = 0; i < c.count; i++) if (c.mag[i] < 6.5) bright.push(i);
-    const ups = bright.map(i => v3(equToVec(c.ra[i], c.dec[i]))), xyz = new Float32Array(ups.length * 3);
-    ups.forEach((u, q) => { xyz[q * 3] = u.x; xyz[q * 3 + 1] = u.y; xyz[q * 3 + 2] = u.z; });
-    this.figureStars.clear();
-    for (const k of c.constellations) {
-      const list: Label[] = [], seen = new Set<string>();
-      for (const line of k.lines) for (let j = 0; j < line.length; j += 2) {
-        const v = v3(equToVec(line[j], line[j + 1])); let best = -1, bd = 0.99998;
-        for (let q = 0, n = ups.length; q < n; q++) { const d = xyz[q * 3] * v.x + xyz[q * 3 + 1] * v.y + xyz[q * 3 + 2] * v.z; if (d > bd) { bd = d; best = q; } }
-        if (best < 0) continue; const i = bright[best], id = 'star:' + c.hip[i];
-        if (named.has(id) || seen.has(id)) continue; seen.add(id);
-        const o = getObj(c, id); if (!o) continue;
-        list.push({ id, v: ups[best], mag: c.mag[i], text: designationOf(c, o, lang).replace(/^HIP \d+$/, '') });
-      }
-      this.figureStars.set(k.id, list.filter(l => l.text));
-    }
     // Which figure each named star belongs to, so the stars of the constellation in focus are always named.
     for (const k of c.constellations) for (const line of k.lines) for (let j = 0; j < line.length; j += 2) {
       const v = v3(equToVec(line[j], line[j + 1]));
-      for (const st of this.starLabels) if (st.v.dot(v) > 0.999999) { (st.cons ??= []).includes(k.id) || st.cons.push(k.id); break; }
+      for (const st of this.starLabels) if (st.v.dot(v) > 0.99998) { (st.cons ??= []).includes(k.id) || st.cons.push(k.id); break; }
     }
     this.dsoLabels = c.dsos.map(o => ({ id: 'dso:' + o.id, kind: o.kind, v: v3(equToVec(o.ra, o.dec)), mag: o.mag, text: o.alt ? nameOf(getObj(c, 'dso:' + o.id), lang) : o.id })).sort((a, b) => a.mag - b.mag);
   }
@@ -777,18 +760,27 @@ export class SkyRenderer {
       // More names near the middle of the view, only the brightest at the edges: the eye reads the centre.
       // The stars of the constellation in focus are always named.
       const half = Math.min(89, this.fov * 0.5 * Math.hypot(1, W / H)) * DEG, fwdSky = fwd.clone().applyMatrix4(this.skyM.clone().invert());
+      // A label goes to the right of its star, or, when that is taken, to the left, above or below it.
+      const place = (x: number, y: number, tw: number, h: number, gap: number): [number, number, CanvasTextAlign] | null => {
+        if (free(x + gap - 1, y - h / 2, tw + 4, h)) return [x + gap, y, 'left'];
+        if (free(x - gap - tw - 3, y - h / 2, tw + 4, h)) return [x - gap, y, 'right'];
+        if (free(x - tw / 2 - 2, y - gap - h, tw + 4, h)) return [x, y - gap - h / 2 + 1, 'center'];
+        if (free(x - tw / 2 - 2, y + gap, tw + 4, h)) return [x, y + gap + h / 2, 'center'];
+        return null;
+      };
+      // The figure in focus first: every star of it that has a name gets it, ahead of the stars around it.
       for (const s of this.starLabels) {
-        if (s === north || (s.mag > magLim + 1.3 && s.id !== this.selected && !s.cons)) continue;
-        const inFocus = !!s.cons?.some(k => this.shown.has(k)), off = Math.acos(clamp(s.v.dot(fwdSky), -1, 1)) / half;
-        if (!inFocus && s.id !== this.selected && s.mag > magLim + 1.3 - 2 * clamp(off, 0, 1)) continue;
+        if (s === north || !s.cons?.some(k => this.shown.has(k)) || !vis(s.v)) continue;
+        const bright = s.mag < 1.2, font = `${bright ? 600 : 500} ${bright ? 12.5 : 11.5}px ${this.fontBody}`; g.font = font;
+        const at = place(p.x, p.y, g.measureText(s.text).width, 16, 9); if (at) text(s.text, at[0], at[1], font, bright ? TEXT : 'rgba(205,214,240,0.86)', at[2]);
+      }
+      for (const s of this.starLabels) {
+        if (s === north || s.cons?.some(k => this.shown.has(k)) || (s.mag > magLim + 1.3 && s.id !== this.selected)) continue;
+        const off = Math.acos(clamp(s.v.dot(fwdSky), -1, 1)) / half;
+        if (s.id !== this.selected && s.mag > magLim + 1.3 - 2 * clamp(off, 0, 1)) continue;
         if (!vis(s.v)) continue;
         const bright = s.mag < 1.2, font = `${bright ? 600 : 500} ${bright ? 12.5 : 11.5}px ${this.fontBody}`; g.font = font; const tw = g.measureText(s.text).width;
         if (free(p.x + 8, p.y - 8, tw + 4, 16)) text(s.text, p.x + 9, p.y, font, bright ? TEXT : 'rgba(205,214,240,0.86)');
-      }
-      // the other stars of the figure in focus, by their letter
-      for (const k of this.shown) for (const f of this.figureStars.get(k) ?? []) {
-        if (!vis(f.v)) continue; const font = `500 10.5px ${this.fontBody}`; g.font = font; const tw = g.measureText(f.text).width;
-        if (free(p.x + 7, p.y - 7, tw + 4, 14)) text(f.text, p.x + 8, p.y, font, 'rgba(198,206,234,0.72)');
       }
       // deep-sky objects: the atlas symbol for the type (or the photo, where one is showing) and, when zoomed or bright, the name
       if (this.layers.dsos) for (const o of this.dsoLabels) {

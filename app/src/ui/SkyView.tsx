@@ -29,7 +29,7 @@ export function SkyView() {
     const el = wrap.current!, fit = () => r.resize(el.clientWidth || 1, el.clientHeight || 1);
     const ro = new ResizeObserver(fit); ro.observe(el); fit();
     let namedFrom: unknown = null, publicFrom: unknown = null;
-    const apply = (s = useApp.getState()) => { activity.t = performance.now(); r.layers = s.layers; r.selected = s.selected; r.guide = s.guide; r.yawOffset = s.compassTrim; r.ar = s.ar; r.arMix = s.arMix; r.mode = s.mode; if (s.ar) r.fov = 62;
+    const apply = (s = useApp.getState()) => { activity.t = performance.now(); r.layers = s.layers; r.land = s.land; r.selected = s.selected; r.guide = s.guide; r.yawOffset = s.compassTrim; r.ar = s.ar; r.arMix = s.arMix; r.mode = s.mode; if (s.ar) r.fov = 62;
       if (namedFrom !== s.gifts || publicFrom !== s.publicNames) { namedFrom = s.gifts; publicFrom = s.publicNames; r.named = s.gifts.map(g => ({ id: g.obj, name: g.name }));
         const own = new Set(s.gifts.map(g => g.obj)); r.publicNamed = Object.values(s.publicNames).filter(p => !own.has(p.obj)).map(p => ({ id: p.obj, name: p.name })); } };
     apply(); const unsub = useApp.subscribe(apply);

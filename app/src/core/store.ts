@@ -72,6 +72,8 @@ export interface AppState {
   view3d: { id: ObjId; from: { x: number; y: number; r: number } | null; closing?: boolean } | null;
   /** Bumped when satellite data arrives so views re-read it. */
   satVersion: number;
+  /** Look of the ground: changes with the place, or always the countryside or the lake. */
+  land: 'auto' | 'country' | 'lake';
 }
 
 const DEFAULT_LOCATION: GeoLocation = { lat: 31.78, lon: 35.22, name: '', source: 'default' };
@@ -79,9 +81,9 @@ const DEFAULT_LAYERS: Layers = { lines: true, art: true, labels: true, ground: t
 
 const PKEY = 'starloom.prefs';
 export interface AlertPrefs { iss: boolean; showers: boolean; events: boolean; }
-type Prefs = Pick<AppState, 'lang' | 'langChosen' | 'alerts' | 'location' | 'night' | 'layers' | 'favs' | 'recent' | 'marks' | 'compassTrim'>;
+type Prefs = Pick<AppState, 'lang' | 'langChosen' | 'alerts' | 'location' | 'night' | 'land' | 'layers' | 'favs' | 'recent' | 'marks' | 'compassTrim'>;
 function loadPrefs(): Partial<Prefs> { try { return JSON.parse(localStorage.getItem(PKEY) || '{}'); } catch { return {}; } }
-function savePrefs(s: AppState) { try { localStorage.setItem(PKEY, JSON.stringify({ lang: s.lang, langChosen: s.langChosen, alerts: s.alerts, location: s.location, night: s.night, layers: s.layers, favs: s.favs, recent: s.recent, marks: s.marks, compassTrim: s.compassTrim } satisfies Prefs)); } catch { /* storage may be blocked */ } }
+function savePrefs(s: AppState) { try { localStorage.setItem(PKEY, JSON.stringify({ lang: s.lang, langChosen: s.langChosen, alerts: s.alerts, location: s.location, night: s.night, land: s.land, layers: s.layers, favs: s.favs, recent: s.recent, marks: s.marks, compassTrim: s.compassTrim } satisfies Prefs)); } catch { /* storage may be blocked */ } }
 
 const GKEY = 'starloom.gifts';
 function loadGifts(): StarGift[] { try { return JSON.parse(localStorage.getItem(GKEY) || '[]'); } catch { return []; } }
@@ -96,6 +98,7 @@ export const useApp = create<AppState>(() => ({
   clock: { real: Date.now(), sim: Date.now(), rate: 1 },
   mode: 'touch', sensor: 'unknown', ar: false, arMix: 0.6,
   night: !!prefs.night,
+  land: prefs.land === 'country' || prefs.land === 'lake' ? prefs.land : 'auto',
   layers: { ...DEFAULT_LAYERS, ...(prefs.layers || {}) },
   selected: null, guide: null, align: false, intro: false, compassTrim: Number.isFinite(prefs.compassTrim) ? prefs.compassTrim! : 0, timePanel: false, stack: [], bodies: [], toast: null, toastAction: null, celebrate: null, satVersion: 0, view3d: null,
   favs: prefs.favs || [], recent: prefs.recent || [], gifts: loadGifts(), publicNames: {},

@@ -89,10 +89,12 @@ function grass(g: G, y0: number, c1: string, c2: string, night: boolean) {
 }
 
 export type LandKind = 'country' | 'lake';
+/** The user's choice in Settings: a view that changes from place to place, or always the same kind. */
+export type LandPref = 'auto' | LandKind;
 
-function paint(kind: LandKind, night: boolean, s: number): HTMLCanvasElement {
-  const c = document.createElement('canvas'); c.width = PX_W; c.height = PX_H;
-  const g = c.getContext('2d')!; g.scale(PX_W / W, PX_H / H); seed = s;
+function paint(kind: LandKind, night: boolean, s: number, pxW = PX_W): HTMLCanvasElement {
+  const pxH = Math.round(pxW * SPAN_DEG / 360), c = document.createElement('canvas'); c.width = pxW; c.height = pxH;
+  const g = c.getContext('2d')!; g.scale(pxW / W, pxH / H); seed = s;
   const skyLow = night ? '#1d2a55' : '#a9c0dc';
   if (kind === 'country') {
     const P = night ? { far: ['#33407a', '#26315e'], mid: ['#1c2650', '#151d3e'], near: ['#0f1630', '#090e20'], tree: ['#060914', '#141d38'] }
@@ -123,8 +125,17 @@ function paint(kind: LandKind, night: boolean, s: number): HTMLCanvasElement {
 }
 
 /** Night and day canvases for a place. The kind and the shapes follow the seed, so each place keeps its own view. */
-export function paintLandscape(s: number): { night: HTMLCanvasElement; day: HTMLCanvasElement; kind: LandKind } {
+export function paintLandscape(s: number, pref: LandPref = 'auto'): { night: HTMLCanvasElement; day: HTMLCanvasElement; kind: LandKind } {
   const n = Math.floor(Math.abs(s) * 1000) + 7;
-  const kind: LandKind = n % 3 === 0 ? 'lake' : 'country';
+  const kind: LandKind = pref !== 'auto' ? pref : n % 3 === 0 ? 'lake' : 'country';
   return { night: paint(kind, true, n), day: paint(kind, false, n), kind };
+}
+
+/** A small picture of a kind of view, for Settings: a slice of the day painting around the horizon. */
+export function landPreview(kind: LandKind, night: boolean, out: HTMLCanvasElement) {
+  const src = paint(kind, night, kind === 'lake' ? 3108 : 3107, 1600), g = out.getContext('2d')!;
+  const top = Math.round(src.height * 0.0), h = Math.round(src.height * 0.55), w = h * out.width / out.height;
+  g.fillStyle = night ? '#0b1126' : '#8fb0d8'; g.fillRect(0, 0, out.width, out.height);
+  const sk = g.createLinearGradient(0, 0, 0, out.height); sk.addColorStop(0, night ? '#03050f' : '#3f73bd'); sk.addColorStop(0.5, night ? '#16224a' : '#a9c0dc'); g.fillStyle = sk; g.fillRect(0, 0, out.width, out.height);
+  g.drawImage(src, 0, top, w, h, 0, 0, out.width, out.height);
 }
