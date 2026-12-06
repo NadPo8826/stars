@@ -222,6 +222,7 @@ export const he: Strings = {
   'cert.notePublic': 'שם ציבורי באפליקציית Starloom. אין זה שם אסטרונומי רשמי.',
   'legal.title': 'תנאים ופרטיות', 'legal.terms': 'תנאי שימוש', 'legal.privacy': 'מדיניות פרטיות', 'legal.agree': 'בקנייה אתם מאשרים את {terms} ואת {privacy}.', 'legal.agreeTerms': 'תנאי השימוש', 'legal.agreePrivacy': 'מדיניות הפרטיות',
   'pay.renew': 'מינוי חודשי ומינוי שנתי מתחדשים אוטומטית עד שמבטלים אותם. אפשר לבטל בכל רגע בהגדרות החשבון בחנות.',
+  'pay.appOnly': 'Plus זמין באפליקציית Starloom לאייפון. הורידו את האפליקציה ונסו שבוע בחינם.', 'pay.getApp': 'להורדת האפליקציה', 'buy.appOnly': 'קניית שם נעשית באפליקציית Starloom לאייפון.',
   'pay.restore': 'שחזור רכישה', 'pay.notNow': 'לא עכשיו', 'pay.once': 'רכישה חד־פעמית', 'pay.year': 'לשנה', 'pay.month': 'לחודש',
   'feature.ar': 'תצוגת המצלמה', 'feature.timeTravel': 'המסע בזמן', 'feature.guide': 'ההכוונה אל עצמים', 'feature.fullArticles': 'הערכים המלאים',
   'feature.lessons': 'כל השיעורים', 'feature.satellites': 'זמני המעבר של הלוויינים', 'feature.deepSky': 'הגלקסיות והערפיליות',

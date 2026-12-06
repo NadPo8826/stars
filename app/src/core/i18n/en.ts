@@ -221,6 +221,7 @@ export const en = {
   'cert.notePublic': 'A public name in the Starloom app. It is not an official astronomical name.',
   'legal.title': 'Terms and privacy', 'legal.terms': 'Terms of use', 'legal.privacy': 'Privacy policy', 'legal.agree': 'By purchasing you agree to the {terms} and the {privacy}.', 'legal.agreeTerms': 'terms of use', 'legal.agreePrivacy': 'privacy policy',
   'pay.renew': 'Monthly and yearly plans renew automatically until cancelled. You can cancel at any time in your store account settings.',
+  'pay.appOnly': 'Plus is available in the Starloom app for iPhone. Get the app to try it free for a week.', 'pay.getApp': 'Get the app', 'buy.appOnly': 'Names are bought in the Starloom app for iPhone.',
   'pay.restore': 'Restore purchase', 'pay.notNow': 'Not now', 'pay.once': 'One-time purchase', 'pay.year': 'Per year', 'pay.month': 'Per month',
   'feature.ar': 'the camera view', 'feature.timeTravel': 'time travel', 'feature.guide': 'guided finding', 'feature.fullArticles': 'full articles',
   'feature.lessons': 'all lessons', 'feature.satellites': 'satellite pass times', 'feature.deepSky': 'galaxies and nebulae',

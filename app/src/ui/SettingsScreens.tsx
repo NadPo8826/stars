@@ -45,7 +45,7 @@ export function SettingsScreen() {
         <div className="head"><BackButton onClick={pop} /><h1>{tt('settings.title')}</h1></div>
         {tier === 'plus' ? <div className="card padded plus-on">
           <b><Icon name="check" size={18} />{tt('plus.active')}</b>
-          {!purchases().real && <button className="secondary" onClick={() => void forgetLocalTier()}>{tt('plus.testReset')}</button>}
+          {!purchases().real && !purchases().appOnly && <button className="secondary" onClick={() => void forgetLocalTier()}>{tt('plus.testReset')}</button>}
         </div> : <button className="promise" onClick={() => openPaywall('plus')}>
           <b><Icon name="sky" size={18} />{tt('pay.title')}</b>
           <span>{tt('plus.pitch')}</span>

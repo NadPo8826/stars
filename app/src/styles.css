@@ -63,6 +63,7 @@ h1, h2, h3, p { margin: 0; }
 .tile { padding: 10px 4px; border-radius: 14px; background: var(--tile); display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; min-width: 0; }
 .tile b { font-size: 16px; font-weight: 600; white-space: nowrap; line-height: 24px; }
 .tile span { font-size: 11px; color: var(--muted); }
+a.primary { text-decoration: none; }
 .primary { min-height: 50px; padding: 0 20px; border-radius: 25px; background: var(--gold); color: var(--gold-ink); font-size: 15px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: 1; }
 .secondary { min-height: 50px; padding: 0 18px; border-radius: 25px; background: var(--tile); border: 1px solid var(--line); font-size: 14px; font-weight: 500; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .actions { display: flex; gap: 8px; align-items: center; }

@@ -10,7 +10,7 @@ import { isRtl, t, useT } from '../core/i18n';
 import type { StringKey } from '../core/i18n/en';
 import type { ObjId, StarGift } from '../core/types';
 import { BackButton, LegalAgree, objInfo, orbStyle, showInSky, type ObjInfo } from './common';
-import { goodMoment, nativeShareImage, nativeShareLink } from '../core/native';
+import { APP_STORE_URL, goodMoment, nativeShareImage, nativeShareLink } from '../core/native';
 import { Icon } from './icons';
 import { Logo } from './Splash';
 
@@ -115,8 +115,10 @@ export function BuyStarScreen({ id }: { id: ObjId }) {
         </div>
         <StylePicker value={style} onChange={setStyle} />
         <CertPreview info={info} style={style} g={{ gid: 'preview', obj: id, name: name.trim() || tt('cert.sample'), from: from.trim(), message: message.trim(), at, photo }} />
+        {purchases().appOnly ? <div className="card padded"><AppOnlyNaming /></div> : <>
         {!purchases().real && <p className="credit">{tt('buy.testMode')}</p>}
         <div className="bar"><button className="primary" disabled={busy || !name.trim()} onClick={() => void buy()} style={name.trim() ? undefined : { opacity: 0.6 }}>{tt('buy.cta', { price })}</button></div>
+        </>}
       </div>
     </div>
   );
@@ -205,4 +207,13 @@ function GiftView({ g, info }: { g: StarGift; info: ObjInfo }) {
       </div>
     </div>
   );
+}
+
+/** On the website names are not sold: a way to the app instead of the buy button. */
+function AppOnlyNaming() {
+  const tt = useT();
+  return (<>
+    <p className="soft">{tt('buy.appOnly')}</p>
+    <a className="primary" href={APP_STORE_URL} target="_blank" rel="noopener noreferrer">{tt('pay.getApp')}</a>
+  </>);
 }

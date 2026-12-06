@@ -24,6 +24,8 @@ export function supportLink(lang: string): string | null {
 /** The app's page in each store, for the "Rate Starloom" row in Settings. */
 const STORE_PAGE: Record<string, string> = { android: 'https://play.google.com/store/apps/details?id=app.starloom.skymap', ios: 'https://apps.apple.com/app/id6843472591?action=write-review' };
 export const storePage = () => STORE_PAGE[platform] || null;
+/** Where the website sends people to get the app (and with it Plus and star names). */
+export const APP_STORE_URL = 'https://apps.apple.com/app/id6843472591';
 
 /** Android's back button: `handle` closes whatever is open and returns true, or returns false when only the sky is left, which sends the app to the background. */
 export async function onNativeBack(handle: () => boolean) {

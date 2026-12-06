@@ -11,6 +11,7 @@ import type { ObjId } from '../core/types';
 import type { Hud } from '../sky/SkyRenderer';
 import { LegalAgree, objInfo, useHud, useObjInfo, useTick } from './common';
 import { Icon } from './icons';
+import { APP_STORE_URL } from '../core/native';
 
 // ---------------------------------------------------------------------------------------------------------------
 export function Toast() {
@@ -332,6 +333,15 @@ export function ARLayer() {
 }
 
 // ------------------------------------------------------------------------------------------------------- paywall
+/** On the website nothing is sold: this replaces the buy buttons with a way to the app. */
+export function AppOnly() {
+  const tt = useT();
+  return (<>
+    <p className="soft">{tt('pay.appOnly')}</p>
+    <a className="primary" href={APP_STORE_URL} target="_blank" rel="noopener noreferrer">{tt('pay.getApp')}</a>
+    <div className="actions"><button className="secondary" onClick={closePaywall}>{tt('pay.notNow')}</button></div>
+  </>);
+}
 export function Paywall() {
   const feature = useEntitlements(s => s.paywallFor);
   return feature ? <PaywallCard key={feature} feature={feature} /> : null;
@@ -372,19 +382,20 @@ function PaywallCard({ feature }: { feature: PaywallReason }) {
         <h2 id={uid} className="display">{tt('pay.title')}</h2>
         <p className="soft">{body}</p>
         <ul className="pay-list">{PAY_POINTS.map(k => <li key={k}><Icon name="check" size={15} />{tt(k)}</li>)}</ul>
+        {purchases().appOnly ? <AppOnly /> : <>
         {products.map(p => (
           <button key={p.id} className={p.period === 'year' ? 'primary' : 'primary alt'} disabled={busy} onClick={() => void buy(p.id)}>
             <span>{tt(`pay.plan.${p.period}`)}</span>
             <small>{trials[p.id] && p.period === 'year' ? tt('pay.price.yearTrial', { days: trials[p.id], price: prices[p.id] || p.price }) : tt(`pay.price.${p.period}`, { price: prices[p.id] || p.price })}</small>
           </button>
         ))}
-        {!purchases().real && <p className="credit">{tt('buy.testMode')}</p>}
         <div className="actions">
           <button className="secondary" disabled={busy} onClick={() => void restore()}>{tt('pay.restore')}</button>
           <button className="secondary" onClick={closePaywall}>{tt('pay.notNow')}</button>
         </div>
+        </>}
         <p className="ov-note muted" role="status">{note}</p>
-        <p className="credit pay-legal">{products.some(p => p.period !== 'once') && <>{tt('pay.renew')}<br /></>}<LegalAgree /></p>
+        {!purchases().appOnly && <p className="credit pay-legal">{products.some(p => p.period !== 'once') && <>{tt('pay.renew')}<br /></>}<LegalAgree /></p>}
       </div>
     </div>
   );

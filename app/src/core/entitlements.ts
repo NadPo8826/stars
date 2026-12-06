@@ -55,6 +55,8 @@ export interface PurchaseProvider {
   buy(productId: string): Promise<boolean>;
   /** False for the built-in stand-in, which takes no payment. */
   readonly real: boolean;
+  /** True on the public website: nothing can be bought there, the paywall points to the app instead. */
+  readonly appOnly?: boolean;
 }
 
 const KEY = 'starloom.tier';
@@ -67,7 +69,20 @@ export const localProvider: PurchaseProvider = {
   real: false,
 };
 
-let provider: PurchaseProvider = localProvider;
+/** The public website sells nothing and unlocks nothing: Plus and names are bought in the apps.
+ *  It ignores any tier left in this browser's storage, so editing storage does not unlock anything. */
+export const webProvider: PurchaseProvider = {
+  async currentTier() { return 'free'; },
+  async prices() { return {}; },
+  async purchase() { throw new Error('purchases are made in the app'); },
+  async restore() { return 'free'; },
+  async buy() { return false; },
+  real: false,
+  appOnly: true,
+};
+
+// The stand-in that unlocks without payment exists only on the development server.
+let provider: PurchaseProvider = import.meta.env.DEV ? localProvider : webProvider;
 export function setPurchaseProvider(p: PurchaseProvider) { provider = p; void refreshTier(); }
 export const purchases = () => provider;
 

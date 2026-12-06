@@ -41,6 +41,8 @@ jobs:
         run: node scripts/small-bodies.mjs || echo "could not refresh comets and asteroids; using the committed copy"
       - name: Build
         working-directory: app
+        env:
+          WEB_CSP: '1'
         run: npm run build
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
