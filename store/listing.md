@@ -23,7 +23,7 @@ Texts in code blocks are final wording, and each one is checked against the stor
 | Countries | All countries and regions, in both stores |
 | Who sees which page | A phone set to Hebrew gets the Hebrew page (name, texts, pictures). Every other phone gets the English page |
 | Hebrew in the English page | Not mentioned, by the owner's decision (2 Dec 2026): the English texts and pictures say nothing about Hebrew. The Hebrew page says "בעברית ובאנגלית" |
-| Languages row on the App Store page | Open decision for the native build. Declaring Hebrew in the iOS build (`CFBundleLocalizations` with `he`, `he.lproj`) makes Apple print "Languages: English, Hebrew" on every country's page. Leaving it out keeps that row English-only; the app then has to read the phone's language through the Capacitor Device plugin, and the two iOS permission pop-ups stay in English for Hebrew users. Google Play shows no such row |
+| Languages row on the App Store page | Decided (6 Dec 2026): keep it. The iOS build declares English and Hebrew, so Apple shows "Languages: English, Hebrew" on every page; that also gives Hebrew users Hebrew permission pop-ups |
 | Category (Apple) | Primary: Education. Secondary: Reference |
 | Category (Google Play) | Education |
 | Price | Free, with in-app purchases |
