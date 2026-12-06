@@ -196,7 +196,7 @@ Starloom הופכת את הטלפון לחלון אל שמי הלילה. מרי�
 
 Starloom Plus
 השימוש ב־Starloom חינם. Plus מוסיף את תצוגת המצלמה, המסע בזמן, הסיור המלא בשמי הלילה, תחזית הצפייה לפי שעות, זמני המעבר של תחנת החלל, הערכים המלאים, כל השיעורים, וחיפוש והכוונה בלי הגבלה יומית.
-אפשר לקנות Plus לחודש, לשנה, או פעם אחת לתמיד. מינוי חודשי ומינוי שנתי מתחדשים אוטומטית, אלא אם מבטלים אותם לפחות 24 שעות לפני סוף התקופה. אפשר לנהל או לבטל אותם בכל רגע בהגדרות החשבון בחנות.
+אפשר לקנות Plus לחודש, לשנה, או בתשלום אחד. מינוי חודשי ומינוי שנתי מתחדשים אוטומטית, אלא אם מבטלים אותם לפחות 24 שעות לפני סוף התקופה. אפשר לנהל או לבטל אותם בכל רגע בהגדרות החשבון בחנות.
 
 תנאי שימוש: https://starloomapp.com/terms.html
 מדיניות פרטיות: https://starloomapp.com/privacy.html
@@ -262,7 +262,7 @@ Display names (30) and descriptions (Apple allows 45), English:
 ```text max=30 each
 Plus for a month
 Plus for a year
-Plus forever
+Plus, one payment
 Name a star
 Name a bright star
 Name a famous star
@@ -288,7 +288,7 @@ Display names and descriptions, Hebrew (same order):
 ```text max=30 each
 Plus לחודש
 Plus לשנה
-Plus לתמיד
+Plus בתשלום אחד
 שם לכוכב
 שם לכוכב בהיר
 שם לכוכב מפורסם
@@ -386,7 +386,7 @@ Starloom is a sky map. No sign-in is needed: all features open straight after la
 
 Sensors: the map follows the phone's direction after the motion permission is allowed. Without it, the map is moved by dragging. Location is optional: a city can be picked instead (Settings > Location).
 
-Starloom Plus: an auto-renewable subscription (monthly or yearly) or a one-time lifetime purchase. The purchase screen opens from Settings, or from any Plus feature such as Camera view or Time travel. Terms of use and privacy policy links are on that screen and in Settings.
+Starloom Plus: an auto-renewable subscription (monthly or yearly) or a one-time purchase. The purchase screen opens from Settings, or from any Plus feature such as Camera view or Time travel. Terms of use and privacy policy links are on that screen and in Settings.
 
 Naming ("Name a star"): a consumable purchase that lets the user attach a name of their own to a star, a constellation, a planet or the Moon. The name is a label inside Starloom only. It is shown on the buyer's sky map and to people the buyer shares a link with. The purchase screen, the certificate and the terms of use all state that the name is not an official astronomical name and gives no ownership or other rights. To try it: open any star, tap the naming button under its details, and use a sandbox account.
 

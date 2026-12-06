@@ -173,7 +173,7 @@ export const en = {
   'sat.visible': 'Sunlit and visible now', 'sat.shadow': 'In Earth’s shadow now', 'sat.height': 'Height above Earth', 'sat.speed': 'Speed',
 
   'pay.title': 'Starloom Plus', 'pay.body': 'Unlock {feature} and everything else in Plus.', 'pay.cta': 'Unlock Plus',
-  'pay.bodyPlus': 'Everything in Starloom, with no daily limits.',
+  'pay.bodyPlus': 'Every Plus feature, with no daily limits.',
   'pay.limitSearch': 'You have used today’s {n} free searches. With Plus there is no limit.',
   'pay.limitGuide': 'You have used today’s {n} free guided finds. With Plus there is no limit.',
   'pay.get1': 'The camera view: the star map over the real sky', 'pay.get2': 'Time travel: the sky on any night, past or future',
@@ -191,7 +191,7 @@ export const en = {
   'wx.moonDark': 'no moonlight', 'wx.moonSome': 'some moonlight', 'wx.moonBright': 'bright moonlight',
   'wx.cloud': 'cloud', 'wx.hourly': 'Cloud hour by hour', 'wx.best': 'Best time: {from} to {to}', 'wx.bestAt': 'Best time: around {time}', 'wx.noBest': 'No clear spell is expected tonight.',
   'wx.loading': 'Loading the forecast…', 'wx.offline': 'The stargazing forecast needs an internet connection.', 'wx.outOfRange': 'The forecast does not reach this night.',
-  'pay.plan.month': 'Plus for a month', 'pay.plan.year': 'Plus for a year', 'pay.plan.once': 'Plus forever',
+  'pay.plan.month': 'Plus for a month', 'pay.plan.year': 'Plus for a year', 'pay.plan.once': 'Plus, one payment',
   'pay.price.month': '{price} a month, renews until cancelled', 'pay.price.year': '{price} a year, renews until cancelled', 'pay.price.once': '{price}, paid once',
   'pay.noLimit': 'No limit with Plus', 'pay.see': 'See what Plus includes',
   'plus.active': 'Starloom Plus is active', 'plus.testReset': 'Back to the free version (test)',

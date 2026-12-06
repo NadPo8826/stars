@@ -371,8 +371,8 @@ function PaywallCard({ feature }: { feature: PaywallReason }) {
         <h2 id={uid} className="display">{tt('pay.title')}</h2>
         <p className="soft">{body}</p>
         <ul className="pay-list">{PAY_POINTS.map(k => <li key={k}><Icon name="check" size={15} />{tt(k)}</li>)}</ul>
-        {products.map((p, i) => (
-          <button key={p.id} className={i === products.length - 1 ? 'primary' : 'primary alt'} disabled={busy} onClick={() => void buy(p.id)}>
+        {products.map(p => (
+          <button key={p.id} className={p.period === 'year' ? 'primary' : 'primary alt'} disabled={busy} onClick={() => void buy(p.id)}>
             <span>{tt(`pay.plan.${p.period}`)}</span>
             <small>{tt(`pay.price.${p.period}`, { price: prices[p.id] || p.price })}</small>
           </button>

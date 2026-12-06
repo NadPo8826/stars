@@ -174,7 +174,7 @@ export const he: Strings = {
   'sat.visible': 'מואר בשמש ונראה עכשיו', 'sat.shadow': 'בצל כדור הארץ עכשיו', 'sat.height': 'גובה מעל כדור הארץ', 'sat.speed': 'מהירות',
 
   'pay.title': 'Starloom Plus', 'pay.body': 'פתחו את {feature} ואת כל שאר התכונות של Plus.', 'pay.cta': 'שדרוג ל־Plus',
-  'pay.bodyPlus': 'כל מה שיש ב־Starloom, בלי הגבלה יומית.',
+  'pay.bodyPlus': 'כל התכונות של Plus, בלי הגבלה יומית.',
   'pay.limitSearch': 'השתמשתם ב־{n} החיפושים החינמיים של היום. עם Plus אין הגבלה.',
   'pay.limitGuide': 'השתמשתם ב־{n} ההכוונות החינמיות של היום. עם Plus אין הגבלה.',
   'pay.get1': 'תצוגת המצלמה: מפת הכוכבים על השמיים האמיתיים', 'pay.get2': 'מסע בזמן: השמיים בכל לילה, בעבר או בעתיד',
@@ -192,7 +192,7 @@ export const he: Strings = {
   'wx.moonDark': 'בלי אור ירח', 'wx.moonSome': 'מעט אור ירח', 'wx.moonBright': 'אור ירח חזק',
   'wx.cloud': 'עננים', 'wx.hourly': 'העננות לפי שעות', 'wx.best': 'הזמן הכי טוב: מ־{from} עד {to}', 'wx.bestAt': 'הזמן הכי טוב: בסביבות {time}', 'wx.noBest': 'הלילה לא צפוי פרק זמן בהיר.',
   'wx.loading': 'טוען את התחזית…', 'wx.offline': 'תחזית הצפייה דורשת חיבור לאינטרנט.', 'wx.outOfRange': 'התחזית לא מגיעה עד הלילה הזה.',
-  'pay.plan.month': 'Plus לחודש', 'pay.plan.year': 'Plus לשנה', 'pay.plan.once': 'Plus לתמיד',
+  'pay.plan.month': 'Plus לחודש', 'pay.plan.year': 'Plus לשנה', 'pay.plan.once': 'Plus בתשלום אחד',
   'pay.price.month': '{price} לחודש, מתחדש עד שמבטלים', 'pay.price.year': '{price} לשנה, מתחדש עד שמבטלים', 'pay.price.once': '{price}, תשלום אחד',
   'pay.noLimit': 'בלי הגבלה עם Plus', 'pay.see': 'מה כלול ב־Plus',
   'plus.active': 'Starloom Plus פעיל', 'plus.testReset': 'חזרה לגרסה החינמית (ניסיון)',
