@@ -21,8 +21,8 @@ export function supportLink(lang: string): string | null {
   return `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Starloom')}&body=${encodeURIComponent('\n\n\n— ' + about)}`;
 }
 
-/** The app's page in each store, for the "Rate Starloom" row in Settings. Empty until the app is listed there. */
-const STORE_PAGE: Record<string, string> = { android: '', ios: '' };
+/** The app's page in each store, for the "Rate Starloom" row in Settings. */
+const STORE_PAGE: Record<string, string> = { android: 'https://play.google.com/store/apps/details?id=app.starloom.skymap', ios: 'https://apps.apple.com/app/id6843472591?action=write-review' };
 export const storePage = () => STORE_PAGE[platform] || null;
 
 /** Android's back button: `handle` closes whatever is open and returns true, or returns false when only the sky is left, which sends the app to the background. */
