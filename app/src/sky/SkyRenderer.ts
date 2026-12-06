@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
-import { assetUrl, getObj, nameOf, type Catalog } from '../core/catalog';
+import { assetUrl, designationOf, getObj, nameOf, type Catalog } from '../core/catalog';
 import { bodyDir, bodyStates, bvToRgb, DEG, jupiterMoons, equToVec, mul, skyMatrix, worldFromAltAz, type BodyState, type Vec3 } from '../core/astro';
 import { satInfo } from '../core/satellites';
 import { isSmallBody, smallBodiesNow, smallCount, smallInfo } from '../core/smallbodies';
@@ -107,7 +107,7 @@ export class SkyRenderer {
   private focus: string | null = null;
   private lang = 'en'; private fontDisplay = 'serif'; private fontBody = 'sans-serif'; private rtl = false;
   private cardinals: string[] = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
-  private conLabels: Label[] = []; private starLabels: Label[] = []; private dsoLabels: Label[] = [];
+  private conLabels: Label[] = []; private starLabels: Label[] = []; private figureStars = new Map<string, Label[]>(); private dsoLabels: Label[] = [];
   private conRects: { id: ObjId; x: number; y: number; w: number; h: number }[] = [];
   private skyM = new THREE.Matrix4(); private lastBodies = -1e15; private time = 0; private lat = 0; private lon = 0;
   private hudTimer = 0; private focusTimer = 0; private frameNo = 0;
@@ -131,9 +131,9 @@ export class SkyRenderer {
     m.renderOrder = order; m.frustumCulled = false; this.scene.add(m); return m;
   }
   private buildBackdrop() { this.bg = this.dirMesh(BG_FRAG, 0, { uDay: this.uDay, uTwi: this.uTwi }); }
-  private buildGround() { this.ground = this.dirMesh(GROUND_FRAG, 8, { uOpacity: { value: 1 }, uDay: this.uDay }, true); }
+  private buildGround() { this.ground = this.dirMesh(GROUND_FRAG, 8, { uOpacity: { value: 1 }, uDay: this.uDay, uSeed: this.uSeed }, true); }
   /** Daylight 0 (night) … 1 (day) and the twilight glow, from the Sun's height; shared by the backdrop and the ground. */
-  private uDay = { value: 0 }; private uTwi = { value: 0 };
+  private uDay = { value: 0 }; private uTwi = { value: 0 }; private uSeed = { value: 0 };
 
   private buildMilkyWay() {
     // Equirectangular NASA panorama in celestial coordinates: u = 0.5 − RA/360 (RA grows to the left), v = Dec.
@@ -368,6 +368,24 @@ export class SkyRenderer {
     const c = this.cat;
     this.conLabels = c.constellations.map(k => ({ id: 'con:' + k.id, v: v3(equToVec(k.c[0], k.c[1])), mag: k.rank, text: nameOf(getObj(c, 'con:' + k.id), lang) }));
     this.starLabels = Object.entries(c.starNames).filter(([, s]) => s.n).map(([hip]) => { const i = c.hipIndex.get(+hip)!; return { id: 'star:' + hip, v: v3(equToVec(c.ra[i], c.dec[i])), mag: c.mag[i], text: nameOf(getObj(c, 'star:' + hip), lang) }; }).sort((a, b) => a.mag - b.mag);
+    // Every star of each figure that has no proper name, named by its letter (α Lyn), for the constellation in focus.
+    const named = new Set(this.starLabels.map(l => l.id)), bright: number[] = [];
+    for (let i = 0; i < c.count; i++) if (c.mag[i] < 6.5) bright.push(i);
+    const ups = bright.map(i => v3(equToVec(c.ra[i], c.dec[i]))), xyz = new Float32Array(ups.length * 3);
+    ups.forEach((u, q) => { xyz[q * 3] = u.x; xyz[q * 3 + 1] = u.y; xyz[q * 3 + 2] = u.z; });
+    this.figureStars.clear();
+    for (const k of c.constellations) {
+      const list: Label[] = [], seen = new Set<string>();
+      for (const line of k.lines) for (let j = 0; j < line.length; j += 2) {
+        const v = v3(equToVec(line[j], line[j + 1])); let best = -1, bd = 0.99998;
+        for (let q = 0, n = ups.length; q < n; q++) { const d = xyz[q * 3] * v.x + xyz[q * 3 + 1] * v.y + xyz[q * 3 + 2] * v.z; if (d > bd) { bd = d; best = q; } }
+        if (best < 0) continue; const i = bright[best], id = 'star:' + c.hip[i];
+        if (named.has(id) || seen.has(id)) continue; seen.add(id);
+        const o = getObj(c, id); if (!o) continue;
+        list.push({ id, v: ups[best], mag: c.mag[i], text: designationOf(c, o, lang).replace(/^HIP \d+$/, '') });
+      }
+      this.figureStars.set(k.id, list.filter(l => l.text));
+    }
     // Which figure each named star belongs to, so the stars of the constellation in focus are always named.
     for (const k of c.constellations) for (const line of k.lines) for (let j = 0; j < line.length; j += 2) {
       const v = v3(equToVec(line[j], line[j + 1]));
@@ -379,6 +397,7 @@ export class SkyRenderer {
   /** Sets the simulated time and observer; recomputes the sky rotation and (every few minutes of sim time) the planets. */
   setTime(ms: number, lat: number, lon: number) {
     this.time = ms; this.lat = lat; this.lon = lon;
+    this.uSeed.value = (Math.round(lat * 10) * 0.137 + Math.round(lon * 10) * 0.071) % 97;   // a skyline of its own for each place
     const date = new Date(ms), m = skyMatrix(date, lat, lon);
     this.skyM.set(m[0], m[1], m[2], 0, m[3], m[4], m[5], 0, m[6], m[7], m[8], 0, 0, 0, 0, 1);
     this.sky.matrix.copy(this.skyM); this.sky.matrixWorldNeedsUpdate = true;
@@ -476,7 +495,7 @@ export class SkyRenderer {
     // A long way to go reads as a story: the view draws back a little, glides across, and closes in on the new object.
     const here = this.forward(), dist = Math.acos(clamp(here.dot(d), -1, 1)) / DEG;
     const bump = dist > 12 ? Math.min(45, dist * 0.45, 110 - Math.max(this.fov, toFov)) : 0;
-    this.fly = { fromAz: this.az, fromAlt: this.alt, toAz, toAlt, t: 0, dur: 900 + Math.min(1500, dist * 14), fromFov: this.fov, toFov, bump: Math.max(0, bump) };
+    this.fly = { fromAz: this.az, fromAlt: this.alt, toAz, toAlt, t: 0, dur: 1300 + Math.min(2300, dist * 22), fromFov: this.fov, toFov, bump: Math.max(0, bump) };
     this.vAz = this.vAlt = 0;
   }
 
@@ -684,7 +703,7 @@ export class SkyRenderer {
     // Keep names out from under the top bar / heading and the dock.
     const taken: number[][] = this.hudInsets ? [[0, 0, W, this.hudInsets[0]], [0, H - this.hudInsets[1], W, this.hudInsets[1]]] : [];
     const free = (x: number, y: number, bw: number, bh: number) => { for (const r of taken) if (x < r[0] + r[2] && x + bw > r[0] && y < r[1] + r[3] && y + bh > r[1]) return false; taken.push([x, y, bw, bh]); return true; };
-    const vis = (v: THREE.Vector3) => { w3.copy(v).applyMatrix4(this.skyM); if (w3.dot(fwd) < cosLim) return false; if (this.layers.ground && !this.ar && w3.y < -0.02) return false; this.toScreen(w3, p); return p.front && p.x > -40 && p.x < W + 40 && p.y > -20 && p.y < H + 20; };
+    const vis = (v: THREE.Vector3) => { w3.copy(v).applyMatrix4(this.skyM); if (w3.dot(fwd) < cosLim) return false; if (this.layers.ground && !this.ar && w3.y < 0.004) return false; this.toScreen(w3, p); return p.front && p.x > -40 && p.x < W + 40 && p.y > -20 && p.y < H + 20; };
     const text = (s: string, x: number, y: number, font: string, color: string, align: CanvasTextAlign = 'left', shadow = true) => {
       g.font = font; g.textAlign = align; g.textBaseline = 'middle';
       if (shadow) { g.shadowColor = 'rgba(4,6,15,0.9)'; g.shadowBlur = 4; } g.fillStyle = color; g.fillText(s, x, y); g.shadowBlur = 0;
@@ -749,6 +768,11 @@ export class SkyRenderer {
         if (!vis(s.v)) continue;
         const bright = s.mag < 1.2, font = `${bright ? 600 : 500} ${bright ? 12.5 : 11.5}px ${this.fontBody}`; g.font = font; const tw = g.measureText(s.text).width;
         if (free(p.x + 8, p.y - 8, tw + 4, 16)) text(s.text, p.x + 9, p.y, font, bright ? TEXT : 'rgba(205,214,240,0.86)');
+      }
+      // the other stars of the figure in focus, by their letter
+      for (const k of this.shown) for (const f of this.figureStars.get(k) ?? []) {
+        if (!vis(f.v)) continue; const font = `500 10.5px ${this.fontBody}`; g.font = font; const tw = g.measureText(f.text).width;
+        if (free(p.x + 7, p.y - 7, tw + 4, 14)) text(f.text, p.x + 8, p.y, font, 'rgba(198,206,234,0.72)');
       }
       // deep-sky objects: the atlas symbol for the type (or the photo, where one is showing) and, when zoomed or bright, the name
       if (this.layers.dsos) for (const o of this.dsoLabels) {

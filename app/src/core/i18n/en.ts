@@ -304,9 +304,10 @@ export const en = {
   'saved.noEvents': 'Nothing marked yet. Tap the bell next to a pass or an event to keep it here.',
   'saved.alertsSoon': 'In the app from the store, your phone will remind you before each event you marked.', 'saved.alertsOn': 'Your phone will remind you before each event.', 'saved.alertsPlus': 'Reminders on the phone are part of Starloom Plus.',
   'tonight.pickDate': 'Date', 'tonight.titleTomorrow': 'Tomorrow night’s sky', 'tonight.titleEvening': 'This evening’s sky', 'tonight.titleOn': 'The sky on {date}',
-  'chart.title': 'Planets tonight', 'chart.rises': 'rises at {time}', 'chart.sets': 'sets at {time}',
+  'chart.rises': 'rises at {time}', 'chart.sets': 'sets at {time}',
   'themes.title': 'Tours', 'themes.winter': 'Winter stars', 'themes.winter.sub': 'Orion, the Bull and the brightest star in the sky.', 'themes.spring': 'Spring sky', 'themes.spring.sub': 'The Big Dipper, the Lion and the Maiden.', 'themes.summer': 'Summer Triangle', 'themes.summer.sub': 'Vega, Deneb, Altair and the Scorpion.', 'themes.autumn': 'Autumn sky', 'themes.autumn.sub': 'Pegasus, Cassiopeia and the Andromeda Galaxy.', 'themes.north': 'Around the North Star', 'themes.north.sub': 'The stars that never set in the north.', 'themes.south': 'Southern sky', 'themes.south.sub': 'The Southern Cross, Alpha Centauri and the Magellanic Clouds.', 'themes.planets': 'The planets', 'themes.planets.sub': 'The Moon and every planet up that night.',
-  'drawer.open': 'Show more', 'drawer.fold': 'Show less', 'tour.titleOn': 'Tour of that night’s sky', 'tour.subOn': 'A guided walk through the best sights of that night. At each stop we show you where it is and tell you about it in a few lines.',
+  'drawer.open': 'Show more', 'drawer.fold': 'Show less', 'chart.g.planets': 'Moon & planets', 'chart.g.stars': 'Bright stars', 'chart.g.cons': 'Constellations', 'chart.g.deep': 'Galaxies & clusters', 'chart.g.saved': 'Saved', 'chart.empty': 'Choose what to show above.', 'chart.title': 'Through the night',
+  'tour.titleOn': 'Tour of that night’s sky', 'tour.subOn': 'A guided walk through the best sights of that night. At each stop we show you where it is and tell you about it in a few lines.',
   'tour.shiftedOn': 'This is the sky on {date} at {time}', 'wx.titleOn': 'Stargazing that night',
   'alert.markPass': '{name}: pass at {time}', 'alert.markSoon': '{name}: {text}',
 } as const;

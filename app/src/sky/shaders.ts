@@ -68,22 +68,48 @@ void main() {
   gl_FragColor = vec4(col, 1.0);
 }`;
 
-/** Ground veil and horizon glow, drawn over the stars. */
+/** The ground, drawn over the stars: a skyline of low hills and tree tops that is different for every place
+ *  (uSeed comes from the location), a ground with some texture to it, a haze just under the skyline, and a glow along it.
+ *  uDay 0 (night) → 1 (day) lights it up. */
 export const GROUND_FRAG = /* glsl */ `
-precision mediump float;
+precision highp float;
 varying vec3 vDir;
 uniform float uOpacity;
 uniform float uDay;
+uniform float uSeed;
+float h1(float x) { return fract(sin(x * 127.1 + uSeed * 31.7) * 43758.5453); }
+float n1(float x) { float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(h1(i), h1(i + 1.0), f); }
+float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7)) + uSeed * 17.3) * 43758.5453); }
+float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y); }
 void main() {
-  float y = normalize(vDir).y;
-  float below = smoothstep(0.004, -0.022, y);
-  vec3 night = mix(vec3(0.030, 0.045, 0.100), vec3(0.010, 0.014, 0.032), smoothstep(0.0, -0.45, y));
-  vec3 day = mix(vec3(0.20, 0.24, 0.16), vec3(0.09, 0.11, 0.07), smoothstep(0.0, -0.45, y));
-  vec3 ground = mix(night, day, uDay);
-  float glow = exp(-max(y, 0.0) * 13.0) * 0.26;
-  float line = smoothstep(0.007, 0.0, abs(y)) * 0.55;
-  vec3 col = mix(vec3(0.20, 0.30, 0.62), ground, below) + vec3(0.55, 0.62, 0.85) * line * 0.35;
-  float a = max(below * 0.95, glow * (1.0 - below)) + line * 0.25;
+  vec3 d = normalize(vDir);
+  float y = d.y, az = atan(d.x, -d.z);          // -pi..pi
+  float u = (az + 3.14159265) / 6.2831853;       // 0..1 around the horizon
+  // Skyline: rolling hills, and clumps of trees in some directions only.
+  float hills = 0.003 + n1(u * 14.0) * 0.045 + n1(u * 45.0) * 0.016 + n1(u * 150.0) * 0.005;
+  float grove = smoothstep(0.45, 0.7, n1(u * 18.0 + 7.0));
+  float crowns = pow(n1(u * 900.0), 1.4) * 0.5 + pow(n1(u * 330.0), 1.2) * 0.5;
+  float sky = hills + grove * (0.006 + crowns * 0.028);
+  float below = smoothstep(sky + 0.0015, sky - 0.0025, y);
+  // The ground itself: patches and streaks, darker toward the feet, lighter in the haze near the skyline.
+  float depth = clamp((sky - y) / 0.5, 0.0, 1.0);
+  // Texture laid on a flat plane under the viewer, so it recedes in perspective toward the skyline.
+  vec2 q = d.xz / max(-y, 0.02) * 1.6;
+  float fade = smoothstep(0.02, 0.25, -y);
+  float tex = mix(0.5, n2(q) * 0.5 + n2(q * 3.1) * 0.3 + n2(q * 9.7) * 0.2, fade);
+  vec3 nightCol = mix(vec3(0.034, 0.048, 0.098), vec3(0.008, 0.011, 0.026), smoothstep(0.0, 0.6, depth)) * (0.8 + 0.4 * tex);
+  vec3 dayCol = mix(vec3(0.26, 0.29, 0.20), vec3(0.10, 0.13, 0.07), smoothstep(0.0, 0.6, depth)) * (0.75 + 0.5 * tex);
+  vec3 ground = mix(nightCol, dayCol, uDay);
+  // Trees and hill crests read as darker shapes against the haze.
+  float silhouette = smoothstep(0.0, 0.012, sky - y) * (1.0 - smoothstep(0.012, 0.05, sky - y));
+  ground = mix(ground, ground * 0.55, silhouette * grove);
+  float haze = exp(-max(sky - y, 0.0) * 40.0) * (1.0 - smoothstep(0.0, 0.004, y - sky));
+  ground = mix(ground, mix(vec3(0.16, 0.22, 0.42), vec3(0.55, 0.62, 0.72), uDay), haze * 0.35);
+  float glow = exp(-max(y - sky, 0.0) * 13.0) * mix(0.22, 0.14, uDay);
+  float line = smoothstep(0.004, 0.0, abs(y - sky)) * 0.35;
+  vec3 col = mix(mix(vec3(0.20, 0.30, 0.62), vec3(0.75, 0.82, 0.95), uDay), ground, below) + vec3(0.55, 0.62, 0.85) * line * 0.3;
+  float a = max(below * 0.97, glow * (1.0 - below)) + line * 0.2;
   gl_FragColor = vec4(col, clamp(a, 0.0, 1.0) * uOpacity);
 }`;
 

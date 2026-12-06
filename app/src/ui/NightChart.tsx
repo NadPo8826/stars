@@ -1,60 +1,97 @@
-// The night at a glance: a bar for the Moon and each planet over the hours from sunset to sunrise, drawn while it is
-// above the horizon, on a band that shades from twilight to full dark. A tap on a row shows that body in the sky.
-import { useMemo } from 'react';
+// The night at a glance: for each object, a line over the hours from sunset to sunrise that glows while the object is up,
+// brightest when it stands highest. A ribbon on top shows the light of the sky; chips choose what is listed.
+// A tap on a row shows that object in the sky at its best moment.
+import { useMemo, useState } from 'react';
 import { altAzOf, bodyStates, equToVec, mul, skyMatrix, sunAltitude, type NightInfo } from '../core/astro';
 import { getObj, nameOf, type Catalog } from '../core/catalog';
 import { fmtTime, isRtl, useT } from '../core/i18n';
+import type { StringKey } from '../core/i18n/en';
 import { useApp } from '../core/store';
 import type { ObjId } from '../core/types';
 
 const MIN = 60e3, HOUR = 3600e3, STEP = 10 * MIN;
-const ROWS: { id: ObjId; color: string }[] = [
-  { id: 'moon', color: '#E9ECF5' }, { id: 'planet:mercury', color: '#A7A9B4' }, { id: 'planet:venus', color: '#F5E9C8' },
-  { id: 'planet:mars', color: '#E0937A' }, { id: 'planet:jupiter', color: '#D9C2B0' }, { id: 'planet:saturn', color: '#E2CF9C' },
-  { id: 'planet:uranus', color: '#8FC7D2' }, { id: 'planet:neptune', color: '#7F9FE0' },
-];
-interface Row { id: ObjId; color: string; spans: [number, number][]; }
+type Group = 'planets' | 'stars' | 'cons' | 'deep' | 'saved';
+const GROUPS: Group[] = ['planets', 'stars', 'cons', 'deep', 'saved'];
+const KEY = 'starloom.chart';
+const PLANETS: [ObjId, string][] = [['moon', '#E9ECF5'], ['planet:mercury', '#B9BBC6'], ['planet:venus', '#F5E9C8'], ['planet:mars', '#E8957C'],
+  ['planet:jupiter', '#E2CBB8'], ['planet:saturn', '#E8D49E'], ['planet:uranus', '#9AD3DD'], ['planet:neptune', '#8CAAF0']];
+const CONS = ['Ori', 'UMa', 'Cas', 'Cyg', 'Leo', 'Sco', 'Sgr', 'Tau', 'Gem', 'Lyr', 'Peg', 'And', 'CMa', 'Boo', 'Vir', 'Cru', 'Cen', 'Per', 'Aql', 'Aur'];
+const DEEP = ['M31', 'M42', 'M45', 'M44', 'M13', 'M8', 'M22', 'M7', 'NGC869', 'NGC5139', 'NGC3372', 'LMC', 'SMC', 'M27', 'M57', 'M81'];
+const COLOR: Record<Group, string> = { planets: '#F2C879', stars: '#CFE0FF', cons: '#F6D696', deep: '#9CCBFF', saved: '#F2C879' };
 
-function compute(night: NightInfo, lat: number, lon: number, fallback: number) {
+interface Row { id: ObjId; group: Group; color: string; alt: number[]; peak: number; }
+
+function load(): Group[] { try { const v = JSON.parse(localStorage.getItem(KEY) ?? 'null'); if (Array.isArray(v)) return v.filter((g): g is Group => GROUPS.includes(g)); } catch { /* none */ } return ['planets']; }
+
+function compute(cat: Catalog, night: NightInfo, lat: number, lon: number, favs: ObjId[], fallback: number) {
   const from = night.sunset ? night.sunset.getTime() - 40 * MIN : fallback, to = night.sunrise && night.sunrise.getTime() > from ? night.sunrise.getTime() + 40 * MIN : from + 14 * HOUR;
-  const n = Math.ceil((to - from) / STEP), sky: number[] = [], up: boolean[][] = ROWS.map(() => []);
-  for (let k = 0; k <= n; k++) {
-    const d = new Date(from + k * STEP), m = skyMatrix(d, lat, lon), bodies = bodyStates(d, lat, lon);
-    sky.push(sunAltitude(d, lat, lon));
-    ROWS.forEach((r, i) => { const b = bodies.find(x => x.id === r.id); up[i].push(!!b && altAzOf(mul(m, equToVec(b.ra, b.dec))).alt > 0); });
-  }
-  const rows: Row[] = ROWS.map((r, i) => {
-    const spans: [number, number][] = []; let s = -1;
-    up[i].forEach((u, k) => { if (u && s < 0) s = k; if ((!u || k === n) && s >= 0) { spans.push([from + s * STEP, from + (u ? k : k - 1) * STEP]); s = -1; } });
-    return { ...r, spans };
-  });
-  return { from, to, sky, rows };
+  const n = Math.ceil((to - from) / STEP), times = Array.from({ length: n + 1 }, (_, k) => from + k * STEP);
+  const mats = times.map(t => skyMatrix(new Date(t), lat, lon)), bodies = times.map(t => bodyStates(new Date(t), lat, lon));
+  const sky = times.map(t => sunAltitude(new Date(t), lat, lon));
+  const fixed = (ra: number, dec: number) => { const v = equToVec(ra, dec); return mats.map(m => altAzOf(mul(m, v)).alt); };
+  const altOf = (id: ObjId): number[] | null => {
+    if (id === 'moon' || id === 'sun' || id.startsWith('planet:')) return bodies.map((bs, k) => { const b = bs.find(x => x.id === id); return b ? altAzOf(mul(mats[k], equToVec(b.ra, b.dec))).alt : -90; });
+    if (id.startsWith('con:')) { const c = cat.conById.get(id.slice(4)); return c ? fixed(c.c[0], c.c[1]) : null; }
+    if (id.startsWith('star:')) { const i = cat.hipIndex.get(+id.slice(5)); return i === undefined ? null : fixed(cat.ra[i], cat.dec[i]); }
+    if (id.startsWith('dso:')) { const o = cat.dsoById.get(id.slice(4)); return o ? fixed(o.ra, o.dec) : null; }
+    return null;
+  };
+  // Worth listing: up for at least an hour while the Sun is down.
+  const night_ = (k: number) => sky[k] < -6;
+  const make = (id: ObjId, group: Group, color: string): Row | null => {
+    const alt = altOf(id); if (!alt) return null; const up = alt.filter((a, k) => a > 5 && night_(k)).length; if (up * STEP < HOUR) return null;
+    return { id, group, color, alt, peak: Math.max(...alt) };
+  };
+  const rows: Row[] = [];
+  for (const [id, c] of PLANETS) { const r = make(id, 'planets', c); if (r) rows.push(r); }
+  const stars = Object.entries(cat.starNames).filter(([, s]) => s.n).map(([h]) => ({ id: 'star:' + h, i: cat.hipIndex.get(+h) })).filter((s): s is { id: string; i: number } => s.i !== undefined && cat.mag[s.i] < 1.3).sort((a, b) => cat.mag[a.i] - cat.mag[b.i]);
+  rows.push(...stars.map(s => make(s.id, 'stars', COLOR.stars)).filter((r): r is Row => !!r).slice(0, 8));
+  rows.push(...CONS.map(c => make('con:' + c, 'cons', COLOR.cons)).filter((r): r is Row => !!r && r.peak > 25).sort((a, b) => b.peak - a.peak).slice(0, 8));
+  rows.push(...DEEP.map(d => make('dso:' + d, 'deep', COLOR.deep)).filter((r): r is Row => !!r && r.peak > 20).slice(0, 8));
+  for (const id of favs.slice(0, 12)) { if (rows.some(r => r.id === id)) continue; const r = make(id, 'saved', COLOR.saved); if (r) rows.push(r); }
+  return { from, to, sky, rows, step: (to - from) / n };
 }
 
 export function NightChart({ night, lat, lon, onPick }: { night: NightInfo; lat: number; lon: number; onPick: (id: ObjId, at: Date) => void }) {
-  const tt = useT(), lang = useApp(s => s.lang), cat = useApp(s => s.catalog) as Catalog, bodies = useApp(s => s.bodies);
+  const tt = useT(), lang = useApp(s => s.lang), cat = useApp(s => s.catalog) as Catalog, bodies = useApp(s => s.bodies), favs = useApp(s => s.favs);
+  const [on, setOn] = useState<Group[]>(load);
+  const toggle = (g: Group) => { const next = on.includes(g) ? on.filter(x => x !== g) : [...on, g]; setOn(next); try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* not kept */ } };
   const key = night.sunset?.getTime() ?? 0;
-  const { from, to, sky, rows } = useMemo(() => compute(night, lat, lon, Date.now()), [key, lat, lon]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const W = 100, x = (t: number) => ((t - from) / (to - from)) * W;
-  const shade = (alt: number) => (alt > 0 ? 'rgba(120,170,240,0.55)' : alt > -6 ? 'rgba(80,120,200,0.42)' : alt > -12 ? 'rgba(50,80,150,0.34)' : alt > -18 ? 'rgba(30,50,100,0.3)' : 'rgba(0,0,0,0.45)');
+  const { from, to, sky, rows, step } = useMemo(() => compute(cat, night, lat, lon, favs, Date.now()), [key, lat, lon, favs.join()]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const dir = isRtl() ? 'left' : 'right', pct = (t: number) => ((t - from) / (to - from)) * 100;
+  const light = (a: number) => (a > 0 ? 'rgba(156,203,255,0.55)' : a > -6 ? 'rgba(242,170,110,0.45)' : a > -12 ? 'rgba(90,110,190,0.4)' : a > -18 ? 'rgba(40,55,120,0.45)' : 'rgba(28,36,78,0.95)');
+  const ribbon = `linear-gradient(to ${dir}, ${sky.map((a, k) => `${light(a)} ${((k / (sky.length - 1)) * 100).toFixed(1)}%`).join(', ')})`;
   const ticks: number[] = []; for (let h = Math.ceil(from / (2 * HOUR)) * 2 * HOUR; h <= to; h += 2 * HOUR) ticks.push(h);
-  const shown = rows.filter(r => r.spans.length);
-  // The sky's light along the night as one gradient (in reading direction), so the band has no seams.
-  const band = `linear-gradient(to ${isRtl() ? 'left' : 'right'}, ${sky.map((a, k) => `${shade(a)} ${((k / (sky.length - 1)) * 100).toFixed(2)}%`).join(', ')})`;
+  const now = Date.now(), nowIn = now > from && now < to;
+  const shown = rows.filter(r => on.includes(r.group));
+  const glow = (r: Row) => `linear-gradient(to ${dir}, ${r.alt.map((a, k) => `${a > 0 ? r.color + Math.round(Math.min(1, 0.25 + 0.75 * a / Math.max(20, r.peak)) * 255).toString(16).padStart(2, '0') : 'transparent'} ${((k / (r.alt.length - 1)) * 100).toFixed(1)}%`).join(', ')})`;
   return (
     <div className="card padded night-chart">
-      <div className="nc-ticks" aria-hidden="true">{ticks.map(h => <span key={h} style={{ insetInlineStart: `calc(var(--nc-name) + (100% - var(--nc-name)) * ${x(h) / W})` }}>{new Date(h).getHours()}</span>)}</div>
+      <div className="chips scroll nc-chips" role="group" aria-label={tt('chart.title')}>
+        {GROUPS.map(g => <button key={g} className={'chip ' + (on.includes(g) ? 'on' : 'plain')} aria-pressed={on.includes(g)} onClick={() => toggle(g)}>{tt(`chart.g.${g}` as StringKey)}</button>)}
+      </div>
+      <div className="nc-head">
+        <span className="nc-name" />
+        <span className="nc-axis">
+          <i className="nc-ribbon" style={{ background: ribbon }} />
+          {ticks.map(h => <span key={h} className="nc-tick" style={{ insetInlineStart: `${pct(h)}%` }}>{new Date(h).getHours()}</span>)}
+        </span>
+      </div>
+      {shown.length === 0 && <p className="muted fine" style={{ margin: '6px 2px' }}>{tt('chart.empty')}</p>}
       {shown.map(r => {
-        const name = nameOf(getObj(cat, r.id, bodies), lang), first = r.spans[0], last = r.spans[r.spans.length - 1];
-        const startsIn = first[0] > from + STEP, endsIn = last[1] < to - STEP;
+        const name = nameOf(getObj(cat, r.id, bodies), lang), k0 = r.alt.findIndex(a => a > 0), k1 = r.alt.length - 1 - [...r.alt].reverse().findIndex(a => a > 0);
+        const top = r.alt.indexOf(r.peak), rise = k0 > 0 ? from + k0 * step : null, set = k1 < r.alt.length - 1 ? from + k1 * step : null;
         return (
-          <button key={r.id} className="nc-row" onClick={() => onPick(r.id, new Date(Math.max(first[0], Math.min(last[1], (first[0] + last[1]) / 2))))}
-            aria-label={`${name}: ${startsIn ? tt('chart.rises', { time: fmtTime(new Date(first[0])) }) : ''} ${endsIn ? tt('chart.sets', { time: fmtTime(new Date(last[1])) }) : ''}`}>
+          <button key={r.id} className="nc-row" onClick={() => onPick(r.id, new Date(from + top * step))}
+            aria-label={[name, rise && tt('chart.rises', { time: fmtTime(new Date(rise)) }), set && tt('chart.sets', { time: fmtTime(new Date(set)) })].filter(Boolean).join(', ')}>
             <span className="nc-name"><i style={{ background: r.color }} />{name}</span>
-            <span className="nc-track" style={{ background: band }}>
-              {r.spans.map(([a, b]) => <em key={a} style={{ insetInlineStart: `${x(a)}%`, width: `${Math.max(1.5, x(b) - x(a))}%`, background: r.color }} />)}
-              {startsIn && <small className="nc-t" style={{ insetInlineStart: `${x(first[0])}%` }}>{fmtTime(new Date(first[0]))}</small>}
-              {endsIn && <small className="nc-t end" style={{ insetInlineEnd: `${100 - x(last[1])}%` }}>{fmtTime(new Date(last[1]))}</small>}
+            <span className="nc-track">
+              <i className="nc-base" />
+              <em style={{ background: glow(r) }} />
+              {r.peak > 0 && <b className="nc-peak" style={{ insetInlineStart: `${pct(from + top * step)}%`, background: r.color }} />}
+              {rise && <small style={{ insetInlineStart: `${pct(rise)}%` }}>{fmtTime(new Date(rise))}</small>}
+              {set && <small className="end" style={{ insetInlineEnd: `${100 - pct(set)}%` }}>{fmtTime(new Date(set))}</small>}
+              {nowIn && <i className="nc-now" style={{ insetInlineStart: `${pct(now)}%` }} />}
             </span>
           </button>
         );
