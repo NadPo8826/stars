@@ -262,7 +262,7 @@ Display names (30) and descriptions (Apple allows 45), English:
 ```text max=30 each
 Plus for a month
 Plus for a year
-Plus, one payment
+Plus, one-time purchase
 Name a star
 Name a bright star
 Name a famous star
@@ -288,7 +288,7 @@ Display names and descriptions, Hebrew (same order):
 ```text max=30 each
 Plus לחודש
 Plus לשנה
-Plus בתשלום אחד
+Plus בקנייה חד־פעמית
 שם לכוכב
 שם לכוכב בהיר
 שם לכוכב מפורסם

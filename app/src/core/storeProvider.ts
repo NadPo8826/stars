@@ -35,6 +35,17 @@ export async function connectStore() {
   const provider: PurchaseProvider = {
     real: true,
     async currentTier() { return tierOf((await Purchases.getCustomerInfo()).customerInfo); },
+    async trialDays() {
+      const out: Record<string, number> = {}, unit: Record<string, number> = { DAY: 1, WEEK: 7, MONTH: 30, YEAR: 365 };
+      for (const [id, p] of await products()) if (p.introPrice && p.introPrice.price === 0) out[id] = p.introPrice.periodNumberOfUnits * (unit[p.introPrice.periodUnit] ?? 0);
+      // Someone who already had the free week does not get it again: on iPhone the store can say so in advance.
+      if (platform === 'ios' && Object.keys(out).length) {
+        try { const el = await Purchases.checkTrialOrIntroductoryPriceEligibility({ productIdentifiers: Object.keys(out) });
+          for (const id of Object.keys(out)) if (el[id]?.status === 1) delete out[id]; } catch { /* keep the offer: the store decides at purchase anyway */ }
+      }
+      for (const id of Object.keys(out)) if (!out[id]) delete out[id];
+      return out;
+    },
     async prices() { const out: Record<string, string> = {}; for (const [id, p] of await products()) out[id] = p.priceString; return out; },
     async purchase(id) {
       const product = (await products()).get(id); if (!product) throw new Error('product not found: ' + id);

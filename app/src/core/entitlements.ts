@@ -47,6 +47,8 @@ export interface PurchaseProvider {
   currentTier(): Promise<Tier>;
   /** Localized price labels keyed by product id, or {} when the store is unreachable. */
   prices(): Promise<Record<string, string>>;
+  /** Days of free trial this person can still get, keyed by product id (only products that have one). */
+  trialDays?(): Promise<Record<string, number>>;
   purchase(productId: string): Promise<Tier>;
   restore(): Promise<Tier>;
   /** One-off purchase that can be repeated (a star name). Resolves true when paid. */

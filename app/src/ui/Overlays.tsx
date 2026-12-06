@@ -340,10 +340,11 @@ export function Paywall() {
 const PAY_POINTS: StringKey[] = ['pay.get1', 'pay.get2', 'pay.get3', 'pay.get4', 'pay.get5', 'pay.get6'];
 function PaywallCard({ feature }: { feature: PaywallReason }) {
   const tt = useT(), uid = useId(), card = useRef<HTMLDivElement>(null), open = useRef(true);
-  const [prices, setPrices] = useState<Record<string, string>>({}), [busy, setBusy] = useState(false), [note, setNote] = useState('');
+  const [prices, setPrices] = useState<Record<string, string>>({}), [trials, setTrials] = useState<Record<string, number>>({}), [busy, setBusy] = useState(false), [note, setNote] = useState('');
   useEffect(() => {
     open.current = true;
     purchases().prices().then(p => { if (open.current) setPrices(p); }).catch(() => { /* the store is unreachable: show the buttons without prices */ });
+    purchases().trialDays?.().then(d => { if (open.current) setTrials(d); }).catch(() => { /* no trial line */ });
     card.current?.focus();
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closePaywall(); };
     window.addEventListener('keydown', onKey);
@@ -374,7 +375,7 @@ function PaywallCard({ feature }: { feature: PaywallReason }) {
         {products.map(p => (
           <button key={p.id} className={p.period === 'year' ? 'primary' : 'primary alt'} disabled={busy} onClick={() => void buy(p.id)}>
             <span>{tt(`pay.plan.${p.period}`)}</span>
-            <small>{tt(`pay.price.${p.period}`, { price: prices[p.id] || p.price })}</small>
+            <small>{trials[p.id] && p.period === 'year' ? tt('pay.price.yearTrial', { days: trials[p.id], price: prices[p.id] || p.price }) : tt(`pay.price.${p.period}`, { price: prices[p.id] || p.price })}</small>
           </button>
         ))}
         {!purchases().real && <p className="credit">{tt('buy.testMode')}</p>}
