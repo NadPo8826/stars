@@ -90,6 +90,9 @@ for (const s of SUBS) {
   });
 
   await step('prices', async () => {
+    const priced = await api('GET', `/v1/subscriptions/${id}/prices?include=territory,subscriptionPricePoint&filter[territory]=USA&limit=10`);
+    const usNow = (priced.included || []).find(x => x.type === 'subscriptionPricePoints')?.attributes?.customerPrice;
+    if (usNow) console.log('   US price now:', usNow);
     const have = new Set((await all(`/v1/subscriptions/${id}/prices?include=territory&limit=200`)).map(p => p.relationships?.territory?.data?.id).filter(Boolean));
     const base = (await all(`/v1/subscriptions/${id}/pricePoints?filter[territory]=USA&limit=200`)).find(p => p.attributes.customerPrice === s.usd);
     if (!base) throw new Error('no US price point ' + s.usd);
@@ -142,7 +145,12 @@ if (iap) {
     return territories.length;
   });
   await step('price', async () => {
-    try { const r = await api('GET', `/v2/inAppPurchases/${id}/iapPriceSchedule`); if (r.data) return 'already set'; } catch (e) { if (e.status !== 404) throw e; }
+    // A new purchase answers with an empty schedule, so look for actual prices in it.
+    try {
+      const r = await api('GET', `/v2/inAppPurchases/${id}/iapPriceSchedule`);
+      if (r.data) { const m = await api('GET', `/v1/inAppPurchasePriceSchedules/${r.data.id}/manualPrices?include=inAppPurchasePricePoint,territory&limit=50`);
+        const us = (m.included || []).find(x => x.type === 'inAppPurchasePricePoints'); if (m.data?.length) return 'already set: ' + (us?.attributes?.customerPrice ?? '?') + ' (base)'; }
+    } catch (e) { if (e.status !== 404) throw e; }
     const pp = (await all(`/v2/inAppPurchases/${id}/pricePoints?filter[territory]=USA&limit=200`)).find(p => p.attributes.customerPrice === ONCE.usd);
     if (!pp) throw new Error('no US price point ' + ONCE.usd);
     await api('POST', '/v1/inAppPurchasePriceSchedules', { data: { type: 'inAppPurchasePriceSchedules', relationships: { inAppPurchase: rel('inAppPurchases', id), baseTerritory: rel('territories', 'USA'), manualPrices: { data: [{ type: 'inAppPurchasePrices', id: '${price}' }] } } },
