@@ -193,7 +193,7 @@ export const he: Strings = {
   'wx.cloud': 'עננים', 'wx.hourly': 'העננות לפי שעות', 'wx.best': 'הזמן הכי טוב: מ־{from} עד {to}', 'wx.bestAt': 'הזמן הכי טוב: בסביבות {time}', 'wx.noBest': 'הלילה לא צפוי פרק זמן בהיר.',
   'wx.loading': 'טוען את התחזית…', 'wx.offline': 'תחזית הצפייה דורשת חיבור לאינטרנט.', 'wx.outOfRange': 'התחזית לא מגיעה עד הלילה הזה.',
   'pay.plan.month': 'Plus לחודש', 'pay.plan.year': 'Plus לשנה', 'pay.plan.once': 'Plus בתשלום אחד',
-  'pay.price.month': '{price} לחודש, מתחדש עד שמבטלים', 'pay.price.year': '{price} לשנה, מתחדש עד שמבטלים', 'pay.price.once': '{price}, תשלום אחד',
+  'pay.price.month': '{price} לחודש, מתחדש עד שמבטלים', 'pay.price.year': '{price} לשנה, מתחדש עד שמבטלים', 'pay.price.once': '{price}, בלי מינוי',
   'pay.noLimit': 'בלי הגבלה עם Plus', 'pay.see': 'מה כלול ב־Plus',
   'plus.active': 'Starloom Plus פעיל', 'plus.testReset': 'חזרה לגרסה החינמית (ניסיון)',
   'plus.pitch': 'תצוגת מצלמה, מסע בזמן, הסיור המלא בשמיים, כל השיעורים, ובלי הגבלה יומית.',

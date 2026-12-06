@@ -192,7 +192,7 @@ export const en = {
   'wx.cloud': 'cloud', 'wx.hourly': 'Cloud hour by hour', 'wx.best': 'Best time: {from} to {to}', 'wx.bestAt': 'Best time: around {time}', 'wx.noBest': 'No clear spell is expected tonight.',
   'wx.loading': 'Loading the forecast…', 'wx.offline': 'The stargazing forecast needs an internet connection.', 'wx.outOfRange': 'The forecast does not reach this night.',
   'pay.plan.month': 'Plus for a month', 'pay.plan.year': 'Plus for a year', 'pay.plan.once': 'Plus, one payment',
-  'pay.price.month': '{price} a month, renews until cancelled', 'pay.price.year': '{price} a year, renews until cancelled', 'pay.price.once': '{price}, paid once',
+  'pay.price.month': '{price} a month, renews until cancelled', 'pay.price.year': '{price} a year, renews until cancelled', 'pay.price.once': '{price}, no subscription',
   'pay.noLimit': 'No limit with Plus', 'pay.see': 'See what Plus includes',
   'plus.active': 'Starloom Plus is active', 'plus.testReset': 'Back to the free version (test)',
   'plus.pitch': 'Camera view, time travel, the full sky tour, every lesson, and no daily limits.',
