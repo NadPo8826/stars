@@ -39,9 +39,14 @@ await step('price: Free', async () => {
     included: [{ type: 'appPrices', id: '${p0}', attributes: { startDate: null }, relationships: { appPricePoint: rel('appPricePoints', free.id) } }] });
 });
 
-await step('available in every country', async () => {
-  const territories = await all('/v1/territories?limit=200');
-  await api('POST', '/v2/appAvailabilities', { data: { type: 'appAvailabilities', attributes: { availableInNewTerritories: true }, relationships: { app: rel('apps', app.id), territoryAvailabilities: { data: territories.map((t, i) => ({ type: 'territoryAvailabilities', id: '${t' + i + '}' })) } } },
+// China mainland needs a government app filing (ICP) and security and AI declarations, so Starloom is not offered there.
+await step('available in every country but China mainland', async () => {
+  const territories = (await all('/v1/territories?limit=200')).filter(t => t.id !== 'CHN');
+  let have = []; try { have = await all(`/v2/appAvailabilities/${app.id}/territoryAvailabilities?include=territory&limit=200`); } catch (e) { if (e.status !== 404) throw e; }
+  if (have.length) {   // already set: switch single countries on or off
+    for (const ta of have) { const want = ta.relationships?.territory?.data?.id !== 'CHN';
+      if (ta.attributes.available !== want) await api('PATCH', `/v1/territoryAvailabilities/${ta.id}`, { data: { type: 'territoryAvailabilities', id: ta.id, attributes: { available: want } } }); }
+  } else await api('POST', '/v2/appAvailabilities', { data: { type: 'appAvailabilities', attributes: { availableInNewTerritories: true }, relationships: { app: rel('apps', app.id), territoryAvailabilities: { data: territories.map((t, i) => ({ type: 'territoryAvailabilities', id: '${t' + i + '}' })) } } },
     included: territories.map((t, i) => ({ type: 'territoryAvailabilities', id: '${t' + i + '}', attributes: { available: true }, relationships: { territory: rel('territories', t.id) } })) });
   return `${territories.length} countries`;
 });
