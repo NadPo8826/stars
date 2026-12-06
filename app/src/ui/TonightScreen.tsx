@@ -109,7 +109,8 @@ export function TonightScreen() {
   const heading = off === 0 ? tt('tonight.title') : apart(off) === 0 ? tt('tonight.titleEvening') : apart(off) === 1 ? tt('tonight.titleTomorrow') : tt('tonight.titleOn', { date: dayMonth(day) });
   const pickDate = (v: string) => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(v); if (m) setOff(Math.max(0, Math.round((new Date(+m[1], +m[2] - 1, +m[3], 12).getTime() - dayAt(0).getTime()) / 86400e3))); };
   // Space Station pass times are part of Plus: without it the list says that there are passes, not when.
-  const passes = can('satellites', useEntitlements(s => s.tier)), events = passes ? planned : planned.filter(e => e.key !== 'tonight.pass'), hiddenPasses = planned.length - events.length;
+  // Tonight's passes are the space station's, which is free for everyone.
+  const events = planned, hiddenPasses = 0;
 
   const moonAt = off ? new Date(day.getTime() + 10 * HOUR) : now, angle = moonPhaseAngle(moonAt), lit = (off ? null : bodies.find(b => b.id === 'moon')?.phase) ?? (1 - Math.cos(angle * DEG)) / 2;
   // The hours the stargazing verdict covers: from full darkness (or an hour after sunset) to dawn, never before now.

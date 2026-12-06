@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import { can, openPaywall, useEntitlements } from '../core/entitlements';
 import { upcomingEvents } from '../core/events';
 import { compassName, fmtNum, fmtTime, loc, useT } from '../core/i18n';
-import { allPasses, satCount, type FullPass } from '../core/satellites';
+import { allPasses, satCount, type FullPass, ISS_ID } from '../core/satellites';
 import { pop, useApp, type Mark } from '../core/store';
 import type { ObjId, SkyObj } from '../core/types';
 import { outlook } from '../core/when';
@@ -21,7 +21,8 @@ export const hasWhen = (o: SkyObj) => o.kind === 'satellite' || o.kind === 'star
 const passMark = (p: FullPass): Mark => ({ kind: 'pass', obj: p.id, at: p.start.getTime(), end: p.end.getTime(), alt: p.maxAlt, sky: p.sky });
 
 function Passes({ id }: { id: ObjId }) {
-  const tt = useT(), place = useApp(s => s.location), satV = useApp(s => s.satVersion), plus = can('satellites', useEntitlements(s => s.tier)), [all, setAll] = useState(false), [open, setOpen] = useState<number | null>(null);
+  const tt = useT(), place = useApp(s => s.location), satV = useApp(s => s.satVersion), plus = can('satellites', useEntitlements(s => s.tier)) || id === ISS_ID,   // the space station is free for everyone
+    [all, setAll] = useState(false), [open, setOpen] = useState<number | null>(null);
   useTick(60000);
   const hour = Math.floor(Date.now() / HOUR), passes = useMemo(() => (plus ? allPasses(id, new Date(hour * HOUR), DAYS * 24, place.lat, place.lon) : []), [id, plus, place.lat, place.lon, hour, satV]);
   if (!plus) return (

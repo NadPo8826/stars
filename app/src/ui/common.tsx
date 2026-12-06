@@ -112,7 +112,7 @@ const seenCache = new Map<string, NextSeen | null>();
 export function hiddenHint(info: ObjInfo, rs?: RiseSet | null): string | null {
   if (info.up) return null;
   const o = info.obj, s = useApp.getState(), now = new Date(simNow());
-  if (o.kind === 'satellite') { if (!can('satellites')) return t('sat.plus'); const p = nextVisiblePass(o.id, now, s.location.lat, s.location.lon); if (!p) return t('sat.noPass');
+  if (o.kind === 'satellite') { if (!can('satellites') && o.id !== ISS_ID) return t('sat.plus'); const p = nextVisiblePass(o.id, now, s.location.lat, s.location.lon); if (!p) return t('sat.noPass');
     const sameDay = p.start.toDateString() === now.toDateString(); return t('sat.nextPass', { time: (sameDay ? '' : new Intl.DateTimeFormat(s.lang, { weekday: 'short' }).format(p.start) + ' ') + fmtTime(p.start) }); }
   if (rs?.neverUp) return t('obj.neverUp');
   // The Sun and the Moon need no dark sky.
