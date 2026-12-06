@@ -15,6 +15,7 @@ import { saturnMoons } from '../core/moons';
 import type { StringKey } from '../core/i18n/en';
 import { activeShowers, showerById } from '../core/events';
 import type { Layers, ObjId } from '../core/types';
+import { paintLandscape, SPAN_DEG, TOP_DEG } from './landscape';
 import { ART_FRAG, ART_VERT, BG_FRAG, DIR_VERT, DSO_FRAG, DSO_VERT, GROUND_FRAG, STAR_FRAG, STAR_VERT } from './shaders';
 
 const MW_OPACITY = 0.42;             // Milky Way strength (0 hidden … 1 full photo)
@@ -131,9 +132,24 @@ export class SkyRenderer {
     m.renderOrder = order; m.frustumCulled = false; this.scene.add(m); return m;
   }
   private buildBackdrop() { this.bg = this.dirMesh(BG_FRAG, 0, { uDay: this.uDay, uTwi: this.uTwi }); }
-  private buildGround() { this.ground = this.dirMesh(GROUND_FRAG, 8, { uOpacity: { value: 1 }, uDay: this.uDay, uSeed: this.uSeed }, true); }
+  private buildGround() {
+    this.ground = this.dirMesh(GROUND_FRAG, 8, { uOpacity: { value: 1 }, uDay: this.uDay, uTop: { value: TOP_DEG }, uSpan: { value: SPAN_DEG }, uNight: { value: null }, uDayTex: { value: null } }, true);
+    this.ground.visible = false;
+  }
+  /** Paints the landscape for the place (after the current frame, so moving the location never stalls the view). */
+  private landSeed = -1; private landTimer = 0;
+  private updateLandscape(s: number) {
+    if (s === this.landSeed) return; this.landSeed = s; clearTimeout(this.landTimer);
+    this.landTimer = window.setTimeout(() => {
+      const { night, day } = paintLandscape(s), u = (this.ground.material as THREE.ShaderMaterial).uniforms;
+      const tex = (c: HTMLCanvasElement) => { const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.colorSpace = THREE.NoColorSpace; return t; };
+      (u.uNight.value as THREE.Texture | null)?.dispose(); (u.uDayTex.value as THREE.Texture | null)?.dispose();
+      u.uNight.value = tex(night); u.uDayTex.value = tex(day); this.landReady = true;
+    }, 30);
+  }
+  private landReady = false;
   /** Daylight 0 (night) … 1 (day) and the twilight glow, from the Sun's height; shared by the backdrop and the ground. */
-  private uDay = { value: 0 }; private uTwi = { value: 0 }; private uSeed = { value: 0 };
+  private uDay = { value: 0 }; private uTwi = { value: 0 };
 
   private buildMilkyWay() {
     // Equirectangular NASA panorama in celestial coordinates: u = 0.5 − RA/360 (RA grows to the left), v = Dec.
@@ -397,7 +413,7 @@ export class SkyRenderer {
   /** Sets the simulated time and observer; recomputes the sky rotation and (every few minutes of sim time) the planets. */
   setTime(ms: number, lat: number, lon: number) {
     this.time = ms; this.lat = lat; this.lon = lon;
-    this.uSeed.value = (Math.round(lat * 10) * 0.137 + Math.round(lon * 10) * 0.071) % 97;   // a skyline of its own for each place
+    this.updateLandscape((Math.round(lat * 10) * 0.137 + Math.round(lon * 10) * 0.071) % 97);   // a view of its own for each place
     const date = new Date(ms), m = skyMatrix(date, lat, lon);
     this.skyM.set(m[0], m[1], m[2], 0, m[3], m[4], m[5], 0, m[6], m[7], m[8], 0, 0, 0, 0, 1);
     this.sky.matrix.copy(this.skyM); this.sky.matrixWorldNeedsUpdate = true;
@@ -554,7 +570,7 @@ export class SkyRenderer {
     const sunY = this.bodies.length ? this.dirOf('sun')?.y ?? -1 : -1, sd = clamp((sunY + 0.14) / 0.28, 0, 1), day = sd * sd * (3 - 2 * sd);
     this.uDay.value += (day - this.uDay.value) * Math.min(1, dt / 250); this.uTwi.value = clamp(1 - Math.abs(sunY + 0.03) / 0.12, 0, 1) * 0.8;
     u.uGround.value = L.ground && !this.ar ? 1 : 0; u.uDim.value = (this.ar ? 0.35 + 0.65 * this.arMix : 1) * (1 - 0.3 * this.uDay.value);
-    this.bg.visible = !this.ar; this.ground.visible = L.ground && !this.ar;
+    this.bg.visible = !this.ar; this.ground.visible = L.ground && !this.ar && this.landReady;
     this.mw.visible = L.milkyway; if ((this.mw.material as THREE.MeshBasicMaterial).map) (this.mw.material as THREE.MeshBasicMaterial).opacity = (this.ar ? 0.6 * MW_OPACITY * this.arMix : MW_OPACITY) * (1 - 0.8 * this.uDay.value);
     this.linesAll.visible = L.lines; this.uTime.value = performance.now() / 1000;
     this.sun.visible = this.moon.visible = L.planets; this.satPts.visible = L.satellites;
