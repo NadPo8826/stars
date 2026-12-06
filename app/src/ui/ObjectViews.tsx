@@ -76,8 +76,9 @@ export function ObjectSheet() {
   const lang = useApp(st => st.lang), myths = mythsFor(useMyths(lang), id, info?.obj.con).slice(0, 2);
   // One short fact, a different one each time the card opens.
   const fact = useMemo(() => id ? nextFact(id, lang) : null, [id, lang]);
-  const d = useDrawer();
-  useEffect(() => d.setFolded(false), [id]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // Each object opens folded: the sky stays in view, and the details are one tap or swipe away.
+  const d = useDrawer(true);
+  useEffect(() => d.setFolded(true), [id]);   // eslint-disable-line react-hooks/exhaustive-deps
   if (!id || !info) return null;
   const { obj } = info, isSat = obj.kind === 'satellite', sat = isSat ? satInfo(id, new Date(simNow()), useApp.getState().location.lat, useApp.getState().location.lon) : null;
   const isShower = obj.kind === 'shower', small = obj.kind === 'comet' || obj.kind === 'asteroid' ? smallInfo(id, new Date(simNow())) : null, minor = isSat || isShower || !!small, smallOrbit = small ? smallBody(id) : null;

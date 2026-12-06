@@ -182,8 +182,8 @@ export const Chevron = () => <span className="muted" style={{ display: 'inline-f
 /** A card over the sky that can be pulled down to just its title (and pulled up again), so the sky stays in view.
  *  Put <DrawerGrip> first inside the card and add `drawerClass(d)` to its class: when folded, only the grip, the
  *  first row after it and anything marked `drawer-keep` stay. */
-export function useDrawer() {
-  const [folded, setFolded] = useState(false);
+export function useDrawer(start = false) {
+  const [folded, setFolded] = useState(start);
   return { folded, setFolded };
 }
 export const drawerClass = (d: { folded: boolean }) => ' drawer' + (d.folded ? ' folded' : '');
