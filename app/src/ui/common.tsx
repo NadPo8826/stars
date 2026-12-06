@@ -178,3 +178,23 @@ export function BackButton({ onClick, label }: { onClick: () => void; label?: st
   return <button className="round glass" aria-label={label ?? t('common.back')} onClick={onClick}><Icon name="back" size={18} flip={isRtl()} /></button>;
 }
 export const Chevron = () => <span className="muted" style={{ display: 'inline-flex' }}><Icon name="fwd" size={18} flip={isRtl()} /></span>;
+
+/** A card over the sky that can be pulled down to just its title (and pulled up again), so the sky stays in view.
+ *  Put <DrawerGrip> first inside the card and add `drawerClass(d)` to its class: when folded, only the grip, the
+ *  first row after it and anything marked `drawer-keep` stay. */
+export function useDrawer() {
+  const [folded, setFolded] = useState(false);
+  return { folded, setFolded };
+}
+export const drawerClass = (d: { folded: boolean }) => ' drawer' + (d.folded ? ' folded' : '');
+export function DrawerGrip({ d }: { d: ReturnType<typeof useDrawer> }) {
+  const tt = useT(), start = useRef<number | null>(null);
+  return (
+    <button className="drawer-grip" aria-label={tt(d.folded ? 'drawer.open' : 'drawer.fold')} aria-expanded={!d.folded}
+      onPointerDown={e => { start.current = e.clientY; (e.target as HTMLElement).setPointerCapture?.(e.pointerId); }}
+      onPointerUp={e => { const s = start.current; start.current = null; if (s === null) return; const dy = e.clientY - s;
+        if (dy > 24) d.setFolded(true); else if (dy < -24) d.setFolded(false); else d.setFolded(!d.folded); }}>
+      <i />
+    </button>
+  );
+}

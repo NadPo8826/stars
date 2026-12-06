@@ -12,7 +12,7 @@ import { fmtNum, fmtTime, isRtl, t, useT, loc } from '../core/i18n';
 import { headingIsAbsolute, startSensors, stopSensors, vibrate, type SensorStatus } from '../core/sensors';
 import type { ObjId } from '../core/types';
 import { goodMoment } from '../core/native';
-import { skyRef, useObjInfo } from './common';
+import { DrawerGrip, drawerClass, skyRef, useDrawer, useObjInfo } from './common';
 import { Icon } from './icons';
 import { GuideArrow, GuideSteps, useGuideReading } from './Overlays';
 
@@ -52,6 +52,42 @@ export function planTour(cat: Catalog, date: Date, lat: number, lon: number, abo
   const deep = cat.dsos.filter(o => about['dso:' + o.id] && o.mag < 6.5 && altOf(o.ra, o.dec) > 25).sort((a, b) => a.mag - b.mag)[0];
   if (deep) stops.push('dso:' + deep.id);
   return stops;
+}
+
+/** Tours on a theme: a fixed list of stops, shown on the nearest night when most of them are up after dark. */
+export const THEMES: { id: string; stops: ObjId[]; need?: number }[] = [
+  { id: 'winter', stops: ['con:Ori', 'star:27989', 'star:24436', 'dso:M42', 'con:Tau', 'star:21421', 'dso:M45', 'con:CMa', 'star:32349', 'con:Gem', 'star:37826'] },
+  { id: 'spring', stops: ['con:UMa', 'star:65378', 'con:Leo', 'star:49669', 'con:Boo', 'star:69673', 'con:Vir', 'star:65474', 'dso:M44'] },
+  { id: 'summer', stops: ['con:Lyr', 'star:91262', 'con:Cyg', 'star:102098', 'star:95947', 'con:Aql', 'star:97649', 'con:Sco', 'star:80763', 'con:Sgr', 'dso:M8'] },
+  { id: 'autumn', stops: ['con:Peg', 'con:And', 'dso:M31', 'con:Cas', 'con:Per', 'dso:NGC869', 'star:14576', 'star:113368'] },
+  { id: 'north', stops: ['con:UMa', 'star:65378', 'con:UMi', 'star:11767', 'con:Cas', 'con:Cep', 'con:Dra'] },
+  { id: 'south', stops: ['con:Cru', 'star:60718', 'con:Cen', 'star:71683', 'dso:NGC5139', 'star:30438', 'dso:NGC3372', 'dso:LMC', 'dso:SMC'] },
+  { id: 'planets', stops: ['moon', 'planet:mercury', 'planet:venus', 'planet:mars', 'planet:jupiter', 'planet:saturn', 'planet:uranus', 'planet:neptune'], need: 3 },
+];
+/** Height of a stop above the horizon at one moment, in degrees. */
+function altOfStop(cat: Catalog, id: ObjId, date: Date, lat: number, lon: number): number {
+  const m = skyMatrix(date, lat, lon), alt = (ra: number, dec: number) => altAzOf(mul(m, equToVec(ra, dec))).alt;
+  if (id === 'moon' || id.startsWith('planet:')) { const b = bodyStates(date, lat, lon).find(x => x.id === id); return b ? alt(b.ra, b.dec) : -90; }
+  if (id.startsWith('con:')) { const c = cat.conById.get(id.slice(4)); return c ? alt(c.c[0], c.c[1]) : -90; }
+  if (id.startsWith('star:')) { const i = cat.hipIndex.get(+id.slice(5)); return i === undefined ? -90 : alt(cat.ra[i], cat.dec[i]); }
+  if (id.startsWith('dso:')) { const o = cat.dsos.find(x => x.id === id.slice(4)); return o ? alt(o.ra, o.dec) : -90; }
+  return -90;
+}
+/** A good moment after dark on a given day: about an hour and a half into full darkness. */
+function darkOf(day: Date, lat: number, lon: number): Date | null {
+  const n = nightInfo(new Date(day.getFullYear(), day.getMonth(), day.getDate(), 12), lat, lon);
+  const dark = n.dusk ?? (n.sunset ? new Date(n.sunset.getTime() + 60 * MIN) : null);
+  return dark ? new Date(dark.getTime() + 90 * MIN) : null;
+}
+/** The nearest night (from `from`, within a year) when most of a theme's stops stand well above the horizon after dark. */
+const needOf = (th: { stops: ObjId[]; need?: number }) => th.need ?? Math.max(3, Math.ceil(th.stops.length * 0.6));
+function themeNight(cat: Catalog, th: { stops: ObjId[]; need?: number }, from: Date, lat: number, lon: number): Date | null {
+  const stops = th.stops, need = needOf(th);
+  for (let k = 0; k <= 366; k += k < 14 ? 1 : 4) {
+    const when = darkOf(new Date(from.getFullYear(), from.getMonth(), from.getDate() + k), lat, lon); if (!when) continue;
+    if (stops.filter(id => altOfStop(cat, id, when, lat, lon) > 15).length >= need) return when;
+  }
+  return null;
 }
 
 const synth = () => (typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null);
@@ -114,12 +150,12 @@ export function endTour() {
 let starting = false;
 /** Plans and starts the tour. By day it shows tonight's sky just after dark, and says so. With `night` (any moment of a
  *  day) it shows the sky just after dark on that day instead. Must run from a tap. */
-export async function startTour(night?: Date) {
+export async function startTour(night?: Date, theme?: string) {
   const s = useApp.getState(), cat = s.catalog; if (!cat || useTour.getState().on || starting) return;
   starting = true;
-  try { await begin(s, cat, night); } finally { starting = false; }
+  try { await begin(s, cat, night, THEMES.find(x => x.id === theme)); } finally { starting = false; }
 }
-async function begin(s: ReturnType<typeof useApp.getState>, cat: Catalog, night?: Date) {
+async function begin(s: ReturnType<typeof useApp.getState>, cat: Catalog, night?: Date, theme?: (typeof THEMES)[number]) {
   // Ask for the motion sensors first, while this still counts as the user's tap: iOS shows its prompt only then.
   const sensing: Promise<SensorStatus> = s.mode === 'sensor' ? Promise.resolve('granted') : s.sensor === 'unavailable' ? Promise.resolve('unavailable') : startSensors(q => skyRef.current?.setSensorQuaternion(q));
   const about = await getAbout(s.lang), { lat, lon } = s.location;
@@ -133,7 +169,16 @@ async function begin(s: ReturnType<typeof useApp.getState>, cat: Catalog, night?
     const dark = n.dusk ?? (n.sunset ? new Date(n.sunset.getTime() + 60 * MIN) : null);
     if (dark && dark.getTime() > when.getTime()) { when = new Date(dark.getTime() + 20 * MIN); shifted = true; }
   }
-  const stops = planTour(cat, when, lat, lon, about);
+  let stops: ObjId[];
+  if (theme) {
+    // Tonight (or the night asked for) if the theme is up then; otherwise the nearest night when it is.
+    const base = night ?? new Date(simNow()), here = shifted || !night ? when : null;
+    const fits = (d: Date) => theme.stops.filter(id => altOfStop(cat, id, d, lat, lon) > 15).length >= needOf(theme);
+    const at = here && fits(here) ? here : themeNight(cat, theme, base, lat, lon);
+    if (!at) { toast(t('tour.none')); if (s.mode !== 'sensor') void sensing.then(stopSensors); return; }
+    if (at.getTime() !== when.getTime()) { when = at; shifted = true; if (!night) night = at; }
+    stops = theme.stops.filter(id => about[id] && altOfStop(cat, id, when, lat, lon) > 10);
+  } else stops = planTour(cat, when, lat, lon, about);
   if (stops.length < 3) { toast(t('tour.none')); if (s.mode !== 'sensor') void sensing.then(stopSensors); return; }
   useApp.setState({ ar: false, stack: [], timePanel: false, guide: null, selected: null });
   const status = await sensing, follow = status === 'granted';
@@ -160,11 +205,13 @@ function TourCard({ id }: { id: ObjId }) {
   const seeking = tour.follow && !tour.arrived, reach = reachOf(id), inRing = !!g && g.sep < reach;
   useEffect(() => { if (seeking && inRing) arrive(); }, [seeking, inRing]);
   useEffect(() => { if (text.current) text.current.scrollTop = 0; }, [tour.arrived]);
+  const d = useDrawer();
   const last = tour.i === tour.stops.length - 1, locked = !plus && tour.i + 1 >= FREE_STOPS && !last;
   return (
     <>
       {seeking && <GuideArrow g={g} reach={reach} />}
-      <section className={'panel glass ov-tour' + (tour.follow ? ' follow' : '')} aria-label={tt('tour.title')}>
+      <section className={'panel glass ov-tour' + (tour.follow ? ' follow' : '') + drawerClass(d)} aria-label={tt('tour.title')}>
+        <DrawerGrip d={d} />
         <div className="ov-head">
           <div>
             <div className="eyebrow">{tt('tour.stop', { n: fmtNum(tour.i + 1), max: fmtNum(tour.stops.length) })}</div>
@@ -178,7 +225,7 @@ function TourCard({ id }: { id: ObjId }) {
           : <div className="tour-text" ref={text} aria-live="polite"><p>{tour.about[id]?.summary}</p></div>}
         <div className="tour-dots" aria-hidden="true">{tour.stops.map((s, k) => <i key={s} className={k === tour.i ? 'on' : k < tour.i ? 'done' : ''} />)}</div>
         {!tour.follow && tour.canFollow && <button className="quota tour-switch" onClick={followAgain}><Icon name="compass" size={14} /> {tt('tour.follow')}</button>}
-        <div className="tour-actions">
+        <div className="tour-actions drawer-keep">
           <button className="round glass" aria-label={tt('tour.prev')} disabled={tour.i === 0} onClick={() => tourGo(tour.i - 1)}><Icon name="back" size={18} flip={isRtl()} /></button>
           {seeking
             ? <button className="chip glass" onClick={jump}><Icon name="go" size={16} />{tt('tour.jump')}</button>

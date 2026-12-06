@@ -52,15 +52,20 @@ void main() {
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }`;
 
-/** Night-sky backdrop: deep at the zenith, a touch lighter and bluer toward the horizon. */
+/** Sky backdrop: deep at the zenith, a touch lighter and bluer toward the horizon. uDay goes 0 (night) → 1 (day),
+ *  with a warm band low in the sky while the Sun is near the horizon. */
 export const BG_FRAG = /* glsl */ `
 precision mediump float;
 varying vec3 vDir;
+uniform float uDay;
+uniform float uTwi;
 void main() {
   float y = normalize(vDir).y;
-  vec3 zenith = vec3(0.012, 0.018, 0.045);
-  vec3 low = vec3(0.035, 0.055, 0.135);
-  gl_FragColor = vec4(mix(low, zenith, smoothstep(-0.1, 0.75, y)), 1.0);
+  vec3 zenith = mix(vec3(0.012, 0.018, 0.045), vec3(0.09, 0.20, 0.42), uDay);
+  vec3 low = mix(vec3(0.035, 0.055, 0.135), vec3(0.32, 0.46, 0.68), uDay);
+  vec3 col = mix(low, zenith, smoothstep(-0.1, 0.75, y));
+  col += vec3(0.30, 0.13, 0.04) * uTwi * exp(-max(y, 0.0) * 6.0);
+  gl_FragColor = vec4(col, 1.0);
 }`;
 
 /** Ground veil and horizon glow, drawn over the stars. */
@@ -68,10 +73,13 @@ export const GROUND_FRAG = /* glsl */ `
 precision mediump float;
 varying vec3 vDir;
 uniform float uOpacity;
+uniform float uDay;
 void main() {
   float y = normalize(vDir).y;
   float below = smoothstep(0.004, -0.022, y);
-  vec3 ground = mix(vec3(0.030, 0.045, 0.100), vec3(0.010, 0.014, 0.032), smoothstep(0.0, -0.45, y));
+  vec3 night = mix(vec3(0.030, 0.045, 0.100), vec3(0.010, 0.014, 0.032), smoothstep(0.0, -0.45, y));
+  vec3 day = mix(vec3(0.20, 0.24, 0.16), vec3(0.09, 0.11, 0.07), smoothstep(0.0, -0.45, y));
+  vec3 ground = mix(night, day, uDay);
   float glow = exp(-max(y, 0.0) * 13.0) * 0.26;
   float line = smoothstep(0.007, 0.0, abs(y)) * 0.55;
   vec3 col = mix(vec3(0.20, 0.30, 0.62), ground, below) + vec3(0.55, 0.62, 0.85) * line * 0.35;

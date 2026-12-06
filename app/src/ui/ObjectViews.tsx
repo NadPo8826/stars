@@ -12,7 +12,7 @@ import { nameRegistry, publicNamesOn } from '../core/registry';
 import { satInfo } from '../core/satellites';
 import { can, openPaywall, useEntitlements, withFeature } from '../core/entitlements';
 import type { ObjId, SkyObj } from '../core/types';
-import { BackButton, Chevron, Fit, fmtAlt, fmtDir, fmtMag, daylightHint, hiddenHint, orbStyle, showInSky, statusText, useObjInfo, useRiseSet } from './common';
+import { BackButton, Chevron, DrawerGrip, drawerClass, Fit, useDrawer, fmtAlt, fmtDir, fmtMag, daylightHint, hiddenHint, orbStyle, showInSky, statusText, useObjInfo, useRiseSet } from './common';
 import { hasWhen } from './WhenScreen';
 import { Icon } from './icons';
 import { DsoPortrait, photoCredit, StarPortrait, usePhotos } from './Pictures';
@@ -76,13 +76,16 @@ export function ObjectSheet() {
   const lang = useApp(st => st.lang), myths = mythsFor(useMyths(lang), id, info?.obj.con).slice(0, 2);
   // One short fact, a different one each time the card opens.
   const fact = useMemo(() => id ? nextFact(id, lang) : null, [id, lang]);
+  const d = useDrawer();
+  useEffect(() => d.setFolded(false), [id]);   // eslint-disable-line react-hooks/exhaustive-deps
   if (!id || !info) return null;
   const { obj } = info, isSat = obj.kind === 'satellite', sat = isSat ? satInfo(id, new Date(simNow()), useApp.getState().location.lat, useApp.getState().location.lon) : null;
   const isShower = obj.kind === 'shower', small = obj.kind === 'comet' || obj.kind === 'asteroid' ? smallInfo(id, new Date(simNow())) : null, minor = isSat || isShower || !!small, smallOrbit = small ? smallBody(id) : null;
   const dist = minor ? null : distanceTile(obj, facts), isCon = obj.kind === 'constellation';
   const hidden = hiddenHint(info, isSat ? undefined : rs), byDay = hidden ? null : daylightHint(info);
   return (
-    <section className="sheet glass" aria-label={info.name}>
+    <section className={'sheet glass' + drawerClass(d)} aria-label={info.name}>
+      <DrawerGrip d={d} />
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
         <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 5 }}>
           <div className="eyebrow plain">{info.kindLine}</div>

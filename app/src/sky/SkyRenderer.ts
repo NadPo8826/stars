@@ -40,7 +40,7 @@ export interface Hud {
   az: number; alt: number; fov: number; focus: string | null;
   guide: { sep: number; dAz: number; dAlt: number; onScreen: boolean; x: number; y: number; angle: number; alt: number } | null;
 }
-interface Label { id: ObjId; v: THREE.Vector3; mag: number; text: string; kind?: string; }
+interface Label { id: ObjId; v: THREE.Vector3; mag: number; text: string; kind?: string; /** Constellations whose figure lines touch this star. */ cons?: string[]; }
 /** A deep-sky object's photo placed on the sky. `deg` is the angle the picture's long side covers; `px` is the radius it is drawn at now (0 = hidden). */
 interface DsoPic { id: ObjId; file: string; dir: THREE.Vector3; deg: number; mag: number; mesh: THREE.Mesh; mat: THREE.ShaderMaterial; aspect: number; state: 'none' | 'loading' | 'ready'; op: number; px: number; }
 interface Art { id: string; mesh: THREE.Mesh; mat: THREE.ShaderMaterial; center: THREE.Vector3; file: string; style: number; state: 'none' | 'loading' | 'ready'; used: number; reveal: number; }
@@ -88,7 +88,7 @@ export class SkyRenderer {
   az = 180; alt = 35; fov = 65;
   mode: 'touch' | 'sensor' = 'touch';
   private vAz = 0; private vAlt = 0;
-  private fly: { fromAz: number; fromAlt: number; toAz: number; toAlt: number; t: number; dur: number } | null = null;
+  private fly: { fromAz: number; fromAlt: number; toAz: number; toAlt: number; t: number; dur: number; fromFov: number; toFov: number; bump: number } | null = null;
   private sensorQ = new THREE.Quaternion(); private hasSensorQ = false;
   yawOffset = 0;
 
@@ -130,8 +130,10 @@ export class SkyRenderer {
     const m = new THREE.Mesh(new THREE.SphereGeometry(R * 1.5, 48, 24), new THREE.ShaderMaterial({ vertexShader: DIR_VERT, fragmentShader: frag, uniforms, side: THREE.BackSide, depthTest: false, depthWrite: false, transparent }));
     m.renderOrder = order; m.frustumCulled = false; this.scene.add(m); return m;
   }
-  private buildBackdrop() { this.bg = this.dirMesh(BG_FRAG, 0); }
-  private buildGround() { this.ground = this.dirMesh(GROUND_FRAG, 8, { uOpacity: { value: 1 } }, true); }
+  private buildBackdrop() { this.bg = this.dirMesh(BG_FRAG, 0, { uDay: this.uDay, uTwi: this.uTwi }); }
+  private buildGround() { this.ground = this.dirMesh(GROUND_FRAG, 8, { uOpacity: { value: 1 }, uDay: this.uDay }, true); }
+  /** Daylight 0 (night) … 1 (day) and the twilight glow, from the Sun's height; shared by the backdrop and the ground. */
+  private uDay = { value: 0 }; private uTwi = { value: 0 };
 
   private buildMilkyWay() {
     // Equirectangular NASA panorama in celestial coordinates: u = 0.5 − RA/360 (RA grows to the left), v = Dec.
@@ -366,6 +368,11 @@ export class SkyRenderer {
     const c = this.cat;
     this.conLabels = c.constellations.map(k => ({ id: 'con:' + k.id, v: v3(equToVec(k.c[0], k.c[1])), mag: k.rank, text: nameOf(getObj(c, 'con:' + k.id), lang) }));
     this.starLabels = Object.entries(c.starNames).filter(([, s]) => s.n).map(([hip]) => { const i = c.hipIndex.get(+hip)!; return { id: 'star:' + hip, v: v3(equToVec(c.ra[i], c.dec[i])), mag: c.mag[i], text: nameOf(getObj(c, 'star:' + hip), lang) }; }).sort((a, b) => a.mag - b.mag);
+    // Which figure each named star belongs to, so the stars of the constellation in focus are always named.
+    for (const k of c.constellations) for (const line of k.lines) for (let j = 0; j < line.length; j += 2) {
+      const v = v3(equToVec(line[j], line[j + 1]));
+      for (const st of this.starLabels) if (st.v.dot(v) > 0.999999) { (st.cons ??= []).includes(k.id) || st.cons.push(k.id); break; }
+    }
     this.dsoLabels = c.dsos.map(o => ({ id: 'dso:' + o.id, kind: o.kind, v: v3(equToVec(o.ra, o.dec)), mag: o.mag, text: o.alt ? nameOf(getObj(c, 'dso:' + o.id), lang) : o.id })).sort((a, b) => a.mag - b.mag);
   }
 
@@ -418,7 +425,7 @@ export class SkyRenderer {
   // ---------------------------------------------------------------- view control
   degPerPx() { return this.vfov() / this.h; }
   /** `fov` spans the longer screen side; three.js wants the vertical one. */
-  private vfov() { return this.w <= this.h ? this.fov : 2 * Math.atan(Math.tan(this.fov * DEG / 2) / (this.w / this.h)) / DEG; }
+  private vfov(f = this.fov) { return this.w <= this.h ? f : 2 * Math.atan(Math.tan(f * DEG / 2) / (this.w / this.h)) / DEG; }
 
   drag(dx: number, dy: number) {
     this.fly = null;
@@ -429,7 +436,7 @@ export class SkyRenderer {
     this.vAz = this.vAlt = 0;
   }
   fling(vx: number, vy: number) { if (this.mode !== 'touch') return; const k = this.degPerPx(); this.vAz = -vx * k / Math.max(0.25, Math.cos(this.alt * DEG)); this.vAlt = vy * k; }
-  zoomBy(factor: number) { if (this.ar) return; this.fov = clamp(this.fov / factor, MIN_FOV, 110); }
+  zoomBy(factor: number) { if (this.ar) return; this.fov = clamp(this.fov / factor, MIN_FOV, 110); if (this.fly) { this.fly.fromFov = this.fly.toFov = this.fov; this.fly.bump = 0; } }
 
   /** Zooms like `zoomBy`, but with an object in view it stays under the same point of the screen: zooming in on what is selected closes in on it. */
   zoomToward(factor: number, id: ObjId | null) {
@@ -463,10 +470,14 @@ export class SkyRenderer {
   flyTo(id: ObjId, zoomTo?: number, lift = 0) {
     const d = this.dirOf(id); if (!d || this.mode !== 'touch') return;
     let toAlt = Math.asin(clamp(d.y, -1, 1)) / DEG; const toAz = (Math.atan2(d.x, -d.z) / DEG + 360) % 360;
-    this.fly = { fromAz: this.az, fromAlt: this.alt, toAz, toAlt, t: 0, dur: 900 }; this.vAz = this.vAlt = 0;
     const pic = this.dsoPics.get(id); if (!zoomTo && pic && !this.ar) zoomTo = Math.min(this.fov, clamp(pic.deg * 4.5, MIN_FOV, 40));   // close enough for the photo to fill a good part of the view
-    if (zoomTo) this.fov = clamp(zoomTo, MIN_FOV, 110);
-    if (lift) { toAlt = clamp(toAlt - lift * this.vfov(), -89, 89); this.fly.toAlt = toAlt; }
+    const toFov = zoomTo ? clamp(zoomTo, MIN_FOV, 110) : this.fov;
+    if (lift) toAlt = clamp(toAlt - lift * this.vfov(toFov), -89, 89);
+    // A long way to go reads as a story: the view draws back a little, glides across, and closes in on the new object.
+    const here = this.forward(), dist = Math.acos(clamp(here.dot(d), -1, 1)) / DEG;
+    const bump = dist > 12 ? Math.min(45, dist * 0.45, 110 - Math.max(this.fov, toFov)) : 0;
+    this.fly = { fromAz: this.az, fromAlt: this.alt, toAz, toAlt, t: 0, dur: 900 + Math.min(1500, dist * 14), fromFov: this.fov, toFov, bump: Math.max(0, bump) };
+    this.vAz = this.vAlt = 0;
   }
 
   /** True while the view is moving by itself (fly-to or a flick still coasting). */
@@ -475,12 +486,17 @@ export class SkyRenderer {
   private updateCamera(dt: number) {
     if (this.mode === 'sensor' && this.hasSensorQ) {
       const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -this.yawOffset * DEG).multiply(this.sensorQ);
-      this.cam.quaternion.slerp(q, 1 - Math.exp(-dt / 70));
+      // Adaptive smoothing: a hand held still shakes by a fraction of a degree, so small differences are followed slowly
+      // (a calm picture), while a real turn of the phone is followed almost at once (no lag).
+      const gap = this.cam.quaternion.angleTo(q) / DEG, tau = gap < 0.4 ? 320 : gap > 5 ? 40 : 320 - (gap - 0.4) / 4.6 * 280;
+      this.cam.quaternion.slerp(q, 1 - Math.exp(-dt / tau));
       const f = new THREE.Vector3(0, 0, -1).applyQuaternion(this.cam.quaternion);
       this.alt = Math.asin(clamp(f.y, -1, 1)) / DEG; this.az = (Math.atan2(f.x, -f.z) / DEG + 360) % 360;
     } else {
       if (this.fly) {
-        const f = this.fly; f.t = Math.min(1, f.t + dt / f.dur); const e = 1 - Math.pow(1 - f.t, 3);
+        const f = this.fly; f.t = Math.min(1, f.t + dt / f.dur);
+        const e = f.bump ? (f.t < 0.5 ? 4 * f.t ** 3 : 1 - (-2 * f.t + 2) ** 3 / 2) : 1 - Math.pow(1 - f.t, 3);
+        if (!this.ar) this.fov = clamp(f.fromFov + (f.toFov - f.fromFov) * e + f.bump * Math.sin(Math.PI * f.t), MIN_FOV, 110);
         const dAz = ((f.toAz - f.fromAz + 540) % 360) - 180;
         this.az = (f.fromAz + dAz * e + 360) % 360; this.alt = f.fromAlt + (f.toAlt - f.fromAlt) * e;
         if (f.t >= 1) this.fly = null;
@@ -515,9 +531,12 @@ export class SkyRenderer {
       while (lo < hi) { const mid = (lo + hi) >> 1; if (m[mid] < lim) lo = mid + 1; else hi = mid; }
       this.deep.pts.visible = lo > 0; this.deep.pts.geometry.setDrawRange(0, lo);
     }
-    u.uGround.value = L.ground && !this.ar ? 1 : 0; u.uDim.value = this.ar ? 0.35 + 0.65 * this.arMix : 1;
+    // Light of the day: the sky and the ground brighten from about 8° below the horizon (end of twilight) to 8° above.
+    const sunY = this.bodies.length ? this.dirOf('sun')?.y ?? -1 : -1, sd = clamp((sunY + 0.14) / 0.28, 0, 1), day = sd * sd * (3 - 2 * sd);
+    this.uDay.value += (day - this.uDay.value) * Math.min(1, dt / 250); this.uTwi.value = clamp(1 - Math.abs(sunY + 0.03) / 0.12, 0, 1) * 0.8;
+    u.uGround.value = L.ground && !this.ar ? 1 : 0; u.uDim.value = (this.ar ? 0.35 + 0.65 * this.arMix : 1) * (1 - 0.3 * this.uDay.value);
     this.bg.visible = !this.ar; this.ground.visible = L.ground && !this.ar;
-    this.mw.visible = L.milkyway; if ((this.mw.material as THREE.MeshBasicMaterial).map) (this.mw.material as THREE.MeshBasicMaterial).opacity = this.ar ? 0.6 * MW_OPACITY * this.arMix : MW_OPACITY;
+    this.mw.visible = L.milkyway; if ((this.mw.material as THREE.MeshBasicMaterial).map) (this.mw.material as THREE.MeshBasicMaterial).opacity = (this.ar ? 0.6 * MW_OPACITY * this.arMix : MW_OPACITY) * (1 - 0.8 * this.uDay.value);
     this.linesAll.visible = L.lines; this.uTime.value = performance.now() / 1000;
     this.sun.visible = this.moon.visible = L.planets; this.satPts.visible = L.satellites;
     // Planet pictures fade in as the zoom closes in (never in the camera view, which does not zoom); the glowing point under each one shrinks to a soft halo.
@@ -720,8 +739,14 @@ export class SkyRenderer {
       // view by the rule below. It is always named, ahead of the others.
       const north = this.starLabels.find(s => s.id === NORTH_STAR);
       if (north && vis(north.v)) { const font = `600 12.5px ${this.fontBody}`, s = this.lang === 'en' ? `${north.text} (North Star)` : north.text; g.font = font; free(p.x + 8, p.y - 8, g.measureText(s).width + 4, 16); text(s, p.x + 9, p.y, font, TEXT); }
+      // More names near the middle of the view, only the brightest at the edges: the eye reads the centre.
+      // The stars of the constellation in focus are always named.
+      const half = Math.min(89, this.fov * 0.5 * Math.hypot(1, W / H)) * DEG, fwdSky = fwd.clone().applyMatrix4(this.skyM.clone().invert());
       for (const s of this.starLabels) {
-        if (s.mag > magLim && s.id !== this.selected) break; if (s === north || !vis(s.v)) continue;
+        if (s === north || (s.mag > magLim + 1.3 && s.id !== this.selected && !s.cons)) continue;
+        const inFocus = !!s.cons?.some(k => this.shown.has(k)), off = Math.acos(clamp(s.v.dot(fwdSky), -1, 1)) / half;
+        if (!inFocus && s.id !== this.selected && s.mag > magLim + 1.3 - 2 * clamp(off, 0, 1)) continue;
+        if (!vis(s.v)) continue;
         const bright = s.mag < 1.2, font = `${bright ? 600 : 500} ${bright ? 12.5 : 11.5}px ${this.fontBody}`; g.font = font; const tw = g.measureText(s.text).width;
         if (free(p.x + 8, p.y - 8, tw + 4, 16)) text(s.text, p.x + 9, p.y, font, bright ? TEXT : 'rgba(205,214,240,0.86)');
       }

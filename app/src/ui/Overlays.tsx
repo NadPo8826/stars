@@ -9,7 +9,7 @@ import { vibrate } from '../core/sensors';
 import { fmtDateShort, fmtDuration, fmtNum, fmtTime, isRtl, t, useT } from '../core/i18n';
 import type { ObjId } from '../core/types';
 import type { Hud } from '../sky/SkyRenderer';
-import { LegalAgree, objInfo, useHud, useObjInfo, useTick } from './common';
+import { DrawerGrip, drawerClass, LegalAgree, objInfo, useDrawer, useHud, useObjInfo, useTick } from './common';
 import { Icon } from './icons';
 import { APP_STORE_URL } from '../core/native';
 
@@ -88,12 +88,13 @@ function TimeControls() {
     for (const ev of ['pointerup', 'pointercancel', 'touchend'] as const) window.addEventListener(ev, up, true);
   };
   useEffect(() => () => window.clearTimeout(calm.current), []);
-  const aside = dragging ? ' aside drag' : lapse ? ' aside run' : '';
+  const aside = dragging ? ' aside drag' : lapse ? ' aside run' : '', d = useDrawer();
 
   return (
     <div className="ov-stack">
       {!live && <button className="primary ov-now" onClick={act(resetTime)}><Icon name="reset" size={16} />{tt('time.backToNow')}</button>}
-      <section className={'panel glass ov-time' + aside} aria-label={tt('time.title')}>
+      <section className={'panel glass ov-time' + aside + drawerClass(d)} aria-label={tt('time.title')}>
+        <DrawerGrip d={d} />
         <div className="ov-head">
           <div>
             <div className="eyebrow num">{offset}</div>
@@ -114,7 +115,7 @@ function TimeControls() {
 
         {/* The dial comes last and the player buttons just above it, so that when the panel steps aside everything not in use
             folds away above them and whatever the finger is on stays exactly where it was, at the bottom of the screen. */}
-        <div className="transport ov-transport" dir="ltr">
+        <div className="transport ov-transport drawer-keep" dir="ltr">
           <button className="ov-skip ov-soft" aria-label={tt('time.rewind')} onClick={act(rewind)}><Icon name="rw" size={20} /></button>
           <button className="play" aria-label={tt(lapse ? 'time.pause' : 'time.play')} onClick={act(playPause)}><Icon name={lapse ? 'pause' : 'play'} size={24} /></button>
           <button className="ov-skip ov-soft" aria-label={tt('time.faster')} onClick={act(faster)}><Icon name="ff" size={20} /></button>

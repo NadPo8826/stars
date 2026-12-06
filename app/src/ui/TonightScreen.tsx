@@ -6,13 +6,15 @@ import { simNow, useApp } from '../core/store';
 import { compassName, currentLang, fmtDate, fmtTime, loc as locale, t, useT } from '../core/i18n';
 import { ISS_ID, satCount, visiblePasses } from '../core/satellites';
 import type { ObjId } from '../core/types';
+import type { StringKey } from '../core/i18n/en';
 import { Chevron, fmtMag, showInSky, useTick } from './common';
 import { can, openPaywall, useEntitlements, withFeature } from '../core/entitlements';
 import { Icon } from './icons';
 import { StargazingCard } from './Forecast';
-import { startTour } from './Tour';
+import { startTour, THEMES } from './Tour';
 import { moonPhaseName } from './ObjectViews';
 import { ComingUp, jumpTo } from './ComingUp';
+import { NightChart } from './NightChart';
 
 const HOUR = 3600e3, MIN = 60e3;
 const PLANETS: ObjId[] = ['planet:mercury', 'planet:venus', 'planet:mars', 'planet:jupiter', 'planet:saturn'];
@@ -146,11 +148,18 @@ export function TonightScreen() {
           <div className="tile"><b className="num">{fmtTime(night.sunrise)}</b><span>{tt('tonight.sunrise')}</span></div>
         </div>
         {!night.dusk && <div className="note">{tt('tonight.noDark')}</div>}
+        <div className="label" role="heading" aria-level={2}>{tt('chart.title')}</div>
+        <NightChart night={night} lat={loc.lat} lon={loc.lon} onPick={(id, at) => (off || Math.abs(at.getTime() - now.getTime()) > HOUR ? withFeature('timeTravel', () => jumpTo(at, id)) : showInSky(id))} />
         {wxTo > wxFrom && <StargazingCard from={wxFrom} to={wxTo} moonLit={lit} lat={loc.lat} lon={loc.lon} title={off ? tt('wx.titleOn') : undefined} />}
         <button className="promise tour-entry" onClick={() => void startTour(off ? day : undefined)}>
           <b><Icon name="play" size={16} />{tt(off ? 'tour.titleOn' : 'tour.title')}</b>
           <span>{tt(off ? 'tour.subOn' : 'tour.sub')}</span>
         </button>
+        <div className="label" role="heading" aria-level={2}>{tt('themes.title')}</div>
+        <div className="theme-row scroll">
+          {THEMES.map(th => <button key={th.id} className="card theme-card" onClick={() => void startTour(off ? day : undefined, th.id)}>
+            <b>{tt(`themes.${th.id}` as StringKey)}</b><span>{tt(`themes.${th.id}.sub` as StringKey)}</span></button>)}
+        </div>
 
         <div className="label" role="heading" aria-level={2}>{tt('tonight.events')}</div>
         {events.length === 0 && !hiddenPasses ? <p className="muted" style={{ marginInline: 6 }}>{tt('tonight.none')}</p> : (

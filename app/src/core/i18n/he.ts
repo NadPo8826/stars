@@ -305,7 +305,9 @@ export const he: Strings = {
   'saved.noEvents': 'עדיין לא סימנתם כלום. הקישו על הפעמון ליד מעבר או אירוע כדי לשמור אותו כאן.',
   'saved.alertsSoon': 'באפליקציה מהחנות תגיע התראה לטלפון לפני כל אירוע שסימנתם.', 'saved.alertsOn': 'הטלפון יזכיר לכם לפני כל אירוע.', 'saved.alertsPlus': 'תזכורות בטלפון כלולות ב־Starloom Plus.',
   'tonight.pickDate': 'תאריך', 'tonight.titleTomorrow': 'השמיים מחר בלילה', 'tonight.titleEvening': 'השמיים הערב', 'tonight.titleOn': 'השמיים ב־{date}',
-  'tour.titleOn': 'סיור בשמי אותו לילה', 'tour.subOn': 'נעבור יחד בין הדברים הכי יפים שייראו באותו לילה. בכל תחנה נראה לכם איפה היא בשמיים ונספר עליה בקצרה.',
+  'chart.title': 'כוכבי הלכת בלילה', 'chart.rises': 'זורח ב־{time}', 'chart.sets': 'שוקע ב־{time}',
+  'themes.title': 'סיורים', 'themes.winter': 'כוכבי החורף', 'themes.winter.sub': 'אוריון, השור והכוכב הבהיר בשמיים.', 'themes.spring': 'שמי האביב', 'themes.spring.sub': 'העגלה הגדולה, האריה והבתולה.', 'themes.summer': 'משולש הקיץ', 'themes.summer.sub': 'וגה, דנב, אלטאיר והעקרב.', 'themes.autumn': 'שמי הסתיו', 'themes.autumn.sub': 'פגסוס, קסיופאה וגלקסיית אנדרומדה.', 'themes.north': 'סביב כוכב הצפון', 'themes.north.sub': 'הכוכבים שלעולם לא שוקעים בצפון.', 'themes.south': 'השמיים הדרומיים', 'themes.south.sub': 'הצלב הדרומי, אלפא קנטאורי וענני מגלן.', 'themes.planets': 'כוכבי הלכת', 'themes.planets.sub': 'הירח וכל כוכבי הלכת שנראים באותו לילה.',
+  'drawer.open': 'להציג עוד', 'drawer.fold': 'להציג פחות', 'tour.titleOn': 'סיור בשמי אותו לילה', 'tour.subOn': 'נעבור יחד בין הדברים הכי יפים שייראו באותו לילה. בכל תחנה נראה לכם איפה היא בשמיים ונספר עליה בקצרה.',
   'tour.shiftedOn': 'כך ייראו השמיים ב־{date} בשעה {time}', 'wx.titleOn': 'תנאי הצפייה באותו לילה',
   'alert.markPass': '{name}: מעבר בשעה {time}', 'alert.markSoon': '{name}: {text}',
 };
