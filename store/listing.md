@@ -5,9 +5,9 @@ Texts in code blocks are final wording, and each one is checked against the stor
 
 **Open items before submitting** (marked `TODO` below):
 
-1. Publisher / seller name, as it should appear in the stores and in the terms.
-2. A public contact email (it is shown in both stores and on the terms and privacy pages).
-3. Governing law for the terms of use.
+1. ~~Publisher / seller name~~ Done: Nadav Potasman (individual account, so Apple shows the legal name).
+2. ~~A public contact email~~ Done: starloomapp.support@gmail.com.
+3. ~~Governing law~~ Done: Israel.
 4. ~~A support page address~~ Done: https://starloomapp.com/support.html
 5. The terms and the privacy policy are drafts and should be read by a lawyer before launch.
 6. The privacy answers describe the app as planned for launch (RevenueCat + our naming service). Re-check them when stage 4 is built.
@@ -32,7 +32,7 @@ Texts in code blocks are final wording, and each one is checked against the stor
 | Terms of use URL | https://starloomapp.com/terms.html |
 | Support URL | https://starloomapp.com/support.html |
 | Marketing URL (optional) | https://starloomapp.com/ |
-| Copyright | TODO: `© 2026 <publisher name>` |
+| Copyright | © 2026 Nadav Potasman |
 
 
 ---
