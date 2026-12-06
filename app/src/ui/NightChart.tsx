@@ -1,6 +1,7 @@
 // The night at a glance: for each object, a line over the hours from sunset to sunrise that glows while the object is up,
 // brightest when it stands highest. A ribbon on top shows the light of the sky; chips choose what is listed.
 // A tap on a row shows that object in the sky at its best moment.
+import { asterismCentre, asterismOf } from '../core/asterisms';
 import { useMemo, useState } from 'react';
 import { altAzOf, bodyStates, equToVec, mul, skyMatrix, sunAltitude, type NightInfo } from '../core/astro';
 import { getObj, nameOf, type Catalog } from '../core/catalog';
@@ -34,13 +35,14 @@ function compute(cat: Catalog, night: NightInfo, lat: number, lon: number, favs:
     if (id === 'moon' || id === 'sun' || id.startsWith('planet:')) return bodies.map((bs, k) => { const b = bs.find(x => x.id === id); return b ? altAzOf(mul(mats[k], equToVec(b.ra, b.dec))).alt : -90; });
     if (id.startsWith('con:')) { const c = cat.conById.get(id.slice(4)); return c ? fixed(c.c[0], c.c[1]) : null; }
     if (id.startsWith('star:')) { const i = cat.hipIndex.get(+id.slice(5)); return i === undefined ? null : fixed(cat.ra[i], cat.dec[i]); }
+    if (id.startsWith('pat:')) { const a = asterismOf(id); if (!a) return null; const [ra, dec] = asterismCentre(cat, a); return fixed(ra, dec); }
     if (id.startsWith('dso:')) { const o = cat.dsoById.get(id.slice(4)); return o ? fixed(o.ra, o.dec) : null; }
     return null;
   };
   // Worth listing: up for at least an hour while the Sun is down.
   const night_ = (k: number) => sky[k] < -6;
-  const make = (id: ObjId, group: Group, color: string): Row | null => {
-    const alt = altOf(id); if (!alt) return null; const up = alt.filter((a, k) => a > 5 && night_(k)).length; if (up * STEP < HOUR) return null;
+  const make = (id: ObjId, group: Group, color: string, always = false): Row | null => {
+    const alt = altOf(id); if (!alt) return null; const up = alt.filter((a, k) => a > 5 && night_(k)).length; if (!always && up * STEP < HOUR) return null;
     return { id, group, color, alt, peak: Math.max(...alt) };
   };
   const rows: Row[] = [];
@@ -49,7 +51,8 @@ function compute(cat: Catalog, night: NightInfo, lat: number, lon: number, favs:
   rows.push(...stars.map(s => make(s.id, 'stars', COLOR.stars)).filter((r): r is Row => !!r).slice(0, 8));
   rows.push(...CONS.map(c => make('con:' + c, 'cons', COLOR.cons)).filter((r): r is Row => !!r && r.peak > 25).sort((a, b) => b.peak - a.peak).slice(0, 8));
   rows.push(...DEEP.map(d => make('dso:' + d, 'deep', COLOR.deep)).filter((r): r is Row => !!r && r.peak > 20).slice(0, 8));
-  for (const id of favs.slice(0, 12)) { if (rows.some(r => r.id === id)) continue; const r = make(id, 'saved', COLOR.saved); if (r) rows.push(r); }
+  // Saved objects always get their own row (even when not up tonight); it is hidden only while another group already shows them.
+  for (const id of favs.slice(0, 16)) { const r = make(id, 'saved', COLOR.saved, true); if (r) rows.push(r); }
   return { from, to, sky, rows, step: (to - from) / n };
 }
 
@@ -64,7 +67,7 @@ export function NightChart({ night, lat, lon, onPick }: { night: NightInfo; lat:
   const ribbon = `linear-gradient(to ${dir}, ${sky.map((a, k) => `${light(a)} ${((k / (sky.length - 1)) * 100).toFixed(1)}%`).join(', ')})`;
   const ticks: number[] = []; for (let h = Math.ceil(from / (2 * HOUR)) * 2 * HOUR; h <= to; h += 2 * HOUR) ticks.push(h);
   const now = Date.now(), nowIn = now > from && now < to;
-  const shown = rows.filter(r => on.includes(r.group));
+  const shown = rows.filter(r => on.includes(r.group) && !(r.group === 'saved' && rows.some(x => x !== r && x.id === r.id && on.includes(x.group))));
   // The space station: a short bright stroke for each pass that can be seen, from the moment it appears to when it is gone.
   const passes = useMemo(() => { try { return visiblePasses(ISS_ID, new Date(from), (to - from) / HOUR, lat, lon); } catch { return []; } }, [from, to, lat, lon, satV]);
   const glow = (r: Row) => `linear-gradient(to ${dir}, ${r.alt.map((a, k) => `${a > 0 ? r.color + Math.round(Math.min(1, 0.25 + 0.75 * a / Math.max(20, r.peak)) * 255).toString(16).padStart(2, '0') : 'transparent'} ${((k / (r.alt.length - 1)) * 100).toFixed(1)}%`).join(', ')})`;
@@ -96,7 +99,7 @@ export function NightChart({ night, lat, lon, onPick }: { night: NightInfo; lat:
         const name = nameOf(getObj(cat, r.id, bodies), lang), k0 = r.alt.findIndex(a => a > 0), k1 = r.alt.length - 1 - [...r.alt].reverse().findIndex(a => a > 0);
         const top = r.alt.indexOf(r.peak), rise = k0 > 0 ? from + k0 * step : null, set = k1 < r.alt.length - 1 ? from + k1 * step : null;
         return (
-          <button key={r.id} className="nc-row" onClick={() => onPick(r.id, new Date(from + top * step))}
+          <button key={r.group + r.id} className="nc-row" onClick={() => onPick(r.id, new Date(from + top * step))}
             aria-label={[name, rise && tt('chart.rises', { time: fmtTime(new Date(rise)) }), set && tt('chart.sets', { time: fmtTime(new Date(set)) })].filter(Boolean).join(', ')}>
             <span className="nc-name"><i style={{ background: r.color }} />{name}</span>
             <span className="nc-track">

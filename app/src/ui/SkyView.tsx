@@ -65,6 +65,8 @@ export function SkyView() {
     ptrs.current.clear(); g.pinch = 0; open3d(s.selected, { ...p, r: 3 });
   };
   const onDown = (e: React.PointerEvent) => {
+    // A new first finger starts a new gesture: drop any finger whose lift was never reported (else a one-finger drag reads as a pinch and only zooms).
+    if (e.isPrimary) ptrs.current.clear();
     activity.t = performance.now(); (e.target as Element).setPointerCapture?.(e.pointerId); ptrs.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const g = gesture.current; if (ptrs.current.size === 1) { g.moved = 0; g.t0 = performance.now(); g.vx = g.vy = 0; g.lt = g.t0; } g.pinch = 0; g.over = 1;
     skyRef.current?.fling(0, 0);
@@ -108,7 +110,7 @@ export function SkyView() {
 
   return (
     <div className="sky" ref={wrap}>
-      <canvas className="gl" ref={glRef} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onWheel={onWheel} />
+      <canvas className="gl" ref={glRef} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onLostPointerCapture={e => { ptrs.current.delete(e.pointerId); gesture.current.pinch = 0; }} onWheel={onWheel} />
       <canvas className="labels" ref={lblRef} />
     </div>
   );

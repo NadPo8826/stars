@@ -16,7 +16,7 @@ import type { ObjId, SkyObj } from '../core/types';
 import { BackButton, Chevron, DrawerGrip, drawerClass, Fit, useDrawer, fmtAlt, fmtDir, fmtMag, daylightHint, hiddenHint, orbStyle, showInSky, statusText, useObjInfo, useRiseSet } from './common';
 import { hasWhen } from './WhenScreen';
 import { Icon } from './icons';
-import { DsoPortrait, photoCredit, StarPortrait, usePhotos } from './Pictures';
+import { ConFigure, DsoPortrait, photoCredit, StarPortrait, usePhotos } from './Pictures';
 import { perihelionDate, smallBody, smallInfo } from '../core/smallbodies';
 import { saturnMoons, type PlanetMoon } from '../core/moons';
 import { getAbout, type About } from '../core/content';
@@ -241,12 +241,13 @@ export function ObjectPage({ id }: { id: ObjId }) {
   if (!info) return null;
   const hidden = hiddenHint(info, rs);
   const conFig = id.startsWith('con:') ? cat.conById.get(id.slice(4))?.art ?? null : null, conArt = conFig ? conFig.p ?? conFig.f : null;
-  const { obj } = info, art = res?.article ?? null, st = statusText(info, rs), dist = distanceTile(obj, facts), rows = simpleRows(obj, facts), isCon = obj.kind === 'constellation';
+  const { obj } = info, art = res?.article ?? null, st = statusText(info, rs), dist = distanceTile(obj, facts), rows = simpleRows(obj, facts), isCon = obj.kind === 'constellation', isPat = obj.kind === 'asterism';
   const ownPhoto = !id.startsWith('con:') && !id.startsWith('star:') ? photos[id] : undefined;
   const dirAttr = art && art.lang !== lang ? (art.lang === 'he' ? 'rtl' : 'ltr') : undefined;
   // The picture at the top: the 3D model where there is one, otherwise (or when 3D graphics fail) a photo or a drawing.
   const live3d = has3d(id) && no3d !== id, isSat = obj.kind === 'satellite';
   const still = ownPhoto ? <img src={assetUrl('content/' + ownPhoto)} alt="" className={id === 'sun' ? 'sunphoto' : undefined} /> : conArt ? <img src={assetUrl(conArt)} alt="" className={conFig?.p ? 'engraving' : 'figure'} />
+    : id.startsWith('pat:') ? <span className="pic under"><ConFigure id={id} w={400} h={260} pad={0.2} /></span>
     : obj.dsoKind ? <span className="pic under"><DsoPortrait kind={obj.dsoKind} seed={obj.id} dim={obj.dim} /></span>
     : <span className="pic under"><StarPortrait bv={obj.kind === 'star' ? obj.bv ?? 0.6 : FALLBACK_BV[obj.id] ?? 0.5} seed={obj.id} scale={0.8} /></span>;
   const satNow = isSat ? satInfo(id, new Date(simNow()), useApp.getState().location.lat, useApp.getState().location.lon) : null;
@@ -264,12 +265,13 @@ export function ObjectPage({ id }: { id: ObjId }) {
           {fact && <p className="fact">{fact}</p>}
           <div className="status"><b>{st.main}</b>{st.sub && <span className="num">{st.sub}</span>}</div>
           <div className={'tiles' + (dist && !isCon ? '' : ' three')}>
-            {!isCon && !isSat && <div className="tile"><Fit>{fmtMag(obj.mag)}</Fit><span>{tt('obj.magnitude')}</span></div>}
+            {!isCon && !isSat && !isPat && <div className="tile"><Fit>{fmtMag(obj.mag)}</Fit><span>{tt('obj.magnitude')}</span></div>}
             <div className="tile"><Fit>{fmtAlt(info.alt)}</Fit><span>{tt('obj.altitude')}</span></div>
             <div className="tile"><Fit>{fmtDir(info.az)}</Fit><span>{tt('obj.direction')}</span></div>
             {dist && <div className="tile"><Fit>{dist.v}</Fit><span>{dist.k}</span></div>}
             {satNow && <div className="tile"><Fit>{tt('u.km', { n: fmtNum(Math.round(satNow.heightKm)) })}</Fit><span>{tt('sat.height')}</span></div>}
             {isCon && <div className="tile"><b>{obj.names.la}</b><span>{id.slice(4)}</span></div>}
+            {isPat && obj.con && <button className="tile" onClick={() => select('con:' + obj.con)}><b>{nameOf(getObj(cat, 'con:' + obj.con), lang)}</b><span>{tt('kind.constellation')}</span></button>}
           </div>
           {obj.kind === 'moon' && <div className="note">{moonPhaseName(new Date(simNow()))} · {tt('obj.lit', { pct: Math.round((useApp.getState().bodies.find(b => b.id === 'moon')?.phase ?? 0) * 100) })}</div>}
           {!rs?.neverUp && <NightBar obj={obj} fallback={rs && !rs.alwaysUp ? <div className="times num"><span>{tt('obj.rises')} <b>{fmtTime(rs.rise)}</b></span><span>{tt('obj.highest')} <b>{fmtTime(rs.transit)}</b></span><span>{tt('obj.sets')} <b>{fmtTime(rs.set)}</b></span></div> : null} />}

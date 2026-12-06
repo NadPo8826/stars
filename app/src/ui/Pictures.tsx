@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useState } from 'react';
 import { assetUrl, getObj, type Catalog } from '../core/catalog';
 import { bvToRgb } from '../core/astro';
 import { useApp } from '../core/store';
+import { asterismLines, asterismOf } from '../core/asterisms';
 import { dsoForm, globularClass } from '../core/dsoForms';
 import type { ObjId, SkyObj } from '../core/types';
 
@@ -192,9 +193,9 @@ interface Geo { segs: [number, number, number, number][]; stars: { x: number; y:
 const geoCache = new Map<string, Geo | null>();
 const DEG = Math.PI / 180;
 /** The constellation's lines and the real stars around them, projected flat (north up, east left) in degrees. */
-function geometry(cat: Catalog, abbr: string): Geo | null {
-  if (geoCache.has(abbr)) return geoCache.get(abbr)!;
-  const c = cat.conById.get(abbr); let geo: Geo | null = null;
+function geometry(cat: Catalog, id: string): Geo | null {
+  if (geoCache.has(id)) return geoCache.get(id)!;
+  const pat = asterismOf(id), c = pat ? { lines: asterismLines(cat, pat) } : cat.conById.get(id.replace('con:', '')); let geo: Geo | null = null;
   if (c && c.lines.length) {
     // centre: mean direction of all line points
     let vx = 0, vy = 0, vz = 0; for (const l of c.lines) for (let i = 0; i < l.length; i += 2) { const a = l[i] * DEG, d = l[i + 1] * DEG; vx += Math.cos(d) * Math.cos(a); vy += Math.cos(d) * Math.sin(a); vz += Math.sin(d); }
@@ -202,16 +203,16 @@ function geometry(cat: Catalog, abbr: string): Geo | null {
     const P = (ra: number, dec: number): [number, number] | null => { const d = dec * DEG, da = ra * DEG - r0, sd = Math.sin(d), cd = Math.cos(d), cc = sd0 * sd + cd0 * cd * Math.cos(da); if (cc < 0.2) return null; const k = 2 / (1 + cc) / DEG; return [-k * cd * Math.sin(da), -k * (cd0 * sd - sd0 * cd * Math.cos(da))]; };
     const segs: Geo['segs'] = [], verts: [number, number][] = []; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     for (const l of c.lines) { let prev: [number, number] | null = null; for (let i = 0; i < l.length; i += 2) { const p = P(l[i], l[i + 1]); if (p) { verts.push(p); x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); if (prev) segs.push([prev[0], prev[1], p[0], p[1]]); } prev = p; } }
-    const span = Math.max(x1 - x0, y1 - y0), m = span * 0.9, stars: Geo['stars'] = [];
+    const span = Math.max(x1 - x0, y1 - y0), m = span * (pat ? 0.35 : 0.9), stars: Geo['stars'] = [];
     for (let i = 0; i < cat.count; i++) { if (cat.mag[i] > 5.6) continue; const p = P(cat.ra[i], cat.dec[i]); if (!p || p[0] < x0 - m || p[0] > x1 + m || p[1] < y0 - m || p[1] > y1 + m) continue;
       stars.push({ x: p[0], y: p[1], mag: cat.mag[i], bv: cat.bv[i], own: verts.some(v => Math.abs(v[0] - p[0]) < 0.35 && Math.abs(v[1] - p[1]) < 0.35) }); }
     geo = { segs, stars, box: [x0, y0, x1, y1] };
   }
-  geoCache.set(abbr, geo); return geo;
+  geoCache.set(id, geo); return geo;
 }
 /** A constellation drawn from the catalogue: its lines in gold over the real stars, fitted into a w×h picture. */
 export function ConFigure({ id, w = 200, h = 200, pad = 0.16 }: { id: ObjId; w?: number; h?: number; pad?: number }) {
-  const cat = useApp(s => s.catalog), uid = useId().replace(/[^a-zA-Z0-9]/g, ''), geo = cat ? geometry(cat, id.replace('con:', '')) : null;
+  const cat = useApp(s => s.catalog), uid = useId().replace(/[^a-zA-Z0-9]/g, ''), geo = cat ? geometry(cat, id) : null;
   if (!geo) return <svg className="conpic" viewBox={`0 0 ${w} ${h}`} aria-hidden="true"><rect width={w} height={h} fill="#070b1e" /></svg>;
   const [x0, y0, x1, y1] = geo.box, k = Math.min(w * (1 - 2 * pad) / Math.max(x1 - x0, 1), h * (1 - 2 * pad) / Math.max(y1 - y0, 1)), ox = w / 2 - (x0 + x1) / 2 * k, oy = h / 2 - (y0 + y1) / 2 * k, u = Math.min(w, h) / 200;
   const X = (v: number) => Math.round((ox + v * k) * 10) / 10, Y = (v: number) => Math.round((oy + v * k) * 10) / 10;
@@ -221,7 +222,7 @@ export function ConFigure({ id, w = 200, h = 200, pad = 0.16 }: { id: ObjId; w?:
       <defs><radialGradient id={`cb${uid}`} cx="70%" cy="10%" r="110%"><stop offset="0" stopColor="#1b2a5c" /><stop offset="0.6" stopColor="#0b1330" /><stop offset="1" stopColor="#060a1c" /></radialGradient></defs>
       <rect width={w} height={h} fill={`url(#cb${uid})`} />
       {shown.filter(s => !s.own).map((s, i) => <circle key={i} cx={X(s.x)} cy={Y(s.y)} r={Math.max(0.5, (5.9 - s.mag) * 0.34) * u} fill="#cfdcff" opacity={0.3 + Math.max(0, 5.6 - s.mag) * 0.09} />)}
-      <g stroke="#f2c879" strokeWidth={1.3 * u} strokeLinecap="round" opacity="0.8">{geo.segs.map((s, i) => <line key={i} x1={X(s[0])} y1={Y(s[1])} x2={X(s[2])} y2={Y(s[3])} />)}</g>
+      <g stroke={id.startsWith('pat:') ? '#BFEBFF' : '#f2c879'} strokeWidth={1.3 * u} strokeLinecap="round" opacity="0.8">{geo.segs.map((s, i) => <line key={i} x1={X(s[0])} y1={Y(s[1])} x2={X(s[2])} y2={Y(s[3])} />)}</g>
       {shown.filter(s => s.own).map((s, i) => { const r = Math.max(1.3, (6 - s.mag) * 0.78) * u; return <g key={i}>{s.mag < 2.6 && <circle cx={X(s.x)} cy={Y(s.y)} r={r * 2.6} fill={rgb(s.bv)} opacity="0.22" />}<circle cx={X(s.x)} cy={Y(s.y)} r={r} fill={s.mag < 3 ? rgb(s.bv) : '#fff'} /></g>; })}
     </svg>
   );
@@ -235,7 +236,7 @@ export function ObjPicture({ id, w = 200, h = 200 }: { id: ObjId; w?: number; h?
   const photos = usePhotos(), cat = useApp(s => s.catalog), file = photos[id];
   // Stars keep their portrait in cards: the few star photos in the content pack are charts and wide fields.
   if (file && !id.startsWith('star:')) return <img className={id === 'sun' ? 'photo sunphoto' : 'photo'} src={assetUrl('content/' + file)} alt="" loading="lazy" />;
-  if (id.startsWith('con:')) return <ConFigure id={id} w={w} h={h} />;
+  if (id.startsWith('con:') || id.startsWith('pat:')) return <ConFigure id={id} w={w} h={h} />;
   const dso = cat && id.startsWith('dso:') ? getObj(cat, id) : null;
   if (dso?.dsoKind) return <DsoPortrait kind={dso.dsoKind} seed={id} dim={dso.dim} scale={w / h > 1.6 ? 0.7 : 1} />;
   const o = cat && id.startsWith('star:') ? getObj(cat, id) : null;
