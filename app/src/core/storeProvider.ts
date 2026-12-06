@@ -5,8 +5,6 @@
 import { isNative, platform } from './native';
 import { PRODUCTS, setPurchaseProvider, useEntitlements, type PurchaseProvider, type Tier } from './entitlements';
 
-/** The RevenueCat entitlement that Plus products grant. */
-const ENTITLEMENT = 'plus';
 
 export async function connectStore() {
   if (!isNative) return;
@@ -16,7 +14,8 @@ export async function connectStore() {
   await Purchases.configure({ apiKey: key });
 
   type Info = Awaited<ReturnType<typeof Purchases.getCustomerInfo>>['customerInfo'];
-  const tierOf = (info: Info): Tier => (info.entitlements.active[ENTITLEMENT] ? 'plus' : 'free');
+  // The project has one entitlement (Starloom Plus), so any active one means Plus, whatever its identifier.
+  const tierOf = (info: Info): Tier => (Object.keys(info.entitlements.active).length ? 'plus' : 'free');
   type StoreProduct = Awaited<ReturnType<typeof Purchases.getProducts>>['products'][number];
   let cache: Map<string, StoreProduct> | null = null;
   const products = async () => {
