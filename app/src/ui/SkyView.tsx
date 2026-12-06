@@ -83,8 +83,8 @@ export function SkyView() {
       if (trims) { setTrim(s.compassTrim - dx * r.degPerPx()); return; }
       // Otherwise a real drag with one finger means "let me steer": hand over to dragging, from where the view is now. Not while being guided.
       if (s.mode === 'sensor' && !s.guide && !useTour.getState().on) {
-        if (g.moved < 18) return;
-        stopSensors(); useApp.setState({ mode: 'touch' }); toast(t('sky.manualOn'), 3600);
+        if (g.moved < 18 || g.t0 < useTour.getState().endedAt) return;   // a finger already down when the tour ended is not a choice
+        stopSensors(); useApp.setState({ mode: 'touch' }); rememberMode('touch'); tipOnce('sky.manualOn', 3600);
       } else if (s.mode === 'sensor') return;
       r.drag(dx, dy); const now = performance.now(), dt = Math.max(1, now - g.lt); g.lt = now; g.vx = g.vx * 0.6 + (dx / dt) * 0.4; g.vy = g.vy * 0.6 + (dy / dt) * 0.4;
     } else if (ptrs.current.size === 2) {
@@ -119,10 +119,17 @@ export function SkyView() {
 /** Switches between dragging and pointing the phone. Must run from a tap so iOS can show its permission prompt. */
 export async function toggleSensors() {
   const s = useApp.getState();
-  if (s.mode === 'sensor') { stopSensors(); useApp.setState({ mode: 'touch', ar: false, guide: null, align: false }); rememberMode('touch'); return; }
+  if (s.mode === 'sensor') { stopSensors(); useApp.setState({ mode: 'touch', ar: false, guide: null, align: false }); rememberMode('touch'); tipOnce('sky.manualOn', 3600); return; }
   const status = await startSensors(q => skyRef.current?.setSensorQuaternion(q));
-  if (status === 'granted') { useApp.setState({ mode: 'sensor', sensor: 'granted' }); rememberMode('sensor'); if (!useApp.getState().stack.length) toast(headingIsAbsolute ? t('sky.sensorOn') : t('sky.calibrate'), 4200); }
+  if (status === 'granted') { useApp.setState({ mode: 'sensor', sensor: 'granted' }); rememberMode('sensor'); if (!useApp.getState().stack.length) tipOnce(headingIsAbsolute ? 'sky.sensorOn' : 'sky.calibrate', 4200); }
   else { useApp.setState({ sensor: status, mode: 'touch' }); toast(t('sky.sensorDenied'), 4200); }
+}
+
+/** A how-to for a mode, shown only the first time the user turns that mode on. */
+function tipOnce(key: 'sky.manualOn' | 'sky.sensorOn' | 'sky.calibrate', ms: number) {
+  const k = 'starloom.tip.' + key;
+  try { if (localStorage.getItem(k)) return; localStorage.setItem(k, '1'); } catch { /* private mode: show it */ }
+  toast(t(key), ms);
 }
 
 /** How the user last chose to look around, so the next opening can start the same way. */

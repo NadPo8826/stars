@@ -6,7 +6,7 @@ import { create } from 'zustand';
 import { altAzOf, bodyStates, equToVec, mul, nightInfo, skyMatrix, sunAltitude } from '../core/astro';
 import type { Catalog } from '../core/catalog';
 import { getAbout, type About } from '../core/content';
-import { resetTime, setSimTime, simNow, toast, useApp } from '../core/store';
+import { push, resetTime, setSimTime, simNow, toast, useApp } from '../core/store';
 import { can, openPaywall, useEntitlements } from '../core/entitlements';
 import { fmtNum, fmtTime, isRtl, t, useT, loc } from '../core/i18n';
 import { headingIsAbsolute, startSensors, stopSensors, vibrate, type SensorStatus } from '../core/sensors';
@@ -30,8 +30,10 @@ interface TourState {
   canFollow: boolean;
   /** The current stop is in view, so its story is shown. */
   arrived: boolean;
+  /** When the last tour ended (performance.now()): a drag that began before it must not count as choosing drag mode. */
+  endedAt: number;
 }
-export const useTour = create<TourState>(() => ({ on: false, stops: [], i: 0, about: {}, shifted: false, back: 'touch', voice: false, follow: false, canFollow: false, arrived: false }));
+export const useTour = create<TourState>(() => ({ on: false, stops: [], i: 0, about: {}, shifted: false, back: 'touch', voice: false, follow: false, canFollow: false, arrived: false, endedAt: 0 }));
 
 /** What is worth showing at one moment: the Moon, up to two planets, two bright stars, a famous constellation and a deep-sky showpiece.
  *  Only objects the app has its own text for, and only ones comfortably above the horizon. */
@@ -144,7 +146,7 @@ export function endTour() {
   if (tour.shifted) resetTime();
   if (tour.back !== 'sensor') stopSensors();
   useApp.setState({ selected: null, guide: null, mode: tour.back === 'sensor' ? 'sensor' : 'touch' });
-  useTour.setState({ on: false, voice: false });
+  useTour.setState({ on: false, voice: false, endedAt: performance.now() });
 }
 
 let starting = false;
@@ -194,18 +196,19 @@ async function begin(s: ReturnType<typeof useApp.getState>, cat: Catalog, night?
 const reachOf = (id: ObjId) => (id.startsWith('con:') ? 9 : 4);
 
 /** The card over the sky while the tour runs. */
-export function TourOverlay() {
+export function TourOverlay({ hidden = false }: { hidden?: boolean }) {
   const id = useTour(s => (s.on ? s.stops[s.i] : null)), follow = useTour(s => s.follow);
+  // Folding the card is kept from stop to stop, and while a stop's details are open on top.
+  const d = useDrawer();
   useEffect(() => () => { if (useTour.getState().on) endTour(); }, []);
-  return id ? <TourCard key={id + (follow ? ':follow' : ':jump')} id={id} /> : null;
+  return id && !hidden ? <TourCard key={id + (follow ? ':follow' : ':jump')} id={id} d={d} /> : null;
 }
 
-function TourCard({ id }: { id: ObjId }) {
+function TourCard({ id, d }: { id: ObjId; d: ReturnType<typeof useDrawer> }) {
   const tt = useT(), tour = useTour(), plus = can('tour', useEntitlements(s => s.tier)), info = useObjInfo(id), g = useGuideReading(), text = useRef<HTMLDivElement>(null);
   const seeking = tour.follow && !tour.arrived, reach = reachOf(id), inRing = !!g && g.sep < reach;
   useEffect(() => { if (seeking && inRing) arrive(); }, [seeking, inRing]);
   useEffect(() => { if (text.current) text.current.scrollTop = 0; }, [tour.arrived]);
-  const d = useDrawer();
   const last = tour.i === tour.stops.length - 1, locked = !plus && tour.i + 1 >= FREE_STOPS && !last;
   return (
     <>
@@ -218,7 +221,10 @@ function TourCard({ id }: { id: ObjId }) {
             <h2 className="ov-name">{info?.name}</h2>
             <div className="muted fine">{info?.kindLine}</div>
           </div>
-          <button className="round glass" aria-label={tt('tour.end')} onClick={endTour}><Icon name="close" size={18} /></button>
+          <div className="ov-acts">
+            {!seeking && <button className="round glass" aria-label={tt('obj.details')} onClick={() => { hush(); useTour.setState({ voice: false }); push({ name: 'object', id }); }}><Icon name="info" size={18} /></button>}
+            <button className="round glass" aria-label={tt('tour.end')} onClick={endTour}><Icon name="close" size={18} /></button>
+          </div>
         </div>
         {seeking
           ? <><GuideSteps g={g} found={false} /><p className="ov-note muted" role="status">{tt('tour.find')}</p></>

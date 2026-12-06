@@ -58,7 +58,7 @@ export function App() {
         <Chrome />
         {onSky && selected && !timePanel && !guiding && !touring && <ObjectSheet />}
         {onSky && !touring && <GuideOverlay />}
-        {onSky && <TourOverlay />}
+        <TourOverlay hidden={!onSky} />
         {onSky && <TimePanel />}
         {top && screenFor(top)}
         <Object3DView />
