@@ -116,7 +116,7 @@ export async function forgetLocalTier() { if (provider.real) return; try { local
 // ---- free daily allowances
 export type Quota = 'search' | 'guide';
 /** How many name searches, and how many guided finds, the free tier gets each day. */
-export const DAILY_FREE = 5;
+export const DAILY_FREE = 10;
 /** Lessons at the start of the list that are free. */
 export const FREE_LESSONS = 3;
 const QKEY = 'starloom.quota', UNLIMITED: Record<Quota, Feature> = { search: 'unlimitedSearch', guide: 'unlimitedGuide' };
