@@ -109,7 +109,7 @@ MADE WITH CARE
 
 STARLOOM PLUS
 Starloom is free to use. Plus adds the camera view, time travel, the full tour of tonight's sky, the hour-by-hour stargazing forecast, Space Station pass times, full articles, every lesson, and search and guided finding with no daily limit.
-Plus is available for a month, for a year, or once and forever. Monthly and yearly plans renew automatically unless they are cancelled at least 24 hours before the end of the current period. You can manage or cancel them at any time in your store account settings.
+Plus is available for a month, for a year, or with one payment. Monthly and yearly plans renew automatically unless they are cancelled at least 24 hours before the end of the current period. You can manage or cancel them at any time in your store account settings.
 
 Terms of use: https://starloomapp.com/terms.html
 Privacy policy: https://starloomapp.com/privacy.html
