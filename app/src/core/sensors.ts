@@ -43,10 +43,12 @@ export async function startSensors(onQuat: (q: THREE.Quaternion) => void): Promi
   }
   stopSensors();
   eventName = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation';
-  let got = false; const q = new THREE.Quaternion();
+  let got = false, first: (() => void) | null = null; const q = new THREE.Quaternion();
+  // Waits for the first reading, or gives up after `ms` (desktop browsers expose the API but never fire).
+  const firstReading = (ms: number) => new Promise<void>(r => { if (got) { r(); return; } const id = setTimeout(() => { first = null; r(); }, ms); first = () => { clearTimeout(id); first = null; r(); }; });
   handler = (ev: DeviceOrientationEvent) => {
     const e = ev as IOSEvent; if (e.alpha == null || e.beta == null || e.gamma == null) return;
-    got = true; let alpha = e.alpha;
+    got = true; first?.(); let alpha = e.alpha;
     if (typeof e.webkitCompassHeading === 'number' && e.webkitCompassHeading >= 0) {
       // Learn / refine the compass offset only in the "reading a book" pose, where iOS's heading is reliable, and only while the
       // phone is held calmly: the compass reading lags behind the gyroscope, so an offset learned in the middle of a swing is wrong
@@ -69,12 +71,11 @@ export async function startSensors(onQuat: (q: THREE.Quaternion) => void): Promi
     onQuat(q);
   };
   window.addEventListener(eventName, handler as EventListener, true);
-  // Desktop browsers expose the API but never fire: give it a moment before deciding.
-  await new Promise(r => setTimeout(r, 1200));
+  await firstReading(1200);
   if (!got && eventName === 'deviceorientationabsolute') {
     window.removeEventListener(eventName, handler as EventListener, true);
     eventName = 'deviceorientation'; window.addEventListener(eventName, handler as EventListener, true);
-    await new Promise(r => setTimeout(r, 800));
+    await firstReading(800);
   }
   if (!got) { stopSensors(); return 'unavailable'; }
   return 'granted';

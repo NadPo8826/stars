@@ -85,6 +85,12 @@ export const webProvider: PurchaseProvider = {
 let provider: PurchaseProvider = import.meta.env.DEV ? localProvider : webProvider;
 export function setPurchaseProvider(p: PurchaseProvider) { provider = p; void refreshTier(); }
 export const purchases = () => provider;
+/** Store prices last seen on this device (in the shopper's own currency), so a price shows at once and never in the wrong currency first. */
+const PRICES_KEY = 'starloom.prices';
+export function cachedPrices(): Record<string, string> { try { return JSON.parse(localStorage.getItem(PRICES_KEY) || '{}'); } catch { return {}; } }
+export function keepPrices(p: Record<string, string>) { if (Object.keys(p).length) try { localStorage.setItem(PRICES_KEY, JSON.stringify(p)); } catch { /* not kept */ } }
+/** The label for a price: the store's, else the one seen last time, else (only where nothing is sold through a store) the list price. */
+export function priceLabel(prices: Record<string, string>, id: string, fallback: string): string { return prices[id] || cachedPrices()[id] || (provider.real ? '…' : fallback); }
 
 /** What the paywall was opened for: a locked feature, or 'plus' for the general offer. */
 export type PaywallReason = Feature | 'plus';

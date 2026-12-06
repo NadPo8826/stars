@@ -81,7 +81,7 @@ export function NightChart({ night, lat, lon, onPick }: { night: NightInfo; lat:
         </span>
       </div>
       {on.includes('iss') && <div className="nc-row nc-iss">
-        <span className="nc-name"><i style={{ background: COLOR.iss }} />{nameOf(getObj(cat, ISS_ID, bodies), lang) || 'ISS'}</span>
+        <span className="nc-name"><i style={{ background: COLOR.iss }} />{tt('sat.iss')}</span>
         <span className="nc-track">
           <i className="nc-base" />
           {passes.length === 0 && <small className="nc-none">{tt('chart.noPass')}</small>}

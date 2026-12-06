@@ -3,7 +3,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { isLive, push, resetTime, setRate, setSimTime, setTrim, simNow, stopAlign, stopGuide, toast, useApp } from '../core/store';
 import { isSmallBody } from '../core/smallbodies';
 import { nightInfo, sunAltitude } from '../core/astro';
-import { DAILY_FREE, PRODUCTS, closePaywall, purchases, refreshTier, tierFor, useEntitlements, type PaywallReason } from '../core/entitlements';
+import { priceLabel, DAILY_FREE, PRODUCTS, closePaywall, purchases, refreshTier, tierFor, useEntitlements, type PaywallReason } from '../core/entitlements';
 import type { StringKey } from '../core/i18n/en';
 import { vibrate } from '../core/sensors';
 import { fmtDateShort, fmtDuration, fmtNum, fmtTime, isRtl, t, useT } from '../core/i18n';
@@ -387,7 +387,7 @@ function PaywallCard({ feature }: { feature: PaywallReason }) {
         {products.map(p => (
           <button key={p.id} className={p.period === 'year' ? 'primary' : 'primary alt'} disabled={busy} onClick={() => void buy(p.id)}>
             <span>{tt(`pay.plan.${p.period}`)}</span>
-            <small>{trials[p.id] && p.period === 'year' ? tt('pay.price.yearTrial', { days: trials[p.id], price: prices[p.id] || p.price }) : tt(`pay.price.${p.period}`, { price: prices[p.id] || p.price })}</small>
+            <small>{trials[p.id] && p.period === 'year' ? tt('pay.price.yearTrial', { days: trials[p.id], price: priceLabel(prices, p.id, p.price) }) : tt(`pay.price.${p.period}`, { price: priceLabel(prices, p.id, p.price) })}</small>
           </button>
         ))}
         <div className="actions">

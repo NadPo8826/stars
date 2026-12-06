@@ -4,7 +4,7 @@
 // Without a key, or on the web, the app keeps the stand-in provider.
 import { isNative, platform } from './native';
 import { NAMING } from './naming';
-import { PRODUCTS, setPurchaseProvider, useEntitlements, type PurchaseProvider, type Tier } from './entitlements';
+import { PRODUCTS, keepPrices, setPurchaseProvider, useEntitlements, type PurchaseProvider, type Tier } from './entitlements';
 
 
 export async function connectStore() {
@@ -46,7 +46,7 @@ export async function connectStore() {
       for (const id of Object.keys(out)) if (!out[id]) delete out[id];
       return out;
     },
-    async prices() { const out: Record<string, string> = {}; for (const [id, p] of await products()) out[id] = p.priceString; return out; },
+    async prices() { const out: Record<string, string> = {}; for (const [id, p] of await products()) out[id] = p.priceString; keepPrices(out); return out; },
     async purchase(id) {
       const product = (await products()).get(id); if (!product) throw new Error('product not found: ' + id);
       return tierOf((await Purchases.purchaseStoreProduct({ product })).customerInfo);
@@ -60,6 +60,8 @@ export async function connectStore() {
     },
   };
   setPurchaseProvider(provider);
+  // Ask the store for prices early, so the price list opens already in the local currency.
+  window.setTimeout(() => void provider.prices().catch(() => undefined), 2500);
   // A renewal, a refund or a purchase on another device changes the tier while the app is open.
   void Purchases.addCustomerInfoUpdateListener(info => useEntitlements.setState({ tier: tierOf(info) }));
 }

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { buyEntryKey, giftLink, NAMING, shrinkPhoto, tierOf } from '../core/naming';
 import { drawCertificate, type CertStyle } from '../core/certificate';
 import { buildCertData } from './certData';
-import { purchases } from '../core/entitlements';
+import { priceLabel, purchases } from '../core/entitlements';
 import { addGift, pop, removeGift, replaceTop, syncPublicNames, toast, updateGift, useApp } from '../core/store';
 import { canBuyPublic, nameRegistry, PUBLIC_NAMING, publicNamesOn, publicTier } from '../core/registry';
 import { isRtl, t, useT } from '../core/i18n';
@@ -58,7 +58,7 @@ export function BuyStarScreen({ id }: { id: ObjId }) {
   const [scope, setScope] = useState<'private' | 'public'>('private'), held = useApp(s => s.publicNames[id]);
   if (!info) return null;
   const tier = tierOf(info.obj), pubTier = publicNamesOn() && canBuyPublic(info.obj) ? publicTier(tier) : null;
-  const priceOf = (p: { product: string; price: string }) => prices[p.product] ?? p.price;
+  const priceOf = (p: { product: string; price: string }) => priceLabel(prices, p.product, p.price);
   const product = scope === 'public' && pubTier ? PUBLIC_NAMING[pubTier] : NAMING[tier], price = priceOf(product);
   const pick = async (f?: File) => { if (f) { try { setPhoto(await shrinkPhoto(f)); } catch { /* unreadable picture: ignore */ } } };
   const buy = async () => {
