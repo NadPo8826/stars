@@ -73,7 +73,7 @@ export interface AppState {
   /** Bumped when satellite data arrives so views re-read it. */
   satVersion: number;
   /** Look of the ground: changes with the place, or always the countryside or the lake. */
-  land: 'auto' | 'country' | 'lake';
+  land: 'auto' | 'country' | 'lake' | 'flat';
 }
 
 const DEFAULT_LOCATION: GeoLocation = { lat: 31.78, lon: 35.22, name: '', source: 'default' };
@@ -98,7 +98,7 @@ export const useApp = create<AppState>(() => ({
   clock: { real: Date.now(), sim: Date.now(), rate: 1 },
   mode: 'touch', sensor: 'unknown', ar: false, arMix: 0.6,
   night: !!prefs.night,
-  land: prefs.land === 'country' || prefs.land === 'lake' ? prefs.land : 'auto',
+  land: prefs.land === 'country' || prefs.land === 'lake' || prefs.land === 'flat' ? prefs.land : 'auto',
   layers: { ...DEFAULT_LAYERS, ...(prefs.layers || {}) },
   selected: null, guide: null, align: false, intro: false, compassTrim: Number.isFinite(prefs.compassTrim) ? prefs.compassTrim! : 0, timePanel: false, stack: [], bodies: [], toast: null, toastAction: null, celebrate: null, satVersion: 0, view3d: null,
   favs: prefs.favs || [], recent: prefs.recent || [], gifts: loadGifts(), publicNames: {},

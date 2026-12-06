@@ -88,7 +88,7 @@ function grass(g: G, y0: number, c1: string, c2: string, night: boolean) {
   g.fillStyle = f; g.fillRect(0, H * 0.62, W, H * 0.38);
 }
 
-export type LandKind = 'country' | 'lake';
+export type LandKind = 'country' | 'lake' | 'flat';
 /** The user's choice in Settings: a view that changes from place to place, or always the same kind. */
 export type LandPref = 'auto' | LandKind;
 
@@ -96,7 +96,11 @@ function paint(kind: LandKind, night: boolean, s: number, pxW = PX_W): HTMLCanva
   const pxH = Math.round(pxW * SPAN_DEG / 360), c = document.createElement('canvas'); c.width = pxW; c.height = pxH;
   const g = c.getContext('2d')!; g.scale(pxW / W, pxH / H); seed = s;
   const skyLow = night ? '#1d2a55' : '#a9c0dc';
-  if (kind === 'country') {
+  if (kind === 'flat') {
+    // No scenery: plain, even ground from the true horizon down, so nothing hides the lowest stars.
+    const fg = g.createLinearGradient(0, HZ, 0, H); fg.addColorStop(0, night ? '#141c3a' : '#6f8a62'); fg.addColorStop(0.25, night ? '#0b1026' : '#55704a'); fg.addColorStop(1, night ? '#060914' : '#3c5434');
+    g.fillStyle = fg; g.fillRect(0, HZ, W, H - HZ);
+  } else if (kind === 'country') {
     const P = night ? { far: ['#33407a', '#26315e'], mid: ['#1c2650', '#151d3e'], near: ['#0f1630', '#090e20'], tree: ['#060914', '#141d38'] }
       : { far: ['#9fb2c9', '#a9bccc'], mid: ['#7d9a7a', '#6c8a60'], near: ['#5c7d45', '#3e5a2e'], tree: ['#1f3518', '#6e9a4c'] };
     layer(g, { base: HZ + 2, amp: 70, top: night ? '#3d4a86' : '#b4c2d6', bottom: night ? '#2e3a6c' : '#bccad9', fog: 0.6, fogTo: skyLow });

@@ -35,7 +35,7 @@ export const en = {
   'settings.title': 'Sky settings',
   'settings.layers': 'What to show',
   'layer.lines': 'Constellation lines', 'layer.art': 'Constellation figures', 'layer.labels': 'Names',
-  'land.title': 'Landscape', 'land.auto': 'Changes with the place', 'land.country': 'Countryside', 'land.lake': 'Lake and pines',
+  'land.flat': 'No scenery', 'land.title': 'Landscape', 'land.auto': 'Changes with the place', 'land.country': 'Countryside', 'land.lake': 'Lake and pines',
   'layer.ground': 'Ground and horizon', 'layer.milkyway': 'Milky Way', 'layer.planets': 'Sun, Moon and planets',
   'layer.dsos': 'Galaxies and nebulae', 'layer.satellites': 'Satellites', 'layer.paths': 'Path of the selected object', 'grid.title': 'Grid', 'grid.off': 'None', 'grid.alt': 'Height and direction', 'grid.eq': 'Sky coordinates',
   'settings.night': 'Night vision (red screen)',

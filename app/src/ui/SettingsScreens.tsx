@@ -45,7 +45,7 @@ function GridPicker() {
 /** Choice of the painted landscape on the ground, each with a small picture of it. */
 function LandPicker() {
   const tt = useT(), land = useApp(s => s.land);
-  const opts = ['auto', 'country', 'lake'] as const;
+  const opts = ['auto', 'country', 'lake', 'flat'] as const;
   return <>
     <div className="label">{tt('land.title')}</div>
     <div className="land-row">
