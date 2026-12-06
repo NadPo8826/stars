@@ -1,5 +1,5 @@
 // Fills in Starloom's in-app products in App Store Connect through Apple's API: the subscription group's name,
-// the two subscriptions and the one-time purchase, with their names, descriptions, prices, countries,
+// the two subscriptions and the one-time purchases (Plus in one payment, names for stars), with their names, descriptions, prices, countries,
 // the free week on the yearly plan and the review screenshot. Safe to run again: it only adds what is missing.
 // Runs in GitHub Actions (workflow "App Store products") with the key in ASC_KEY / ASC_KEY_ID / ASC_ISSUER_ID.
 import crypto from 'node:crypto';
@@ -12,8 +12,23 @@ const SUBS = [
   { productId: 'starloom_plus_monthly', name: 'Plus Monthly', period: 'ONE_MONTH', level: 2, usd: '1.99', trial: false,
     he: ['Plus לחודש', 'כל מה שיש ב־Starloom Plus, מחודש לחודש'], en: ['Plus for a month', 'Everything in Starloom Plus, month by month'] },
 ];
-const ONCE = { productId: 'starloom_plus_lifetime', name: 'Plus One Payment', usd: '19.99',
-  he: ['Plus בתשלום אחד', 'כל מה שיש ב־Starloom Plus, בתשלום אחד'], en: ['Plus, one payment', 'Everything in Starloom Plus, paid once'] };
+const STAR_SHOT = 'store/review-naming.png';
+const IAPS = [
+  { productId: 'starloom_plus_lifetime', name: 'Plus One Payment', usd: '19.99', type: 'NON_CONSUMABLE', shot: SHOT,
+    he: ['Plus בתשלום אחד', 'כל מה שיש ב־Starloom Plus, בתשלום אחד'], en: ['Plus, one payment', 'Everything in Starloom Plus, paid once'] },
+  { productId: 'starloom_star_faint', name: 'Name a star', usd: '4.99', type: 'CONSUMABLE', shot: STAR_SHOT,
+    he: ['שם לכוכב', 'שם משלכם לכוכב, בתוך Starloom'], en: ['Name a star', 'Your own name for a star, inside Starloom'] },
+  { productId: 'starloom_star_bright', name: 'Name a bright star', usd: '9.99', type: 'CONSUMABLE', shot: STAR_SHOT,
+    he: ['שם לכוכב בהיר', 'שם משלכם לכוכב בהיר, בתוך Starloom'], en: ['Name a bright star', 'Your own name for a bright star, in Starloom'] },
+  { productId: 'starloom_star_famous', name: 'Name a famous star', usd: '19.99', type: 'CONSUMABLE', shot: STAR_SHOT,
+    he: ['שם לכוכב מפורסם', 'שם משלכם לכוכב מפורסם, בתוך Starloom'], en: ['Name a famous star', 'Your own name for a famous star, in Starloom'] },
+  { productId: 'starloom_constellation', name: 'Name a constellation', usd: '24.99', type: 'CONSUMABLE', shot: STAR_SHOT,
+    he: ['שם לקבוצת כוכבים', 'שם משלכם לקבוצת כוכבים, בתוך Starloom'], en: ['Name a constellation', 'Your own name for a constellation in Starloom'] },
+  { productId: 'starloom_planet', name: 'Name a planet', usd: '29.99', type: 'CONSUMABLE', shot: STAR_SHOT,
+    he: ['שם לכוכב לכת', 'שם משלכם לכוכב לכת, בתוך Starloom'], en: ['Name a planet', 'Your own name for a planet, inside Starloom'] },
+  { productId: 'starloom_moon', name: 'Name the Moon', usd: '39.99', type: 'CONSUMABLE', shot: STAR_SHOT,
+    he: ['שם לירח', 'שם משלכם לירח, בתוך Starloom'], en: ['Name the Moon', 'Your own name for the Moon, inside Starloom'] },
+];
 const LOCALES = [['he', 'he'], ['en-US', 'en']];
 
 // ---- API access
@@ -41,9 +56,11 @@ if (!app) throw new Error('App not found: ' + BUNDLE);
 console.log('App', app.attributes.name, app.id);
 const territories = (await all('/v1/territories?limit=200')).map(t => t.id);
 console.log('Territories', territories.length);
-const png = fs.readFileSync(SHOT);
+const shots = {};
+const pngOf = f => (shots[f] ??= fs.readFileSync(f));
 
-async function uploadShot(createPath, relName, relType, ownerId) {
+async function uploadShot(createPath, relName, relType, ownerId, file = SHOT) {
+  const png = pngOf(file);
   const res = await api('POST', createPath, { data: { type: createPath.split('/').pop(), attributes: { fileName: 'paywall.png', fileSize: png.length }, relationships: { [relName]: rel(relType, ownerId) } } });
   for (const op of res.data.attributes.uploadOperations) {
     const headers = Object.fromEntries((op.requestHeaders || []).map(h => [h.name, h.value]));
@@ -124,11 +141,12 @@ for (const s of SUBS) {
   });
 }
 
-// ---- one-time purchase
+// ---- one-time purchases: Plus in one payment, and the names for stars
+for (const ONCE of IAPS) {
 console.log('\n==', ONCE.productId);
 let iap = (await all(`/v1/apps/${app.id}/inAppPurchasesV2?filter[productId]=${ONCE.productId}&limit=50`))[0];
 if (!iap) {
-  try { iap = (await api('POST', '/v2/inAppPurchases', { data: { type: 'inAppPurchases', attributes: { name: ONCE.name, productId: ONCE.productId, inAppPurchaseType: 'NON_CONSUMABLE', familySharable: false }, relationships: { app: rel('apps', app.id) } } })).data; console.log('✓ created'); }
+  try { iap = (await api('POST', '/v2/inAppPurchases', { data: { type: 'inAppPurchases', attributes: { name: ONCE.name, productId: ONCE.productId, inAppPurchaseType: ONCE.type, familySharable: false }, relationships: { app: rel('apps', app.id) } } })).data; console.log('✓ created'); }
   catch (e) { problems++; console.log('✗ create —', e.message); }
 }
 if (iap) {
@@ -159,8 +177,9 @@ if (iap) {
   });
   await step('review screenshot', async () => {
     try { const r = await api('GET', `/v2/inAppPurchases/${id}/appStoreReviewScreenshot`); if (r.data) return 'already there'; } catch (e) { if (e.status !== 404) throw e; }
-    return uploadShot('/v1/inAppPurchaseAppStoreReviewScreenshots', 'inAppPurchaseV2', 'inAppPurchases', id);
+    return uploadShot('/v1/inAppPurchaseAppStoreReviewScreenshots', 'inAppPurchaseV2', 'inAppPurchases', id, ONCE.shot);
   });
+}
 }
 
 console.log(problems ? `\nFinished with ${problems} problem(s).` : '\nAll done.');

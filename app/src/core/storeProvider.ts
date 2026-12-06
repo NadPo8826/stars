@@ -3,6 +3,7 @@
 // VITE_RC_IOS_KEY / VITE_RC_ANDROID_KEY, set from GitHub secrets in the build workflows.
 // Without a key, or on the web, the app keeps the stand-in provider.
 import { isNative, platform } from './native';
+import { NAMING } from './naming';
 import { PRODUCTS, setPurchaseProvider, useEntitlements, type PurchaseProvider, type Tier } from './entitlements';
 
 
@@ -20,7 +21,7 @@ export async function connectStore() {
   let cache: Map<string, StoreProduct> | null = null;
   const products = async () => {
     if (cache) return cache;
-    const subs = PRODUCTS.filter(p => p.period !== 'once').map(p => p.id), once = PRODUCTS.filter(p => p.period === 'once').map(p => p.id);
+    const subs = PRODUCTS.filter(p => p.period !== 'once').map(p => p.id), once = [...PRODUCTS.filter(p => p.period === 'once').map(p => p.id), ...Object.values(NAMING).map(n => n.product)];
     const [a, b] = await Promise.all([
       Purchases.getProducts({ productIdentifiers: subs, type: PRODUCT_CATEGORY.SUBSCRIPTION }),
       Purchases.getProducts({ productIdentifiers: once, type: PRODUCT_CATEGORY.NON_SUBSCRIPTION }),
@@ -40,8 +41,12 @@ export async function connectStore() {
       return tierOf((await Purchases.purchaseStoreProduct({ product })).customerInfo);
     },
     async restore() { return tierOf((await Purchases.restorePurchases()).customerInfo); },
-    // Star names are sold only once the naming server is on; until then there is nothing to buy.
-    async buy() { return false; },
+    // A name for a star: a consumable, bought again for each name. Cancelling is not an error, just no name.
+    async buy(id) {
+      const product = (await products()).get(id); if (!product) return false;
+      try { await Purchases.purchaseStoreProduct({ product }); return true; }
+      catch (e) { if ((e as { userCancelled?: boolean }).userCancelled) return false; throw e; }
+    },
   };
   setPurchaseProvider(provider);
   // A renewal, a refund or a purchase on another device changes the tier while the app is open.
