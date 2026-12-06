@@ -575,7 +575,7 @@ export class SkyRenderer {
     this.bg.visible = !this.ar; this.ground.visible = L.ground && !this.ar && this.landReady;
     { const fine = this.gridStep() === 15; this.grids.eq[0].visible = !!L.gridEq && !fine; this.grids.eq[1].visible = !!L.gridEq && fine; this.grids.alt[0].visible = !!L.gridAlt && !fine; this.grids.alt[1].visible = !!L.gridAlt && fine; }
     this.mw.visible = L.milkyway; if ((this.mw.material as THREE.MeshBasicMaterial).map) (this.mw.material as THREE.MeshBasicMaterial).opacity = (this.ar ? 0.6 * MW_OPACITY * this.arMix : MW_OPACITY) * (1 - 0.8 * this.uDay.value);
-    this.linesAll.visible = L.lines; (this.linesAll.material as LineMaterial).opacity = L.gridAlt || L.gridEq ? 0.14 : 0.3;   // fainter under a grid this.uTime.value = performance.now() / 1000;
+    this.linesAll.visible = L.lines; (this.linesAll.material as LineMaterial).opacity = L.gridAlt || L.gridEq ? 0.14 : 0.3;   /* fainter under a grid */ this.uTime.value = performance.now() / 1000;
     this.sun.visible = this.moon.visible = L.planets; this.satPts.visible = L.satellites;
     // Planet pictures fade in as the zoom closes in (never in the camera view, which does not zoom); the glowing point under each one shrinks to a soft halo.
     const mix = L.planets && !this.ar ? clamp((DISC_FROM - this.fov) / (DISC_FROM - DISC_FULL), 0, 1) : 0;
