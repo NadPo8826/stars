@@ -309,6 +309,7 @@ export const he: Strings = {
   'chart.rises': 'זורח ב־{time}', 'chart.sets': 'שוקע ב־{time}',
   'themes.title': 'סיורים', 'themes.winter': 'כוכבי החורף', 'themes.winter.sub': 'אוריון, השור והכוכב הבהיר בשמיים.', 'themes.spring': 'שמי האביב', 'themes.spring.sub': 'העגלה הגדולה, האריה והבתולה.', 'themes.summer': 'משולש הקיץ', 'themes.summer.sub': 'וגה, דנב, אלטאיר והעקרב.', 'themes.autumn': 'שמי הסתיו', 'themes.autumn.sub': 'פגסוס, קסיופאה וגלקסיית אנדרומדה.', 'themes.north': 'סביב כוכב הצפון', 'themes.north.sub': 'הכוכבים שלעולם לא שוקעים בצפון.', 'themes.south': 'השמיים הדרומיים', 'themes.south.sub': 'הצלב הדרומי, אלפא קנטאורי וענני מגלן.', 'themes.planets': 'כוכבי הלכת', 'themes.planets.sub': 'הירח וכל כוכבי הלכת שנראים באותו לילה.',
   'drawer.open': 'להציג עוד', 'drawer.fold': 'להציג פחות', 'chart.g.planets': 'ירח וכוכבי לכת', 'chart.g.stars': 'כוכבים בהירים', 'chart.g.cons': 'קבוצות כוכבים', 'chart.g.deep': 'גלקסיות וצבירים', 'chart.g.saved': 'שמורים', 'chart.empty': 'בחרו למעלה מה להציג.', 'chart.g.iss': 'תחנת החלל', 'chart.noPass': 'אין מעבר נראה בלילה הזה', 'chart.pass': 'עוברת ב-{time}, עד גובה {alt}°',
+  'kind.asterism': 'תבנית כוכבים', 'pat.partOf': 'חלק מ{con}',
   'chart.title': 'לאורך הלילה',
   'tour.titleOn': 'סיור בשמי אותו לילה', 'tour.subOn': 'נעבור יחד בין הדברים הכי יפים שייראו באותו לילה. בכל תחנה נראה לכם איפה היא בשמיים ונספר עליה בקצרה.',
   'tour.shiftedOn': 'כך ייראו השמיים ב־{date} בשעה {time}', 'wx.titleOn': 'תנאי הצפייה באותו לילה',

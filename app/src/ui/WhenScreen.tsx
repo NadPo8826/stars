@@ -16,7 +16,7 @@ import { PassChart } from './PassChart';
 
 const HOUR = 3600e3, MIN = 60e3, DAYS = 10;
 /** Objects that have this screen. */
-export const hasWhen = (o: SkyObj) => o.kind === 'satellite' || o.kind === 'star' || o.kind === 'planet' || o.kind === 'moon' || o.kind === 'dso' || o.kind === 'constellation';
+export const hasWhen = (o: SkyObj) => o.kind === 'satellite' || o.kind === 'star' || o.kind === 'planet' || o.kind === 'moon' || o.kind === 'dso' || o.kind === 'constellation' || o.kind === 'asterism';
 
 const passMark = (p: FullPass): Mark => ({ kind: 'pass', obj: p.id, at: p.start.getTime(), end: p.end.getTime(), alt: p.maxAlt, sky: p.sky });
 

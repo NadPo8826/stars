@@ -1,4 +1,5 @@
 // Loads the bundled sky catalogues (public/data) and answers "what is object X" and "search for Y".
+import { ASTERISMS, asterismCentre, asterismOf } from './asterisms';
 import type { Constellation, ObjId, SkyObj } from './types';
 import type { BodyState } from './astro';
 import { Constellation as constellationAt } from 'astronomy-engine';
@@ -82,6 +83,10 @@ export function getObj(cat: Catalog, id: ObjId, bodies: BodyState[] = []): SkyOb
     // English uses the official Latin names (Orion, Ursa Major); the everyday English name is the designation line.
     return { id, kind: 'constellation', ra: c.c[0], dec: c.c[1], mag: 0, names: { ...c.n, en: c.n.la }, con: c.id };
   }
+  if (id.startsWith('pat:')) {
+    const a = asterismOf(id); if (!a) return null; const [ra, dec] = asterismCentre(cat, a);
+    return { id, kind: 'asterism', ra, dec, mag: 0, names: { ...a.names }, con: a.con };
+  }
   if (id.startsWith('dso:')) {
     const o = cat.dsoById.get(id.slice(4)); if (!o) return null;
     return { id, kind: 'dso', ra: o.ra, dec: o.dec, mag: o.mag, names: withWikiNames(cat, id, { en: o.alt || o.id }), dsoKind: o.kind, dim: o.dim, ngc: o.ngc, con: conAt(o.ra, o.dec) };
@@ -125,20 +130,13 @@ function buildSearch(cat: Catalog, lang: string) {
   ['sun', 'moon', 'planet:mercury', 'planet:venus', 'planet:mars', 'planet:jupiter', 'planet:saturn', 'planet:uranus', 'planet:neptune', 'planet:pluto'].forEach(id => add(id, 100));
   // Well-known star patterns that are part of a constellation: searching for one finds the constellation.
   const PATTERNS: Record<string, string[]> = {
-    UMa: ['העגלה הגדולה', 'Big Dipper', 'Plough'], UMi: ['העגלה הקטנה', 'Little Dipper'],
-    Ori: ['חגורת אוריון', "Orion's Belt", 'Orions Belt', 'שלושת המלכים', 'Three Kings'],
-    Cas: ['ה-W של קסיופאה', 'האות W', 'W of Cassiopeia'],
-    Sgr: ['הקומקום', 'Teapot'], Cyg: ['צלב הצפון', 'Northern Cross'],
-    Peg: ['ריבוע פגסוס', 'הריבוע הגדול', 'Great Square'], Leo: ['המגל', 'Sickle'],
     Her: ['אבן הראשה', 'Keystone'], Cru: ['צלב הדרום', 'Southern Cross'],
   };
   cat.constellations.forEach(c => add('con:' + c.id, 60 - c.rank * 5, [c.id, c.common?.en ?? '', ...(PATTERNS[c.id] ?? [])]));
   // Star groups that cross constellations: searching finds their brightest star.
-  const GROUPS: Record<string, string[]> = {
-    'star:91262': ['משולש הקיץ', 'Summer Triangle'],
-    'star:32349': ['משולש החורף', 'Winter Triangle', 'משושה החורף', 'Winter Hexagon'],
-  };
-  for (const [hip, sn] of Object.entries(cat.starNames)) if (sn.n) { const i = cat.hipIndex.get(+hip)!; add('star:' + hip, 50 - cat.mag[i] * 5, GROUPS['star:' + hip]); }
+  // Star patterns (Orion's Belt, the Big Dipper, the Summer Triangle…) are objects of their own.
+  for (const a of ASTERISMS) add('pat:' + a.key, 62, [a.names.en, a.names.he, ...a.aka]);
+  for (const [hip, sn] of Object.entries(cat.starNames)) if (sn.n) { const i = cat.hipIndex.get(+hip)!; add('star:' + hip, 50 - cat.mag[i] * 5); }
   const CLUSTERS: Record<string, string[]> = { M45: ['פליאדות', 'כימה', 'שבע האחיות', 'Seven Sisters', 'Subaru'], M44: ['כוורת', 'Beehive'] };
   cat.dsos.forEach(o => add('dso:' + o.id, 30 - o.mag * 2, [o.ngc, /^M\d/.test(o.id) ? o.id.replace('M', 'messier ') : o.id, ...(CLUSTERS[o.id] ?? [])]));
   searchCache = { lang, rows };

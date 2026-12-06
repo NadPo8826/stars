@@ -2,6 +2,7 @@
 // plus a 2D canvas on top for names, markers and compass points.
 // World frame: +X east, +Y up, +Z south. Everything fixed to the stars lives in `sky`, a group whose matrix
 // is the J2000 → local-horizon rotation for the current time and place.
+import { ASTERISMS, asterismLines, asterismOf } from '../core/asterisms';
 import * as THREE from 'three';
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
@@ -338,10 +339,10 @@ export class SkyRenderer {
       this.hl.delete(id);
     }
     for (const id of this.shown) if (!this.hl.has(id)) {
-      const c = this.cat.conById.get(id); if (!c || !c.lines.length) continue;
-      const p = this.segs(c.lines); let total = 0;
+      const a = asterismOf(id), c = a ? null : this.cat.conById.get(id), src = a ? asterismLines(this.cat, a) : c?.lines; if (!src || !src.length) continue;
+      const p = this.segs(src); let total = 0;
       for (let i = 0; i < p.length; i += 6) total += Math.hypot(p[i + 3] - p[i], p[i + 4] - p[i + 1], p[i + 5] - p[i + 2]);
-      const glow = this.lineObj(p, GOLD, 6, 0, 3), line = this.lineObj(p, GOLD_SOFT, 1.7, 0.92, 4);
+      const glow = this.lineObj(p, a ? '#96DEFF' : GOLD, a ? 7 : 6, 0, 3), line = this.lineObj(p, a ? '#BFEBFF' : GOLD_SOFT, a ? 2.2 : 1.7, 0.95, 4);
       line.computeLineDistances(); const m = line.material as LineMaterial; m.dashed = true; m.dashSize = 0.001; m.gapSize = total * 3;
       this.hl.set(id, { line, glow, total, t: 0 });
     }
@@ -359,6 +360,8 @@ export class SkyRenderer {
     const out: string[] = [];
     if (this.guide) { const o = getObj(this.cat, this.guide); const c = o?.kind === 'constellation' ? o.id.slice(4) : o?.kind === 'star' || o?.kind === 'dso' ? o.con : undefined; if (c) out.push(c); }
     if (this.selected?.startsWith('con:')) out.push(this.selected.slice(4));
+    // a star pattern draws only its own lines, under its own key
+    for (const id of [this.selected, this.guide]) if (id?.startsWith('pat:')) out.push(id);
     return out;
   }
 
@@ -404,6 +407,8 @@ export class SkyRenderer {
     const c = this.cat;
     this.conLabels = c.constellations.map(k => ({ id: 'con:' + k.id, v: v3(equToVec(k.c[0], k.c[1])), mag: k.rank, text: nameOf(getObj(c, 'con:' + k.id), lang) }));
     this.starLabels = Object.entries(c.starNames).filter(([, s]) => s.n).map(([hip]) => { const i = c.hipIndex.get(+hip)!; return { id: 'star:' + hip, v: v3(equToVec(c.ra[i], c.dec[i])), mag: c.mag[i], text: nameOf(getObj(c, 'star:' + hip), lang) }; }).sort((a, b) => a.mag - b.mag);
+    // The stars of a star pattern are named when the pattern is picked.
+    for (const a of ASTERISMS) for (const h of new Set(a.segs.flat())) { const st = this.starLabels.find(l => l.id === 'star:' + h); if (st) (st.cons ??= []).push('pat:' + a.key); }
     // Which figure each named star belongs to, so the stars of the constellation in focus are always named.
     for (const k of c.constellations) for (const line of k.lines) for (let j = 0; j < line.length; j += 2) {
       const v = v3(equToVec(line[j], line[j + 1]));
@@ -508,6 +513,10 @@ export class SkyRenderer {
     const d = this.dirOf(id); if (!d || this.mode !== 'touch') return;
     let toAlt = Math.asin(clamp(d.y, -1, 1)) / DEG; const toAz = (Math.atan2(d.x, -d.z) / DEG + 360) % 360;
     const pic = this.dsoPics.get(id); if (!zoomTo && pic && !this.ar) zoomTo = Math.min(this.fov, clamp(pic.deg * 4.5, MIN_FOV, 40));   // close enough for the photo to fill a good part of the view
+    const pat = asterismOf(id); if (pat && !zoomTo) {   // frame the whole pattern
+      const pts = [...new Set(pat.segs.flat())].map(h => this.cat.hipIndex.get(h)).filter((i): i is number => i !== undefined).map(i => v3(equToVec(this.cat.ra[i], this.cat.dec[i])).applyMatrix4(this.skyM));
+      const span = Math.max(...pts.map(v => Math.acos(clamp(v.dot(d), -1, 1)) / DEG)); zoomTo = clamp(span * 2.8 * Math.max(this.w, this.h) / Math.min(this.w, this.h), 28, 100);
+    }
     const toFov = zoomTo ? clamp(zoomTo, MIN_FOV, 110) : this.fov;
     if (lift) toAlt = clamp(toAlt - lift * this.vfov(toFov), -89, 89);
     // A long way to go reads as a story: the view draws back a little, glides across, and closes in on the new object.
@@ -595,7 +604,9 @@ export class SkyRenderer {
       if (best === this.cand) this.candMs += 120; else { this.cand = best; this.candMs = 0; }
       if (this.cand !== this.focus && this.candMs >= (this.cand ? 240 : 600)) this.focus = this.cand;
     }
-    this.shown = new Set([this.focus, ...this.pinnedCons()].filter((x): x is string => !!x));
+    // A picked star pattern stands alone: its constellation's figure would hide it.
+    const patPicked = !!this.selected?.startsWith('pat:');
+    this.shown = new Set([patPicked ? null : this.focus, ...this.pinnedCons()].filter((x): x is string => !!x));
     this.syncHighlights(dt);
     // Constellation figures are not part of the fixed sky: one appears (animated) when its constellation is centred
     // or pinned, and dissolves when the user moves on. Textures near the view are preloaded so the reveal is instant.
@@ -618,7 +629,7 @@ export class SkyRenderer {
   /** Path of the selected object across the sky: twelve hours back and ahead for stars, planets, the Sun and Moon
    *  (their daily arc from rising to setting), fifteen minutes each way for a satellite (its pass). */
   private buildTrack() {
-    const id = this.selected; if (!id || id.startsWith('con:')) { this.track = null; return; }
+    const id = this.selected; if (!id || id.startsWith('con:') || id.startsWith('pat:')) { this.track = null; return; }
     const sat = id.startsWith('sat:'), step = sat ? 20e3 : 600e3, n = sat ? 45 : 72, t0 = Math.round(this.time / step) * step;
     const key = `${id}|${t0}|${this.lat.toFixed(2)}|${this.lon.toFixed(2)}`; if (this.track?.key === key) return;
     const pts: { v: THREE.Vector3; t: number }[] = [];

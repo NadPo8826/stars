@@ -87,7 +87,7 @@ export function useRiseSet(obj: SkyObj | null): RiseSet | null {
   const day = Math.floor(simNow() / 3600e3);   // recompute at most hourly
   return useMemo(() => {
     if (!obj || obj.kind === 'satellite') return null;
-    const target = obj.kind === 'star' || obj.kind === 'dso' || obj.kind === 'constellation' || obj.kind === 'shower' || obj.kind === 'comet' || obj.kind === 'asteroid' ? { ra: obj.ra, dec: obj.dec } : obj.id;
+    const target = obj.kind === 'star' || obj.kind === 'dso' || obj.kind === 'constellation' || obj.kind === 'asterism' || obj.kind === 'shower' || obj.kind === 'comet' || obj.kind === 'asteroid' ? { ra: obj.ra, dec: obj.dec } : obj.id;
     try { return riseTransitSet(target, new Date(simNow()), loc.lat, loc.lon); } catch { return null; }
   }, [obj?.id, loc.lat, loc.lon, day]);
 }
@@ -122,7 +122,7 @@ export function hiddenHint(info: ObjInfo, rs?: RiseSet | null): string | null {
 /** When something can next really be seen: above the horizon with the sky dark. Also right for an object that is up now, in daylight. */
 function seenText(info: ObjInfo): string {
   const o = info.obj, s = useApp.getState(), now = new Date(simNow());
-  const fixed = o.kind === 'star' || o.kind === 'dso' || o.kind === 'constellation' || o.kind === 'shower' || o.kind === 'comet' || o.kind === 'asteroid';
+  const fixed = o.kind === 'star' || o.kind === 'dso' || o.kind === 'constellation' || o.kind === 'asterism' || o.kind === 'shower' || o.kind === 'comet' || o.kind === 'asteroid';
   // Planets and the brightest stars show in twilight. Everything else waits for a properly dark sky.
   const depth = o.kind === 'planet' || (o.kind === 'star' && o.mag <= 1.5) ? 6 : 12;
   const key = `${o.id}|${Math.floor(now.getTime() / 6e5)}|${s.location.lat}|${s.location.lon}`;

@@ -7,7 +7,7 @@ import { simNow, useApp } from '../core/store';
 import { fmtTime, useT } from '../core/i18n';
 import type { SkyObj } from '../core/types';
 
-const STEPS = 96, FIXED = new Set(['star', 'dso', 'constellation', 'shower', 'comet', 'asteroid']);
+const STEPS = 96, FIXED = new Set(['star', 'dso', 'constellation', 'asterism', 'shower', 'comet', 'asteroid']);
 type Span = [number, number];
 /** Where a value that changes steadily between two samples crosses `level`, as a fraction of the step. */
 const cross = (a: number, b: number, level: number) => (level - a) / (b - a);

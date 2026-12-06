@@ -1,4 +1,5 @@
 // What you see when you tap something: a compact card over the sky, and the full encyclopedia page.
+import { asterismOf } from '../core/asterisms';
 import { useEffect, useMemo, useState } from 'react';
 import { getArticle, imageUrl, starFacts, type ArticleResult, type StarFacts } from '../core/content';
 import { assetUrl, getObj, nameOf } from '../core/catalog';
@@ -75,14 +76,14 @@ export function ObjectSheet() {
   // Stories told about this object (Orion, the Pleiades...): the card links straight to them.
   const lang = useApp(st => st.lang), myths = mythsFor(useMyths(lang), id, info?.obj.con).slice(0, 2);
   // One short fact, a different one each time the card opens.
-  const fact = useMemo(() => id ? nextFact(id, lang) : null, [id, lang]);
+  const fact = useMemo(() => { const a = id ? asterismOf(id) : undefined; return a ? (lang === 'he' ? a.about.he : a.about.en) : id ? nextFact(id, lang) : null; }, [id, lang]);
   // Each object opens folded: the sky stays in view, and the details are one tap or swipe away.
   const d = useDrawer(true);
   useEffect(() => d.setFolded(true), [id]);   // eslint-disable-line react-hooks/exhaustive-deps
   if (!id || !info) return null;
   const { obj } = info, isSat = obj.kind === 'satellite', sat = isSat ? satInfo(id, new Date(simNow()), useApp.getState().location.lat, useApp.getState().location.lon) : null;
   const isShower = obj.kind === 'shower', small = obj.kind === 'comet' || obj.kind === 'asteroid' ? smallInfo(id, new Date(simNow())) : null, minor = isSat || isShower || !!small, smallOrbit = small ? smallBody(id) : null;
-  const dist = minor ? null : distanceTile(obj, facts), isCon = obj.kind === 'constellation';
+  const pat = obj.kind === 'asterism', dist = minor || pat ? null : distanceTile(obj, facts), isCon = obj.kind === 'constellation' || pat;
   const hidden = hiddenHint(info, isSat ? undefined : rs), byDay = hidden ? null : daylightHint(info);
   return (
     <section className={'sheet glass' + drawerClass(d)} aria-label={info.name}>
@@ -110,7 +111,7 @@ export function ObjectSheet() {
         {small && <div className="tile"><Fit>{tt('small.mkm', { n: fmtNum(Math.round(small.earthAu * 149.6)) })}</Fit><span>{tt('small.fromEarth')}</span></div>}
         {sat && <div className="tile"><Fit>{tt('u.km', { n: fmtNum(Math.round(sat.heightKm)) })}</Fit><span>{tt('sat.height')}</span></div>}
         {sat && <div className="tile"><Fit>{tt('d3.kmh', { n: fmtNum(Math.round(sat.speedKms * 36) * 100) })}</Fit><span>{tt('sat.speed')}</span></div>}
-        {isCon && <div className="tile"><b style={{ fontSize: 13.5, lineHeight: 1.2, whiteSpace: 'normal', textAlign: 'center' }}>{info.up ? tt('obj.upNow') : tt('obj.belowNow')}</b><span>{obj.names.la}</span></div>}
+        {isCon && <div className="tile"><b style={{ fontSize: 13.5, lineHeight: 1.2, whiteSpace: 'normal', textAlign: 'center' }}>{info.up ? tt('obj.upNow') : tt('obj.belowNow')}</b><span>{pat ? (obj.con ? nameOf(getObj(useApp.getState().catalog!, 'con:' + obj.con), lang) : '') : obj.names.la}</span></div>}
       </div>
       {/* Where there is no night to describe (the Sun, the polar day), the plain rise and set times stand in. */}
       {!minor && !rs?.neverUp && <NightBar obj={obj} compact fallback={rs && !rs.alwaysUp ? <div className="times num"><span>{tt('obj.rises')} <b>{fmtTime(rs.rise)}</b></span><span>{tt('obj.highest')} <b>{fmtTime(rs.transit)}</b></span><span>{tt('obj.sets')} <b>{fmtTime(rs.set)}</b></span></div> : null} />}
@@ -129,10 +130,11 @@ export function ObjectSheet() {
         ? <button className="times below whenlink" onClick={() => push({ name: 'when', id })}><span><Icon name="clock" size={14} /> {tt('obj.belowNow')}{hidden !== tt('obj.belowNow') && <> · {hidden}</>}</span><Icon name="fwd" size={14} flip={document.documentElement.dir === 'rtl'} /></button>
         : <div className="times below"><span><Icon name="clock" size={14} /> {tt('obj.belowNow')}{hidden !== tt('obj.belowNow') && <> · {hidden}</>}</span></div>)}
       {!hidden && byDay && hasWhen(obj) && <button className="times below whenlink" onClick={() => push({ name: 'when', id })}><span><Icon name="sun" size={14} /> {tt('obj.dayNow')}{byDay !== tt('obj.belowNow') && <> · {byDay}</>}</span><Icon name="fwd" size={14} flip={document.documentElement.dir === 'rtl'} /></button>}
-      <div className={'actions' + (has3d(id) && (!minor || isSat) ? ' three' : '')}>
+      <div className={'actions drawer-keep' + (has3d(id) && (!minor || isSat) ? ' three' : '')}>
         <button className="primary" onClick={() => showInSky(id)}><Icon name="go" size={18} />{tt('obj.guide')}</button>
         {isSat && <button className="secondary" onClick={() => push({ name: 'when', id })}>{tt('when.passesShort')}</button>}
-        {!minor && <button className="secondary" onClick={() => push({ name: 'object', id })}>{!has3d(id) && <Icon name="info" size={18} />}{tt('obj.details')}</button>}
+        {pat && obj.con && <button className="secondary" onClick={() => select('con:' + obj.con)}>{tt('pat.partOf', { con: nameOf(getObj(useApp.getState().catalog!, 'con:' + obj.con), lang) })}</button>}
+        {!minor && !pat && <button className="secondary" onClick={() => push({ name: 'object', id })}>{!has3d(id) && <Icon name="info" size={18} />}{tt('obj.details')}</button>}
         {has3d(id) && <Open3DButton id={id} />}
       </div>
     </section>

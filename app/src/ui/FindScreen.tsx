@@ -1,4 +1,5 @@
 // Find: search everything in the catalogue, or browse what is above you right now.
+import { asterismLines, asterismOf } from '../core/asterisms';
 import { memo, useDeferredValue, useMemo, useRef, useState, type ReactNode } from 'react';
 import { altAzOf, BODY_IDS, equToVec, moonPhaseAngle, type Vec3 } from '../core/astro';
 import { getObj, nameOf, searchObjects, type Catalog } from '../core/catalog';
@@ -100,6 +101,10 @@ function Glyph({ obj }: { obj: SkyObj }) {
     case 'constellation': {
       const c = s.catalog?.conById.get(obj.id.slice(4)), f = c && c.lines.length ? figureOf(c) : { d: '', dots: [] };
       return <Svg halo="rgba(242,200,121,0.1)"><path d={f.d} fill="none" stroke="#F2C879" strokeWidth="1.1" strokeLinejoin="round" strokeLinecap="round" />{f.dots.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={f.dots.length > 16 ? 1 : 1.4} fill="#F6D696" />)}</Svg>;
+    }
+    case 'asterism': {
+      const a = asterismOf(obj.id), f = a && s.catalog ? figureOf({ id: obj.id, lines: asterismLines(s.catalog, a) } as Constellation) : { d: '', dots: [] };
+      return <Svg halo="rgba(150,222,255,0.1)"><path d={f.d} fill="none" stroke="#96DEFF" strokeWidth="1.2" strokeLinejoin="round" strokeLinecap="round" />{f.dots.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={1.6} fill="#CFEFFF" />)}</Svg>;
     }
     case 'dso': return <Svg halo="rgba(156,203,255,0.1)">{DSO[obj.dsoKind ?? 'nebula']}</Svg>;
     case 'comet': return <Svg halo="rgba(176,236,255,0.1)"><path d="M22 14L9 27M24.5 18.5L14 29M17.5 11.5L7 22" stroke="#B0ECFF" strokeWidth="1.5" strokeLinecap="round" opacity="0.75" /><circle cx="24" cy="12" r="4" fill="#D6F6FF" /></Svg>;

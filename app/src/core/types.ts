@@ -1,7 +1,7 @@
 /** Object ids used everywhere (catalogue, content packs, lessons, deep links):
- *  'sun' | 'moon' | 'planet:saturn' | 'star:<HIP>' | 'con:<IAU abbr>' | 'dso:M31' | 'sat:<NORAD id>' */
+ *  'sun' | 'moon' | 'planet:saturn' | 'star:<HIP>' | 'con:<IAU abbr>' | 'pat:<asterism>' | 'dso:M31' | 'sat:<NORAD id>' */
 export type ObjId = string;
-export type Kind = 'star' | 'planet' | 'sun' | 'moon' | 'constellation' | 'dso' | 'satellite' | 'shower' | 'comet' | 'asteroid';
+export type Kind = 'star' | 'planet' | 'sun' | 'moon' | 'constellation' | 'dso' | 'satellite' | 'shower' | 'comet' | 'asteroid' | 'asterism';
 
 export interface SkyObj {
   id: ObjId;
@@ -58,4 +58,4 @@ export interface Layers {
 
 export const kindOf = (id: ObjId): Kind =>
   id === 'sun' ? 'sun' : id === 'moon' ? 'moon' : id.startsWith('planet:') ? 'planet' : id.startsWith('star:') ? 'star'
-    : id.startsWith('con:') ? 'constellation' : id.startsWith('dso:') ? 'dso' : id.startsWith('shower:') ? 'shower' : id.startsWith('comet:') ? 'comet' : id.startsWith('ast:') ? 'asteroid' : 'satellite';
+    : id.startsWith('con:') ? 'constellation' : id.startsWith('pat:') ? 'asterism' : id.startsWith('dso:') ? 'dso' : id.startsWith('shower:') ? 'shower' : id.startsWith('comet:') ? 'comet' : id.startsWith('ast:') ? 'asteroid' : 'satellite';
