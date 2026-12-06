@@ -8,7 +8,7 @@ export const platform = Capacitor.getPlatform() as 'web' | 'android' | 'ios';
 
 /** The public site. Inside the apps the page's own address is a private one, so every link that leaves the app is built on this.
  *  Change it in one place when the site moves to its own domain. */
-export const PUBLIC_SITE = 'https://nadpo8826.github.io/stars/';
+export const PUBLIC_SITE = 'https://starloomapp.com/';
 /** The address other people can open: the page itself on the web, the public site inside the apps. */
 export const publicBase = () => isNative ? PUBLIC_SITE : `${location.origin}${location.pathname}`;
 

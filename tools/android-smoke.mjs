@@ -81,7 +81,7 @@ say('notification', await ev(`const LN = Capacitor.Plugins.LocalNotifications; c
 await wait(9000); adb('shell cmd statusbar expand-notifications'); await wait(2500); shot('notification'); adb('shell cmd statusbar collapse'); await wait(1000);
 
 // The share sheet.
-void ev(`Capacitor.Plugins.Share.share({ text: 'A star named for you', url: 'https://nadpo8826.github.io/stars/#gift=test' }); return 1;`);
+void ev(`Capacitor.Plugins.Share.share({ text: 'A star named for you', url: 'https://starloomapp.com/#gift=test' }); return 1;`);
 await wait(4000); shot('share'); adb('shell input keyevent 4'); await wait(1500); await toFront();
 adb('shell input keyevent 4'); say('back on Settings -> screens (0 expected):', await until(screens, 0));
 adb('shell input keyevent 4'); await wait(2000); shot('after-last-back'); say('last back sends the app to the background:', !front());

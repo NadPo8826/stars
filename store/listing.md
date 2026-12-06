@@ -8,7 +8,7 @@ Texts in code blocks are final wording, and each one is checked against the stor
 1. Publisher / seller name, as it should appear in the stores and in the terms.
 2. A public contact email (it is shown in both stores and on the terms and privacy pages).
 3. Governing law for the terms of use.
-4. A support page address (Apple requires one). The simplest is a short page on the same site once the contact email exists.
+4. ~~A support page address~~ Done: https://starloomapp.com/support.html
 5. The terms and the privacy policy are drafts and should be read by a lawyer before launch.
 6. The privacy answers describe the app as planned for launch (RevenueCat + our naming service). Re-check them when stage 4 is built.
 
@@ -28,13 +28,12 @@ Texts in code blocks are final wording, and each one is checked against the stor
 | Category (Google Play) | Education |
 | Price | Free, with in-app purchases |
 | Devices (Apple) | iPhone only for the first version (otherwise iPad screenshots and an iPad layout check are required) |
-| Privacy policy URL | https://nadpo8826.github.io/stars/privacy.html |
-| Terms of use URL | https://nadpo8826.github.io/stars/terms.html |
-| Support URL | TODO |
-| Marketing URL (optional) | https://nadpo8826.github.io/stars/ |
+| Privacy policy URL | https://starloomapp.com/privacy.html |
+| Terms of use URL | https://starloomapp.com/terms.html |
+| Support URL | https://starloomapp.com/support.html |
+| Marketing URL (optional) | https://starloomapp.com/ |
 | Copyright | TODO: `© 2026 <publisher name>` |
 
-If Starloom gets its own domain, move the three URLs there before the first submission: the stores show them publicly.
 
 ---
 
@@ -112,8 +111,8 @@ STARLOOM PLUS
 Starloom is free to use. Plus adds the camera view, time travel, the full tour of tonight's sky, the hour-by-hour stargazing forecast, Space Station pass times, full articles, every lesson, and search and guided finding with no daily limit.
 Plus is available for a month, for a year, or once and forever. Monthly and yearly plans renew automatically unless they are cancelled at least 24 hours before the end of the current period. You can manage or cancel them at any time in your store account settings.
 
-Terms of use: https://nadpo8826.github.io/stars/terms.html
-Privacy policy: https://nadpo8826.github.io/stars/privacy.html
+Terms of use: https://starloomapp.com/terms.html
+Privacy policy: https://starloomapp.com/privacy.html
 ```
 
 Release notes for the first version (Google Play asks for them, 500):
@@ -199,8 +198,8 @@ Starloom Plus
 השימוש ב־Starloom חינם. Plus מוסיף את תצוגת המצלמה, המסע בזמן, הסיור המלא בשמי הלילה, תחזית הצפייה לפי שעות, זמני המעבר של תחנת החלל, הערכים המלאים, כל השיעורים, וחיפוש והכוונה בלי הגבלה יומית.
 אפשר לקנות Plus לחודש, לשנה, או פעם אחת לתמיד. מינוי חודשי ומינוי שנתי מתחדשים אוטומטית, אלא אם מבטלים אותם לפחות 24 שעות לפני סוף התקופה. אפשר לנהל או לבטל אותם בכל רגע בהגדרות החשבון בחנות.
 
-תנאי שימוש: https://nadpo8826.github.io/stars/terms.html
-מדיניות פרטיות: https://nadpo8826.github.io/stars/privacy.html
+תנאי שימוש: https://starloomapp.com/terms.html
+מדיניות פרטיות: https://starloomapp.com/privacy.html
 ```
 
 Release notes for the first version:

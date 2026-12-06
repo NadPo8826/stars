@@ -1,12 +1,12 @@
-// Terms and privacy pages: each holds English and Hebrew, and shows one. `?lang=he` or `?lang=en` picks it
+// Terms, privacy and support pages: each holds English and Hebrew, and shows one. `?lang=he` or `?lang=en` picks it
 // (the app passes its own language); otherwise the browser's language decides.
 (function () {
   var q = new URLSearchParams(location.search).get('lang');
   var lang = q === 'he' || q === 'en' ? q : (/^(he|iw)/i.test(navigator.language || '') ? 'he' : 'en');
-  var page = /terms\.html/.test(location.pathname) ? 'terms' : 'privacy';
+  var page = /terms\.html/.test(location.pathname) ? 'terms' : /support\.html/.test(location.pathname) ? 'support' : 'privacy';
   var words = {
-    en: { other: 'עברית', terms: 'Terms of use', privacy: 'Privacy policy', title: { terms: 'Starloom – Terms of use', privacy: 'Starloom – Privacy policy' } },
-    he: { other: 'English', terms: 'תנאי שימוש', privacy: 'מדיניות פרטיות', title: { terms: 'Starloom – תנאי שימוש', privacy: 'Starloom – מדיניות פרטיות' } }
+    en: { other: 'עברית', terms: 'Terms of use', privacy: 'Privacy policy', title: { terms: 'Starloom – Terms of use', privacy: 'Starloom – Privacy policy', support: 'Starloom – Support' } },
+    he: { other: 'English', terms: 'תנאי שימוש', privacy: 'מדיניות פרטיות', title: { terms: 'Starloom – תנאי שימוש', privacy: 'Starloom – מדיניות פרטיות', support: 'Starloom – תמיכה' } }
   };
   function show(l) {
     lang = l;
@@ -14,7 +14,7 @@
     document.documentElement.lang = l; document.documentElement.dir = l === 'he' ? 'rtl' : 'ltr';
     document.title = words[l].title[page];
     document.getElementById('switch').textContent = words[l].other;
-    var other = document.getElementById('other'), to = page === 'terms' ? 'privacy' : 'terms';
+    var other = document.getElementById('other'), to = page === 'privacy' ? 'terms' : 'privacy';
     other.textContent = words[l][to]; other.href = to + '.html?lang=' + l;
   }
   document.getElementById('switch').addEventListener('click', function () {
