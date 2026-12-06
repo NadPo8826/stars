@@ -15,7 +15,7 @@ const SUBS = [
 const STAR_SHOT = 'store/review-naming.png';
 const IAPS = [
   { productId: 'starloom_plus_lifetime', name: 'Plus One Payment', usd: '19.99', type: 'NON_CONSUMABLE', shot: SHOT,
-    he: ['Plus בקנייה חד־פעמית', 'כל מה שיש ב־Starloom Plus, בתשלום אחד'], en: ['Plus, one-time purchase', 'Everything in Starloom Plus, paid once'] },
+    he: ['Plus לכל החיים', 'כל מה שיש ב־Starloom Plus, בתשלום אחד'], en: ['Plus for life', 'Everything in Starloom Plus, paid once'] },
   { productId: 'starloom_star_faint', name: 'Name a star', usd: '4.99', type: 'CONSUMABLE', shot: STAR_SHOT,
     he: ['שם לכוכב', 'שם משלכם לכוכב, בתוך Starloom'], en: ['Name a star', 'Your own name for a star, inside Starloom'] },
   { productId: 'starloom_star_bright', name: 'Name a bright star', usd: '9.99', type: 'CONSUMABLE', shot: STAR_SHOT,

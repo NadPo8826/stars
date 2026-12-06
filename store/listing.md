@@ -109,7 +109,7 @@ MADE WITH CARE
 
 STARLOOM PLUS
 Starloom is free to use. Plus adds the camera view, time travel, the full tour of tonight's sky, the hour-by-hour stargazing forecast, Space Station pass times, full articles, every lesson, and search and guided finding with no daily limit.
-Plus is available for a month, for a year, or with one payment. Monthly and yearly plans renew automatically unless they are cancelled at least 24 hours before the end of the current period. You can manage or cancel them at any time in your store account settings.
+Plus is available for a month, for a year, or for life with one payment. Monthly and yearly plans renew automatically unless they are cancelled at least 24 hours before the end of the current period. You can manage or cancel them at any time in your store account settings.
 
 Terms of use: https://starloomapp.com/terms.html
 Privacy policy: https://starloomapp.com/privacy.html
@@ -196,7 +196,7 @@ Starloom הופכת את הטלפון לחלון אל שמי הלילה. מרי�
 
 Starloom Plus
 השימוש ב־Starloom חינם. Plus מוסיף את תצוגת המצלמה, המסע בזמן, הסיור המלא בשמי הלילה, תחזית הצפייה לפי שעות, זמני המעבר של תחנת החלל, הערכים המלאים, כל השיעורים, וחיפוש והכוונה בלי הגבלה יומית.
-אפשר לקנות Plus לחודש, לשנה, או בתשלום אחד. מינוי חודשי ומינוי שנתי מתחדשים אוטומטית, אלא אם מבטלים אותם לפחות 24 שעות לפני סוף התקופה. אפשר לנהל או לבטל אותם בכל רגע בהגדרות החשבון בחנות.
+אפשר לקנות Plus לחודש, לשנה, או לכל החיים. מינוי חודשי ומינוי שנתי מתחדשים אוטומטית, אלא אם מבטלים אותם לפחות 24 שעות לפני סוף התקופה. אפשר לנהל או לבטל אותם בכל רגע בהגדרות החשבון בחנות.
 
 תנאי שימוש: https://starloomapp.com/terms.html
 מדיניות פרטיות: https://starloomapp.com/privacy.html
@@ -262,7 +262,7 @@ Display names (30) and descriptions (Apple allows 45), English:
 ```text max=30 each
 Plus for a month
 Plus for a year
-Plus, one-time purchase
+Plus for life
 Name a star
 Name a bright star
 Name a famous star
@@ -288,7 +288,7 @@ Display names and descriptions, Hebrew (same order):
 ```text max=30 each
 Plus לחודש
 Plus לשנה
-Plus בקנייה חד־פעמית
+Plus לכל החיים
 שם לכוכב
 שם לכוכב בהיר
 שם לכוכב מפורסם
