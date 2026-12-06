@@ -50,6 +50,8 @@ export interface GeoLocation { lat: number; lon: number; name: string; source: '
 export interface Layers {
   lines: boolean; art: boolean; labels: boolean; ground: boolean; milkyway: boolean;
   planets: boolean; dsos: boolean; satellites: boolean;
+  /** Coordinate grids: altitude and azimuth around the viewer, and right ascension and declination on the sky. */
+  gridAlt: boolean; gridEq: boolean;
   /** Path lines of the selected object: tonight's arc, and a planet's months-long path among the stars. */
   paths: boolean;
 }

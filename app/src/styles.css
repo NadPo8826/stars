@@ -693,3 +693,5 @@ img.sunphoto { filter: sepia(1) saturate(3.4) hue-rotate(-14deg) brightness(1.04
 .nc-iss .nc-none { position: absolute; top: 50%; transform: translateY(-50%); inset-inline-start: 4px; font-size: 11px; color: var(--muted); }
 .nc-iss .nc-name { white-space: normal; line-height: 1.2; font-size: 12px; }
 .nc-iss { min-height: 44px; }
+.grid-seg { display: flex; width: 100%; background: var(--tile); margin-bottom: 14px; }
+.grid-seg button { flex: 1; justify-content: center; padding: 0 8px; }

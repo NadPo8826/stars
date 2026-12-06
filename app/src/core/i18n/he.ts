@@ -38,7 +38,7 @@ export const he: Strings = {
   'layer.lines': 'קווי קבוצות הכוכבים', 'layer.art': 'איורי קבוצות הכוכבים', 'layer.labels': 'שמות',
   'land.title': 'נוף', 'land.auto': 'משתנה לפי המקום', 'land.country': 'כפר וגבעות', 'land.lake': 'אגם ואורנים',
   'layer.ground': 'קרקע ואופק', 'layer.milkyway': 'שביל החלב', 'layer.planets': 'שמש, ירח וכוכבי לכת',
-  'layer.dsos': 'גלקסיות וערפיליות', 'layer.satellites': 'לוויינים', 'layer.paths': 'מסלול העצם שנבחר',
+  'layer.dsos': 'גלקסיות וערפיליות', 'layer.satellites': 'לוויינים', 'layer.paths': 'מסלול העצם שנבחר', 'grid.title': 'רשת', 'grid.off': 'ללא', 'grid.alt': 'גובה וכיוון', 'grid.eq': 'קואורדינטות שמיים',
   'settings.night': 'ראיית לילה (מסך אדום)',
   'settings.nightHint': 'שומר על העיניים מותאמות לחושך.',
   'settings.language': 'שפה',

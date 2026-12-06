@@ -77,7 +77,7 @@ export interface AppState {
 }
 
 const DEFAULT_LOCATION: GeoLocation = { lat: 31.78, lon: 35.22, name: '', source: 'default' };
-const DEFAULT_LAYERS: Layers = { lines: true, art: true, labels: true, ground: true, milkyway: true, planets: true, dsos: true, satellites: true, paths: true };
+const DEFAULT_LAYERS: Layers = { lines: true, art: true, labels: true, ground: true, milkyway: true, planets: true, dsos: true, satellites: true, paths: true, gridAlt: false, gridEq: false };
 
 const PKEY = 'starloom.prefs';
 export interface AlertPrefs { iss: boolean; showers: boolean; events: boolean; }

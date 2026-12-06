@@ -94,7 +94,7 @@ export class SkyRenderer {
   yawOffset = 0;
 
   // state
-  layers: Layers = { lines: true, art: true, labels: true, ground: true, milkyway: true, planets: true, dsos: true, satellites: true, paths: true };
+  layers: Layers = { lines: true, art: true, labels: true, ground: true, milkyway: true, planets: true, dsos: true, satellites: true, paths: true, gridAlt: false, gridEq: false };
   ar = false; arMix = 0.6;
   selected: ObjId | null = null;
   guide: ObjId | null = null;
@@ -123,7 +123,7 @@ export class SkyRenderer {
     this.ctx = overlay.getContext('2d')!;
     this.sky.matrixAutoUpdate = false;
     this.scene.add(this.sky);
-    this.buildBackdrop(); this.buildMilkyWay(); this.buildArt(); this.buildLines(); this.buildStars(); this.buildBodies(); this.buildSats(); this.buildGround(); this.buildDsoPics();
+    this.buildBackdrop(); this.buildMilkyWay(); this.buildArt(); this.buildLines(); this.buildGrids(); this.buildStars(); this.buildBodies(); this.buildSats(); this.buildGround(); this.buildDsoPics();
   }
 
   // ---------------------------------------------------------------- scene construction
@@ -296,6 +296,25 @@ export class SkyRenderer {
     const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, 'rgba(190,225,255,0.8)'); gr.addColorStop(1, 'rgba(160,200,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
     this.satPts = new THREE.Points(this.satGeo, new THREE.PointsMaterial({ map: new THREE.CanvasTexture(cv), size: 7, sizeAttenuation: false, transparent: true, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, color: 0xcfe6ff }));
     this.satPts.renderOrder = 7; this.satPts.frustumCulled = false; this.scene.add(this.satPts);
+  }
+
+  /** Coordinate grids, drawn faintly under the stars: right ascension / declination turns with the sky, altitude / azimuth stays put. */
+  /** Two spacings of each grid: every 30° for the wide view, every 15° when zoomed in, so the sky never gets crowded with lines. */
+  private grids: Record<'eq' | 'alt', [LineSegments2, LineSegments2]> = {} as Record<'eq' | 'alt', [LineSegments2, LineSegments2]>;
+  private gridStep() { return this.fov > 95 ? 30 : 15; }
+  private buildGrids() {
+    const push = (out: number[], f: (t: number) => number[], from: number, to: number, step: number) => { for (let t = from; t < to - 1e-6; t += step) { const a = f(t), b = f(Math.min(to, t + step)); out.push(a[0] * R, a[1] * R, a[2] * R, b[0] * R, b[1] * R, b[2] * R); } };
+    const make = (st: number) => {
+      const eq: number[] = [], alt: number[] = [];
+      for (let d = -90 + st; d < 90; d += st) push(eq, ra => equToVec(ra, d), 0, 360, 2);
+      for (let r = 0; r < 360; r += st) push(eq, d => equToVec(r, d), -90 + st, 90 - st, 2);
+      for (let a = st; a < 90; a += st) push(alt, z => worldFromAltAz(a, z), 0, 360, 2);
+      for (let z = 0; z < 360; z += st) push(alt, a => worldFromAltAz(a, z), 0, 90 - st, 2);
+      const e = this.lineObj(eq, '#7fd3c8', 1, 0.32, 2), h = this.lineObj(alt, '#c3a8ff', 1, 0.3, 2);
+      this.sky.remove(h); this.scene.add(h); e.visible = h.visible = false; return [e, h];
+    };
+    const [e30, h30] = make(30), [e15, h15] = make(15);
+    this.grids = { eq: [e30, e15], alt: [h30, h15] };
   }
 
   private lineObj(positions: number[], color: string, width: number, opacity: number, order: number) {
@@ -554,8 +573,9 @@ export class SkyRenderer {
     this.uDay.value += (day - this.uDay.value) * Math.min(1, dt / 250); this.uTwi.value = clamp(1 - Math.abs(sunY + 0.03) / 0.12, 0, 1) * 0.8;
     u.uGround.value = L.ground && !this.ar ? 1 : 0; u.uDim.value = (this.ar ? 0.35 + 0.65 * this.arMix : 1) * (1 - 0.3 * this.uDay.value);
     this.bg.visible = !this.ar; this.ground.visible = L.ground && !this.ar && this.landReady;
+    { const fine = this.gridStep() === 15; this.grids.eq[0].visible = !!L.gridEq && !fine; this.grids.eq[1].visible = !!L.gridEq && fine; this.grids.alt[0].visible = !!L.gridAlt && !fine; this.grids.alt[1].visible = !!L.gridAlt && fine; }
     this.mw.visible = L.milkyway; if ((this.mw.material as THREE.MeshBasicMaterial).map) (this.mw.material as THREE.MeshBasicMaterial).opacity = (this.ar ? 0.6 * MW_OPACITY * this.arMix : MW_OPACITY) * (1 - 0.8 * this.uDay.value);
-    this.linesAll.visible = L.lines; this.uTime.value = performance.now() / 1000;
+    this.linesAll.visible = L.lines; (this.linesAll.material as LineMaterial).opacity = L.gridAlt || L.gridEq ? 0.14 : 0.3;   // fainter under a grid this.uTime.value = performance.now() / 1000;
     this.sun.visible = this.moon.visible = L.planets; this.satPts.visible = L.satellites;
     // Planet pictures fade in as the zoom closes in (never in the camera view, which does not zoom); the glowing point under each one shrinks to a soft halo.
     const mix = L.planets && !this.ar ? clamp((DISC_FROM - this.fov) / (DISC_FROM - DISC_FULL), 0, 1) : 0;
@@ -865,6 +885,42 @@ export class SkyRenderer {
       const r = id === 'sun' || id === 'moon' ? 26 : 17;
       g.strokeStyle = color; g.lineWidth = 1.5; g.beginPath(); g.arc(p.x, p.y, r, 0, 7); g.stroke();
       g.beginPath(); for (const a of [0, 1, 2, 3]) { const c = Math.cos(a * Math.PI / 2), s = Math.sin(a * Math.PI / 2); g.moveTo(p.x + c * (r + 4), p.y + s * (r + 4)); g.lineTo(p.x + c * (r + 11), p.y + s * (r + 11)); } g.stroke();
+    }
+    // Grid numbers, last so that names come first: each grid line is tagged where it leaves the visible sky, at the edge of
+    // the screen, so the numbers slide along the edges as the view moves.
+    if (this.layers.gridEq || this.layers.gridAlt) {
+      const top = this.hudInsets ? this.hudInsets[0] : 0, bot = H - (this.hudInsets ? this.hudInsets[1] : 0), M = 4;
+      const inside = (q: { x: number; y: number; front: boolean }) => q.front && q.x > M && q.x < W - M && q.y > top + M && q.y < bot - M;
+      const tag = (x: number, y: number, s: string, color: string) => {
+        g.font = `600 9.5px ${this.fontBody}`; const tw = g.measureText(s).width + 10, th = 15;
+        const bx = clamp(x - tw / 2, M, W - M - tw), by = clamp(y - th / 2, top + M, bot - M - th);
+        if (!free(bx, by, tw, th)) return;
+        g.fillStyle = 'rgba(8,11,26,0.78)'; g.beginPath(); g.roundRect(bx, by, tw, th, 7.5); g.fill();
+        g.strokeStyle = color.replace('0.9)', '0.35)'); g.lineWidth = 1; g.stroke();
+        g.direction = 'ltr'; text(s, bx + tw / 2, by + th / 2 + 0.5, `600 9.5px ${this.fontBody}`, color, 'center', false); g.direction = 'inherit';
+      };
+      // Follows a grid line (as directions) and tags its first point inside the screen at each end where it comes in from outside.
+      const run = (pts: (k: number) => THREE.Vector3 | null, n: number, s: string, color: string) => {
+        let was = false, lastIn: { x: number; y: number } | null = null, tagged = 0;
+        for (let k = 0; k <= n; k++) {
+          const v = pts(k); let now = false;
+          if (v && v.dot(fwd) > 0.05) { this.toScreen(v, p); now = inside(p); }
+          if (now && !was && k > 0 && tagged < 1) { tag(p.x, p.y, s, color); tagged++; }
+          if (!now && was && lastIn && tagged < 1) { tag(lastIn.x, lastIn.y, s, color); tagged++; }
+          if (now) lastIn = { x: p.x, y: p.y }; was = now;
+        }
+      };
+      const st = this.gridStep(), eqCol = 'rgba(150,222,212,0.9)', altCol = 'rgba(206,190,255,0.9)', hide = this.layers.ground && !this.ar;
+      const eq = (ra: number, dec: number) => { const e = equToVec(ra, dec); w3.set(e[0], e[1], e[2]).applyMatrix4(this.skyM); return hide && w3.y < 0.08 ? null : w3; };   // not on the painted hills
+      const hz = (alt: number, az: number) => { if (hide && alt < 4.5) return null; const v = worldFromAltAz(alt, az); return w3.set(v[0], v[1], v[2]); };
+      if (this.layers.gridEq) {
+        for (let d = -90 + st; d < 90; d += st) run(k => eq(k, d), 360, `${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)}°`, eqCol);
+        for (let r = 0; r < 360; r += st) run(k => eq(r, -90 + st + k), 180 - 2 * st, `${r / 15}h`, eqCol);
+      }
+      if (this.layers.gridAlt) {
+        for (let al = st; al < 90; al += st) run(k => hz(al, k), 360, `${al}°`, altCol);
+        for (let z = 0; z < 360; z += st) run(k => hz(k, z), 90 - st, `${z}°`, altCol);
+      }
     }
     // centre ring when the phone is the pointer
     if (this.mode === 'sensor' || this.guide) { g.strokeStyle = 'rgba(238,242,255,0.3)'; g.lineWidth = 1; g.beginPath(); g.arc(W / 2, H / 2, 28, 0, 7); g.stroke(); }

@@ -30,6 +30,18 @@ function Toggle({ on, label, hint, onChange }: { on: boolean; label: string; hin
   );
 }
 
+/** One coordinate grid at a time, or none: the sky stays readable. */
+function GridPicker() {
+  const tt = useT(), layers = useApp(s => s.layers), cur = layers.gridAlt ? 'alt' : layers.gridEq ? 'eq' : 'off';
+  const pick = (v: 'off' | 'alt' | 'eq') => { setLayer('gridAlt', v === 'alt'); setLayer('gridEq', v === 'eq'); };
+  return <>
+    <div className="label">{tt('grid.title')}</div>
+    <div className="seg grid-seg" role="group" aria-label={tt('grid.title')}>
+      {(['off', 'alt', 'eq'] as const).map(v => <button key={v} className={cur === v ? 'on' : ''} aria-pressed={cur === v} onClick={() => pick(v)}>{tt(`grid.${v}` as StringKey)}</button>)}
+    </div>
+  </>;
+}
+
 /** Choice of the painted landscape on the ground, each with a small picture of it. */
 function LandPicker() {
   const tt = useT(), land = useApp(s => s.land);
@@ -86,6 +98,7 @@ export function SettingsScreen() {
         <div className="card" style={{ padding: '2px 16px' }}>
           {LAYER_KEYS.map(k => <Toggle key={k} on={layers[k]} label={tt(`layer.${k}` as StringKey)} onChange={v => setLayer(k, v)} />)}
         </div>
+        <GridPicker />
         {layers.ground && <LandPicker />}
         <div className="card" style={{ padding: '2px 16px' }}>
           <Toggle on={night} label={tt('settings.night')} hint={tt('settings.nightHint')} onChange={setNight} />
