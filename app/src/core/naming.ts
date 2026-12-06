@@ -21,13 +21,15 @@ export const NAMING: Record<PriceTier, { product: string; price: string }> = {
 export const canBuy = (o: SkyObj) => o.kind === 'star' || o.kind === 'constellation' || o.kind === 'planet' || o.kind === 'moon';
 /** The wording of the "buy this" button for an object. */
 export const buyEntryKey = (o: SkyObj): 'buy.entryCon' | 'buy.entryPlanet' | 'buy.entryMoon' | 'buy.entry' => (o.kind === 'constellation' ? 'buy.entryCon' : o.kind === 'planet' ? 'buy.entryPlanet' : o.kind === 'moon' ? 'buy.entryMoon' : 'buy.entry');
-/** Popularity estimate from what we know offline: whether the star has a traditional name and how bright it is. */
+/** The stars almost everyone has heard of: the only ones at the top star price. Other named bright stars (Mirzam, Alioth…) are 'bright'. */
+const FAMOUS = new Set([32349, 30438, 69673, 71683, 91262, 24608, 24436, 37279, 27989, 97649, 21421, 65474, 80763, 37826, 36850, 113368, 102098, 49669, 11767, 14576, 65378, 60718]);
+/** Popularity estimate from what we know offline: whether the star is one of the famous few, has a traditional name, and how bright it is. */
 export function tierOf(o: SkyObj): PriceTier {
   if (o.kind === 'constellation') return 'constellation';
   if (o.kind === 'planet') return 'planet';
   if (o.kind === 'moon') return 'moon';
   const named = !!o.names.en && !/^(HIP |\S+ [A-Z][A-Za-z]{2}$)/.test(o.names.en) && !o.names.en.startsWith(o.bayer ?? '\u0000');
-  if (named && o.mag < 2.6) return 'famous';
+  if (FAMOUS.has(+o.id.slice(5))) return 'famous';
   return named || o.mag < 4 ? 'bright' : 'faint';
 }
 
