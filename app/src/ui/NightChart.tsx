@@ -8,20 +8,21 @@ import { fmtTime, isRtl, useT } from '../core/i18n';
 import type { StringKey } from '../core/i18n/en';
 import { useApp } from '../core/store';
 import type { ObjId } from '../core/types';
+import { ISS_ID, visiblePasses } from '../core/satellites';
 
 const MIN = 60e3, HOUR = 3600e3, STEP = 10 * MIN;
-type Group = 'planets' | 'stars' | 'cons' | 'deep' | 'saved';
-const GROUPS: Group[] = ['planets', 'stars', 'cons', 'deep', 'saved'];
+type Group = 'planets' | 'iss' | 'stars' | 'cons' | 'deep' | 'saved';
+const GROUPS: Group[] = ['planets', 'iss', 'stars', 'cons', 'deep', 'saved'];
 const KEY = 'starloom.chart';
 const PLANETS: [ObjId, string][] = [['moon', '#E9ECF5'], ['planet:mercury', '#B9BBC6'], ['planet:venus', '#F5E9C8'], ['planet:mars', '#E8957C'],
   ['planet:jupiter', '#E2CBB8'], ['planet:saturn', '#E8D49E'], ['planet:uranus', '#9AD3DD'], ['planet:neptune', '#8CAAF0']];
 const CONS = ['Ori', 'UMa', 'Cas', 'Cyg', 'Leo', 'Sco', 'Sgr', 'Tau', 'Gem', 'Lyr', 'Peg', 'And', 'CMa', 'Boo', 'Vir', 'Cru', 'Cen', 'Per', 'Aql', 'Aur'];
 const DEEP = ['M31', 'M42', 'M45', 'M44', 'M13', 'M8', 'M22', 'M7', 'NGC869', 'NGC5139', 'NGC3372', 'LMC', 'SMC', 'M27', 'M57', 'M81'];
-const COLOR: Record<Group, string> = { planets: '#F2C879', stars: '#CFE0FF', cons: '#F6D696', deep: '#9CCBFF', saved: '#F2C879' };
+const COLOR: Record<Group, string> = { iss: '#FFFFFF', planets: '#F2C879', stars: '#CFE0FF', cons: '#F6D696', deep: '#9CCBFF', saved: '#F2C879' };
 
 interface Row { id: ObjId; group: Group; color: string; alt: number[]; peak: number; }
 
-function load(): Group[] { try { const v = JSON.parse(localStorage.getItem(KEY) ?? 'null'); if (Array.isArray(v)) return v.filter((g): g is Group => GROUPS.includes(g)); } catch { /* none */ } return ['planets']; }
+function load(): Group[] { try { const v = JSON.parse(localStorage.getItem(KEY) ?? 'null'); if (Array.isArray(v)) return v.filter((g): g is Group => GROUPS.includes(g)); } catch { /* none */ } return ['planets', 'iss']; }
 
 function compute(cat: Catalog, night: NightInfo, lat: number, lon: number, favs: ObjId[], fallback: number) {
   const from = night.sunset ? night.sunset.getTime() - 40 * MIN : fallback, to = night.sunrise && night.sunrise.getTime() > from ? night.sunrise.getTime() + 40 * MIN : from + 14 * HOUR;
@@ -53,7 +54,7 @@ function compute(cat: Catalog, night: NightInfo, lat: number, lon: number, favs:
 }
 
 export function NightChart({ night, lat, lon, onPick }: { night: NightInfo; lat: number; lon: number; onPick: (id: ObjId, at: Date) => void }) {
-  const tt = useT(), lang = useApp(s => s.lang), cat = useApp(s => s.catalog) as Catalog, bodies = useApp(s => s.bodies), favs = useApp(s => s.favs);
+  const tt = useT(), lang = useApp(s => s.lang), cat = useApp(s => s.catalog) as Catalog, bodies = useApp(s => s.bodies), favs = useApp(s => s.favs), satV = useApp(s => s.satVersion);
   const [on, setOn] = useState<Group[]>(load);
   const toggle = (g: Group) => { const next = on.includes(g) ? on.filter(x => x !== g) : [...on, g]; setOn(next); try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* not kept */ } };
   const key = night.sunset?.getTime() ?? 0;
@@ -64,6 +65,8 @@ export function NightChart({ night, lat, lon, onPick }: { night: NightInfo; lat:
   const ticks: number[] = []; for (let h = Math.ceil(from / (2 * HOUR)) * 2 * HOUR; h <= to; h += 2 * HOUR) ticks.push(h);
   const now = Date.now(), nowIn = now > from && now < to;
   const shown = rows.filter(r => on.includes(r.group));
+  // The space station: a short bright stroke for each pass that can be seen, from the moment it appears to when it is gone.
+  const passes = useMemo(() => { try { return visiblePasses(ISS_ID, new Date(from), (to - from) / HOUR, lat, lon); } catch { return []; } }, [from, to, lat, lon, satV]);
   const glow = (r: Row) => `linear-gradient(to ${dir}, ${r.alt.map((a, k) => `${a > 0 ? r.color + Math.round(Math.min(1, 0.25 + 0.75 * a / Math.max(20, r.peak)) * 255).toString(16).padStart(2, '0') : 'transparent'} ${((k / (r.alt.length - 1)) * 100).toFixed(1)}%`).join(', ')})`;
   return (
     <div className="card padded night-chart">
@@ -77,7 +80,18 @@ export function NightChart({ night, lat, lon, onPick }: { night: NightInfo; lat:
           {ticks.map(h => <span key={h} className="nc-tick" style={{ insetInlineStart: `${pct(h)}%` }}>{new Date(h).getHours()}</span>)}
         </span>
       </div>
-      {shown.length === 0 && <p className="muted fine" style={{ margin: '6px 2px' }}>{tt('chart.empty')}</p>}
+      {on.includes('iss') && <div className="nc-row nc-iss">
+        <span className="nc-name"><i style={{ background: COLOR.iss }} />{nameOf(getObj(cat, ISS_ID, bodies), lang) || 'ISS'}</span>
+        <span className="nc-track">
+          <i className="nc-base" />
+          {passes.length === 0 && <small className="nc-none">{tt('chart.noPass')}</small>}
+          {passes.map(ps => <button key={ps.start.getTime()} className="nc-pass" style={{ insetInlineStart: `${pct(ps.start.getTime())}%`, width: `max(5px, ${pct(ps.end.getTime()) - pct(ps.start.getTime())}%)`, opacity: 0.55 + 0.45 * Math.min(1, ps.maxAlt / 60) }}
+            onClick={() => onPick(ISS_ID, ps.peak)} aria-label={tt('chart.pass', { time: fmtTime(ps.start), alt: Math.round(ps.maxAlt) })}>
+            <small>{fmtTime(ps.start)}</small></button>)}
+          {nowIn && <i className="nc-now" style={{ insetInlineStart: `${pct(now)}%` }} />}
+        </span>
+      </div>}
+      {shown.length === 0 && !on.includes('iss') && <p className="muted fine" style={{ margin: '6px 2px' }}>{tt('chart.empty')}</p>}
       {shown.map(r => {
         const name = nameOf(getObj(cat, r.id, bodies), lang), k0 = r.alt.findIndex(a => a > 0), k1 = r.alt.length - 1 - [...r.alt].reverse().findIndex(a => a > 0);
         const top = r.alt.indexOf(r.peak), rise = k0 > 0 ? from + k0 * step : null, set = k1 < r.alt.length - 1 ? from + k1 * step : null;
