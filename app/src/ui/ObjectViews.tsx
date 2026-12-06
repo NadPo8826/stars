@@ -133,8 +133,7 @@ export function ObjectSheet() {
       <div className={'actions drawer-keep' + (has3d(id) && (!minor || isSat) ? ' three' : '')}>
         <button className="primary" onClick={() => showInSky(id)}><Icon name="go" size={18} />{tt('obj.guide')}</button>
         {isSat && <button className="secondary" onClick={() => push({ name: 'when', id })}>{tt('when.passesShort')}</button>}
-        {pat && obj.con && <button className="secondary" onClick={() => select('con:' + obj.con)}>{tt('pat.partOf', { con: nameOf(getObj(useApp.getState().catalog!, 'con:' + obj.con), lang) })}</button>}
-        {!minor && !pat && <button className="secondary" onClick={() => push({ name: 'object', id })}>{!has3d(id) && <Icon name="info" size={18} />}{tt('obj.details')}</button>}
+        {!minor && <button className="secondary" onClick={() => push({ name: 'object', id })}>{!has3d(id) && <Icon name="info" size={18} />}{tt('obj.details')}</button>}
         {has3d(id) && <Open3DButton id={id} />}
       </div>
     </section>
