@@ -1,7 +1,14 @@
-# Sets price, countries, App Review info, build and manual release for version 1.0. Does not submit.
+# prep: sets price, countries, App Review info, build and manual release for version 1.0 (does not submit).
+# resubmit: sends the newest processed build to App Review with a manual release (resubmit-check only reports).
 name: App Store submit prep
 on:
   workflow_dispatch:
+    inputs:
+      job:
+        description: 'prep = fill in version 1.0 (no submit); resubmit-check = show what resubmit would do; resubmit = submit the newest build for review'
+        type: choice
+        options: [prep, resubmit-check, resubmit]
+        default: prep
 
 permissions:
   contents: read
@@ -21,4 +28,7 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           REVIEW_PHONE: ${{ secrets.REVIEW_PHONE }}
-        run: node tools/asc-submit.mjs
+          JOB: ${{ inputs.job }}
+        run: |
+          if [ "$JOB" = prep ]; then node tools/asc-submit.mjs
+          else SUBMIT=$([ "$JOB" = resubmit ] && echo true || echo false) node tools/asc-resubmit.mjs; fi
