@@ -46,3 +46,21 @@ for (const x of await all(`/v1/apps/${app.id}/inAppPurchasesV2?limit=50`)) conso
 const builds = await all(`/v1/builds?filter[app]=${app.id}&sort=-uploadedDate&limit=3`);
 for (const b of builds) console.log('  build', b.attributes.version, b.attributes.processingState, b.attributes.expired ? 'expired' : '');
 console.log(missing.length ? `\nStill missing (${missing.length}): ${missing.join(' ; ')}` : '\nNothing missing.');
+
+// Prices in one country (default Israel), read only. PRICE_TERRITORY=USA node tools/asc-check.mjs for another.
+const TER = process.env.PRICE_TERRITORY || 'ISR';
+console.log(`\nPrices in ${TER}:`);
+for (const s of await all(`/v1/apps/${app.id}/subscriptionGroups`)) for (const x of await all(`/v1/subscriptionGroups/${s.id}/subscriptions`)) {
+  try { const r = await api('GET', `/v1/subscriptions/${x.id}/prices?filter[territory]=${TER}&include=subscriptionPricePoint&limit=10`);
+    const p = (r.included || []).filter(i => i.type === 'subscriptionPricePoints').map(i => i.attributes.customerPrice);
+    console.log('  ', x.attributes.productId, p.length ? p.join(' / ') : '(none)'); } catch (e) { console.log('  ', x.attributes.productId, '—', e.message); }
+}
+for (const x of await all(`/v1/apps/${app.id}/inAppPurchasesV2?limit=50`)) {
+  let price = null;
+  for (const kind of ['automaticPrices', 'manualPrices']) {
+    if (price) break;
+    try { const r = await api('GET', `/v1/inAppPurchasePriceSchedules/${x.id}/${kind}?filter[territory]=${TER}&include=inAppPurchasePricePoint&limit=10`);
+      const p = (r.included || []).filter(i => i.type === 'inAppPurchasePricePoints').map(i => i.attributes.customerPrice); if (p.length) price = p.join(' / '); } catch (e) { price = price || null; }
+  }
+  console.log('  ', x.attributes.productId, price ?? '(not found)');
+}
