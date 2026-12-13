@@ -9,7 +9,7 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         // The store needs a higher number for every upload: the build on GitHub passes its run number.
         versionCode ((project.findProperty('buildNumber') ?: '1') as Integer)
-        versionName "1.0"
+        versionName "1.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -26,11 +26,24 @@ android {
             keyAlias 'starloom-test'
             keyPassword 'android'
         }
+        // The Google Play upload key. It is never in the repository: the release workflow writes it from GitHub secrets
+        // and passes its place and passwords in these variables. Without them the release build comes out unsigned.
+        if (System.getenv('UPLOAD_KEYSTORE')) {
+            release {
+                storeFile file(System.getenv('UPLOAD_KEYSTORE'))
+                storePassword System.getenv('UPLOAD_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('UPLOAD_KEY_ALIAS')
+                keyPassword System.getenv('UPLOAD_KEY_PASSWORD') ?: System.getenv('UPLOAD_KEYSTORE_PASSWORD')
+            }
+        }
     }
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            if (System.getenv('UPLOAD_KEYSTORE')) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 }
