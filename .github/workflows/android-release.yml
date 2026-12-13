@@ -1,0 +1,83 @@
+# Builds the Android app for Google Play: a release bundle (.aab), signed with the upload key from GitHub secrets.
+# Start it by hand (Actions → Android Play build → Run workflow), then download "starloom-play-aab" from the run
+# and upload it in Play Console (Testing → Closed testing → Create new release).
+# Secrets it reads:
+#   ANDROID_UPLOAD_KEYSTORE           the upload key file (.jks), as base64 text
+#   ANDROID_UPLOAD_KEYSTORE_PASSWORD  its password
+#   ANDROID_UPLOAD_KEY_ALIAS          the key's name inside the file (e.g. "upload")
+#   RC_ANDROID_KEY                    RevenueCat's public Google Play app key; without it the app takes no payment
+# On pull requests it only checks that the bundle builds, unsigned.
+name: Android Play build
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['app/android/**', '.github/workflows/android-release.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  aab:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install
+        working-directory: app
+        run: npm ci
+      - name: Build the web app
+        working-directory: app
+        env:
+          VITE_RC_ANDROID_KEY: ${{ secrets.RC_ANDROID_KEY }}
+        run: |
+          if [ -z "$VITE_RC_ANDROID_KEY" ]; then echo "::warning::RC_ANDROID_KEY is not set: this build takes no payment."; fi
+          npm run build
+      - name: Copy it into the Android project
+        working-directory: app
+        run: npx cap sync android
+      - name: Write the upload key
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::error::The ANDROID_UPLOAD_KEYSTORE secret is missing, so the bundle cannot be signed for Google Play."
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          echo "UPLOAD_KEYSTORE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+      - name: Build the release bundle
+        working-directory: app/android
+        env:
+          UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+        # Google Play needs a higher version code for every upload. Run numbers of this workflow only go up;
+        # the offset keeps them above any test build number already used.
+        run: ./gradlew bundleRelease -PbuildNumber=$(( ${{ github.run_number }} + 100 )) --no-daemon
+      - name: Check the bundle
+        run: |
+          aab=app/android/app/build/outputs/bundle/release/app-release.aab
+          ls -l "$aab"
+          if [ -n "$UPLOAD_KEYSTORE" ]; then
+            jarsigner -verify "$aab" | tail -1
+            keytool -printcert -jarfile "$aab" | grep -E 'Owner|SHA256:' | head -2
+          fi
+          cp "$aab" starloom-play.aab
+      - name: Forget the upload key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: starloom-play-aab
+          path: starloom-play.aab
+          retention-days: 30
