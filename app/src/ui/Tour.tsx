@@ -4,7 +4,7 @@
 import { useEffect, useRef } from 'react';
 import { create } from 'zustand';
 import { altAzOf, bodyStates, equToVec, mul, nightInfo, skyMatrix, sunAltitude } from '../core/astro';
-import type { Catalog } from '../core/catalog';
+import { conCentre, type Catalog } from '../core/catalog';
 import { getAbout, type About } from '../core/content';
 import { push, resetTime, setSimTime, simNow, toast, useApp } from '../core/store';
 import { can, openPaywall, useEntitlements } from '../core/entitlements';
@@ -49,7 +49,7 @@ export function planTour(cat: Catalog, date: Date, lat: number, lon: number, abo
     if (sn.n && i !== undefined && about[id] && cat.mag[i] < 2.2 && altOf(cat.ra[i], cat.dec[i]) > 20) stars.push({ id, mag: cat.mag[i] });
   }
   stops.push(...stars.sort((a, b) => a.mag - b.mag).slice(0, 2).map(s => s.id));
-  const con = FAMOUS_CONS.map(a => cat.conById.get(a)).filter((c): c is NonNullable<typeof c> => !!c && !!about['con:' + c.id]).map(c => ({ id: 'con:' + c.id, alt: altOf(c.c[0], c.c[1]) })).filter(c => c.alt > 30).sort((a, b) => b.alt - a.alt)[0];
+  const con = FAMOUS_CONS.map(a => cat.conById.get(a)).filter((c): c is NonNullable<typeof c> => !!c && !!about['con:' + c.id]).map(c => ({ id: 'con:' + c.id, alt: altOf(...conCentre(c)) })).filter(c => c.alt > 30).sort((a, b) => b.alt - a.alt)[0];
   if (con) stops.push(con.id);
   const deep = cat.dsos.filter(o => about['dso:' + o.id] && o.mag < 6.5 && altOf(o.ra, o.dec) > 25).sort((a, b) => a.mag - b.mag)[0];
   if (deep) stops.push('dso:' + deep.id);
@@ -70,7 +70,7 @@ export const THEMES: { id: string; stops: ObjId[]; need?: number }[] = [
 function altOfStop(cat: Catalog, id: ObjId, date: Date, lat: number, lon: number): number {
   const m = skyMatrix(date, lat, lon), alt = (ra: number, dec: number) => altAzOf(mul(m, equToVec(ra, dec))).alt;
   if (id === 'moon' || id.startsWith('planet:')) { const b = bodyStates(date, lat, lon).find(x => x.id === id); return b ? alt(b.ra, b.dec) : -90; }
-  if (id.startsWith('con:')) { const c = cat.conById.get(id.slice(4)); return c ? alt(c.c[0], c.c[1]) : -90; }
+  if (id.startsWith('con:')) { const c = cat.conById.get(id.slice(4)); return c ? alt(...conCentre(c)) : -90; }
   if (id.startsWith('star:')) { const i = cat.hipIndex.get(+id.slice(5)); return i === undefined ? -90 : alt(cat.ra[i], cat.dec[i]); }
   if (id.startsWith('dso:')) { const o = cat.dsos.find(x => x.id === id.slice(4)); return o ? alt(o.ra, o.dec) : -90; }
   return -90;

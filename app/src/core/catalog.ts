@@ -24,6 +24,33 @@ export interface Catalog {
 }
 
 const USE_ENGRAVINGS = false;
+
+/** Where a constellation is: the middle of its stick figure, or where its name is written when it has no figure. */
+export const conCentre = (c: Constellation): [number, number] => c.fc ?? c.c;
+
+/** The middle of a constellation's stick figure and its radius in degrees. A figure drawn in separate pieces (Serpens is
+ *  two) uses its biggest piece, so the middle lands on stars and not in the gap between the pieces. */
+function figureCentre(c: Constellation): { c: [number, number]; r: number } | null {
+  const key = (ra: number, dec: number) => `${ra.toFixed(2)},${dec.toFixed(2)}`;
+  const pts = new Map<string, [number, number]>(), parent = new Map<string, string>();
+  const root = (k: string): string => { let r = k; while (parent.get(r) !== r) r = parent.get(r)!; parent.set(k, r); return r; };
+  for (const line of c.lines) {
+    let prev: string | null = null;
+    for (let i = 0; i + 1 < line.length; i += 2) {
+      const k = key(line[i], line[i + 1]); if (!pts.has(k)) { pts.set(k, [line[i], line[i + 1]]); parent.set(k, k); }
+      if (prev) parent.set(root(k), root(prev)); prev = k;
+    }
+  }
+  if (!pts.size) return null;
+  const groups = new Map<string, [number, number][]>();
+  for (const [k, p] of pts) { const r = root(k); groups.set(r, [...(groups.get(r) ?? []), p]); }
+  const piece = [...groups.values()].sort((a, b) => b.length - a.length)[0];
+  const vec = ([ra, dec]: [number, number]) => { const a = ra * Math.PI / 180, d = dec * Math.PI / 180; return [Math.cos(d) * Math.cos(a), Math.cos(d) * Math.sin(a), Math.sin(d)]; };
+  let x = 0, y = 0, z = 0; for (const p of piece) { const v = vec(p); x += v[0]; y += v[1]; z += v[2]; }
+  const l = Math.hypot(x, y, z) || 1; x /= l; y /= l; z /= l;
+  const r = Math.max(...piece.map(p => { const v = vec(p); return Math.acos(Math.max(-1, Math.min(1, v[0] * x + v[1] * y + v[2] * z))) * 180 / Math.PI; }));
+  return { c: [((Math.atan2(y, x) * 180 / Math.PI) + 360) % 360, Math.asin(z) * 180 / Math.PI], r };
+}
 const BASE = import.meta.env.BASE_URL;
 export const assetUrl = (p: string) => BASE + p;
 async function getJson<T>(p: string, fallback?: T): Promise<T> {
@@ -44,6 +71,7 @@ export async function loadCatalog(): Promise<Catalog> {
   ]);
   // Figure set: the engraved drawings (figures.json) where available, the original paintings otherwise.
   // Delete figures.json (or set USE_ENGRAVINGS to false) to go back to the paintings everywhere.
+  for (const c of constellations) { const f = figureCentre(c); if (f) { c.fc = f.c; c.fr = f.r; } }
   for (const c of constellations) { if (c.art) c.art.f = 'art/' + c.art.f; if (USE_ENGRAVINGS && figures[c.id]) c.art = figures[c.id]; }
   const n = stars.count, d = stars.data;
   const cat: Catalog = {
@@ -81,7 +109,9 @@ export function getObj(cat: Catalog, id: ObjId, bodies: BodyState[] = []): SkyOb
   if (id.startsWith('con:')) {
     const c = cat.conById.get(id.slice(4)); if (!c) return null;
     // English uses the official Latin names (Orion, Ursa Major); the everyday English name is the designation line.
-    return { id, kind: 'constellation', ra: c.c[0], dec: c.c[1], mag: 0, names: { ...c.n, en: c.n.la }, con: c.id };
+    // The middle of the drawn figure, not the spot where the name is written: guiding and flying go to the stars themselves.
+    const [ra, dec] = conCentre(c);
+    return { id, kind: 'constellation', ra, dec, mag: 0, names: { ...c.n, en: c.n.la }, con: c.id };
   }
   if (id.startsWith('pat:')) {
     const a = asterismOf(id); if (!a) return null; const [ra, dec] = asterismCentre(cat, a);

@@ -1,7 +1,7 @@
 // Tonight: the Moon, when it gets dark, and a short list of things worth stepping outside for.
 import { useMemo, useState } from 'react';
 import { altAzOf, bodyStates, DEG, equToVec, moonPhaseAngle, mul, nightInfo, riseTransitSet, skyMatrix, type NightInfo } from '../core/astro';
-import { designationOf, getObj, nameOf, type Catalog } from '../core/catalog';
+import { conCentre, designationOf, getObj, nameOf, type Catalog } from '../core/catalog';
 import { simNow, useApp } from '../core/store';
 import { compassName, currentLang, fmtDate, fmtTime, loc as locale, t, useT } from '../core/i18n';
 import { ISS_ID, satCount, visiblePasses } from '../core/satellites';
@@ -70,7 +70,7 @@ function planNight(cat: Catalog, now: Date, lat: number, lon: number): { night: 
   const cons: Ev[] = [];
   for (const abbr of SHOWCASE) {
     const c = cat.conById.get(abbr); if (!c) continue;
-    const [ra, dec] = c.c, alt = 90 - Math.abs(lat - dec); if (alt <= 25) continue;
+    const [ra, dec] = conCentre(c), alt = 90 - Math.abs(lat - dec); if (alt <= 25) continue;
     const top = riseTransitSet({ ra, dec }, new Date(d0), lat, lon).transit;
     if (within(top, d0, d1)) cons.push({ id: 'con:' + abbr, at: top, key: 'tonight.highest', alt, az: dec > lat ? 0 : 180 });
   }
