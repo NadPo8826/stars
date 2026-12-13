@@ -10,7 +10,8 @@ import { satellitesNow } from '../core/satellites';
 import { headingIsAbsolute, startSensors, stopSensors } from '../core/sensors';
 import { can, withFeature } from '../core/entitlements';
 import { useTour } from './Tour';
-import { satLabel, skyPause, skyRef, useHud, useTick } from './common';
+import type { ObjId } from '../core/types';
+import { satLabel, showInSky, skyPause, skyRef, useHud, useTick } from './common';
 import { Icon } from './icons';
 
 const DIRS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
@@ -123,6 +124,15 @@ export async function toggleSensors() {
   const status = await startSensors(q => skyRef.current?.setSensorQuaternion(q));
   if (status === 'granted') { useApp.setState({ mode: 'sensor', sensor: 'granted' }); if (!useApp.getState().stack.length) tipOnce(headingIsAbsolute ? 'sky.sensorOn' : 'sky.calibrate', 4200); }
   else { useApp.setState({ sensor: status, mode: 'touch' }); toast(t('sky.sensorDenied'), 4200); }
+}
+
+/** "Guide me there" on the object card: guiding means pointing the phone, so in drag mode it first switches to following the
+ *  phone (from this tap, so iPhone can ask) and then shows the guiding arrow. Where the phone has no motion sensors, or
+ *  access was refused, it glides the map to the object instead, without asking again. */
+export async function guideByPhone(id: ObjId) {
+  const s = useApp.getState();
+  if (s.mode !== 'sensor' && s.sensor !== 'denied' && s.sensor !== 'unavailable') await toggleSensors();
+  showInSky(id);
 }
 
 /** A how-to for a mode, shown only the first time the user turns that mode on. */
