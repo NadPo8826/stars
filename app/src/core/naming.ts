@@ -22,7 +22,9 @@ export const canBuy = (o: SkyObj) => o.kind === 'star' || o.kind === 'constellat
 /** The wording of the "buy this" button for an object. */
 export const buyEntryKey = (o: SkyObj): 'buy.entryCon' | 'buy.entryPlanet' | 'buy.entryMoon' | 'buy.entry' => (o.kind === 'constellation' ? 'buy.entryCon' : o.kind === 'planet' ? 'buy.entryPlanet' : o.kind === 'moon' ? 'buy.entryMoon' : 'buy.entry');
 /** The stars almost everyone has heard of: the only ones at the top star price. Other named bright stars (Mirzam, Alioth…) are 'bright'. */
-const FAMOUS = new Set([32349, 30438, 69673, 71683, 91262, 24608, 24436, 37279, 27989, 97649, 21421, 65474, 80763, 37826, 36850, 113368, 102098, 49669, 11767, 14576, 65378, 60718]);
+// Sirius, Canopus, Arcturus, Alpha Centauri, Vega, Capella, Rigel, Procyon, Betelgeuse, Altair, Aldebaran, Spica, Antares, Pollux,
+// Fomalhaut, Deneb, Regulus, Polaris. (Castor, Algol, Mizar and Acrux were moved down to 'bright'.)
+const FAMOUS = new Set([32349, 30438, 69673, 71683, 91262, 24608, 24436, 37279, 27989, 97649, 21421, 65474, 80763, 37826, 113368, 102098, 49669, 11767]);
 /** Popularity estimate from what we know offline: whether the star is one of the famous few, has a traditional name, and how bright it is. */
 export function tierOf(o: SkyObj): PriceTier {
   if (o.kind === 'constellation') return 'constellation';
