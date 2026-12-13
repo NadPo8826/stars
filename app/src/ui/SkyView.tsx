@@ -7,7 +7,7 @@ import { compassShort, fmtDateShort, fmtTime, isRtl, langDef, t, useT } from '..
 import type { StringKey } from '../core/i18n/en';
 import { assetUrl } from '../core/catalog';
 import { satellitesNow } from '../core/satellites';
-import { headingIsAbsolute, startSensors, stopSensors } from '../core/sensors';
+import { headingIsAbsolute, nativeMotion, startSensors, stopSensors } from '../core/sensors';
 import { can, withFeature } from '../core/entitlements';
 import { useTour } from './Tour';
 import type { ObjId } from '../core/types';
@@ -147,8 +147,9 @@ function tipOnce(key: 'sky.manualOn' | 'sky.sensorOn' | 'sky.calibrate', ms: num
  *  on iPhone (which asks only after a touch) at the first touch of the screen. */
 export async function resumeLookingAround() {
   try { localStorage.removeItem('starloom.mode'); } catch { /* the last mode is no longer kept */ }
-  if (typeof DeviceOrientationEvent === 'undefined') return;
-  const askFirst = typeof (DeviceOrientationEvent as unknown as { requestPermission?: unknown }).requestPermission === 'function';
+  if (typeof DeviceOrientationEvent === 'undefined' && !nativeMotion()) return;
+  // Inside the iPhone app the motion sensors are read natively and need no tap; in Safari a page must ask from a tap.
+  const askFirst = !nativeMotion() && typeof (DeviceOrientationEvent as unknown as { requestPermission?: unknown }).requestPermission === 'function';
   if (!askFirst) {
     const status = await startSensors(q => skyRef.current?.setSensorQuaternion(q));
     if (status === 'granted') useApp.setState({ mode: 'sensor', sensor: 'granted' });
