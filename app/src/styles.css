@@ -695,3 +695,32 @@ img.sunphoto { filter: sepia(1) saturate(3.4) hue-rotate(-14deg) brightness(1.04
 .nc-iss { min-height: 44px; }
 .grid-seg { display: flex; width: 100%; background: var(--tile); margin-bottom: 14px; }
 .grid-seg button { flex: 1; justify-content: center; padding: 0 8px; }
+
+/* ---- flight to the stars */
+.fl { position: absolute; inset: 0; z-index: 65; overflow: hidden; touch-action: none; background: #02030a; opacity: 0; transition: opacity 0.45s ease; }
+.fl.on { opacity: 1; }
+.fl > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.fl-lbl { pointer-events: none; }
+.fl-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 14px; }
+.fl-ui { position: absolute; inset: 0; pointer-events: none; }
+.fl-ui button, .fl-sheet, .fl-card { pointer-events: auto; }
+.fl-close, .fl-mode { position: absolute; top: calc(14px + var(--st)); }
+.fl-close { inset-inline-end: max(14px, var(--sr)); } .fl-mode { inset-inline-start: max(14px, var(--sl)); }
+.fl-mode.on { color: var(--gold); }
+.fl-head { position: absolute; top: calc(14px + var(--st)); inset-inline: 70px; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
+.fl-head h1 { font-size: 27px; line-height: 1.15; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8); }
+.fl-foot { position: absolute; inset-inline: max(12px, var(--sl)) max(12px, var(--sr)); bottom: calc(10px + var(--sb)); max-width: 520px; margin-inline: auto; display: flex; flex-direction: column; gap: 10px; }
+.fl-hint { font-size: 13.5px; line-height: 1.4; color: var(--soft); text-align: center; padding: 0 12px; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9); }
+.fl-sheet, .fl-card { padding: 12px; border-radius: 24px; display: flex; flex-direction: column; gap: 10px; border-color: rgba(242, 200, 121, 0.22); }
+.fl-card .eyebrow { text-align: center; color: var(--gold-soft); }
+.fl-sheet .tile span, .fl-card .tile span { line-height: 1.25; padding: 0 2px; }
+.fl-fact { font-size: 13.5px; line-height: 1.45; color: var(--soft); text-align: center; padding: 0 4px; }
+.fl-speeds { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 4px; border-radius: 20px; background: var(--tile); }
+.fl-speeds button { min-height: 36px; border-radius: 16px; font-size: 13px; font-weight: 500; color: var(--soft); white-space: nowrap; }
+.fl-speeds button.on { background: var(--gold); color: var(--gold-ink); font-weight: 600; }
+.fl-actions { display: flex; gap: 8px; }
+.fl-actions .primary { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fl-actions .primary:disabled { opacity: 0.45; }
+.fl-actions .secondary { flex: none; padding: 0 14px; }
+.fl-note { font-size: 10.5px; line-height: 1.35; color: var(--muted); text-align: center; padding: 0 10px; opacity: 0.8; }
+.secondary.fl-btn { color: var(--gold-soft); }

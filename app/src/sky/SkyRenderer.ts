@@ -462,7 +462,9 @@ export class SkyRenderer {
   }
 
   /** Orientation from the phone's sensors, already expressed in the world frame. */
-  setSensorQuaternion(q: THREE.Quaternion) { this.sensorQ.copy(q); this.hasSensorQ = true; }
+  setSensorQuaternion(q: THREE.Quaternion) { this.sensorQ.copy(q); this.hasSensorQ = true; this.onSensor?.(q); }
+  /** Also told of each reading from the phone's sensors (the flight to the stars steers with them). */
+  onSensor: ((q: THREE.Quaternion) => void) | null = null;
 
   // ---------------------------------------------------------------- view control
   degPerPx() { return this.vfov() / this.h; }

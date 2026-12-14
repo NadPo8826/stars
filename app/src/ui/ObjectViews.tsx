@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { getArticle, imageUrl, starFacts, type ArticleResult, type StarFacts } from '../core/content';
 import { assetUrl, getObj, nameOf } from '../core/catalog';
 import { bvToClass, moonPhaseAngle, jupiterMoons } from '../core/astro';
-import { addRecent, pop, push, select, simNow, toast, toggleFav, useApp } from '../core/store';
+import { addRecent, openFlight, pop, push, select, simNow, toast, toggleFav, useApp } from '../core/store';
 import { fmtNum, fmtSmart, fmtTime, t, useT } from '../core/i18n';
 import type { StringKey } from '../core/i18n/en';
 import { PLANETS, SUN } from '../data/planets';
@@ -135,6 +135,7 @@ export function ObjectSheet() {
         {isSat && <button className="secondary" onClick={() => push({ name: 'when', id })}>{tt('when.passesShort')}</button>}
         {!minor && <button className="secondary" onClick={() => push({ name: 'object', id })}>{!has3d(id) && <Icon name="info" size={18} />}{tt('obj.details')}</button>}
         {has3d(id) && <Open3DButton id={id} />}
+        {(id === 'sun' || id.startsWith('star:')) && <button className="secondary d3-btn fl-btn" aria-label={tt('fly.toName', { name: info.name })} onClick={() => openFlight(id === 'sun' ? null : id)}><Icon name="rocket" size={20} /></button>}
       </div>
     </section>
   );

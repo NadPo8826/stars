@@ -70,6 +70,8 @@ export interface AppState {
   marks: Mark[];
   /** The object shown in the 3D close-up, the spot on the screen it grew out of (CSS pixels), and whether it is on its way out. */
   view3d: { id: ObjId; from: { x: number; y: number; r: number } | null; closing?: boolean } | null;
+  /** The flight to the stars, while it is open: the star it set off for (null: free flight from Earth). */
+  flight: { target: ObjId | null } | null;
   /** Bumped when satellite data arrives so views re-read it. */
   satVersion: number;
   /** Look of the ground: changes with the place, or always the countryside or the lake. */
@@ -100,7 +102,7 @@ export const useApp = create<AppState>(() => ({
   night: !!prefs.night,
   land: prefs.land === 'country' || prefs.land === 'lake' || prefs.land === 'flat' ? prefs.land : 'auto',
   layers: { ...DEFAULT_LAYERS, ...(prefs.layers || {}) },
-  selected: null, guide: null, align: false, intro: false, compassTrim: Number.isFinite(prefs.compassTrim) ? prefs.compassTrim! : 0, timePanel: false, stack: [], bodies: [], toast: null, toastAction: null, celebrate: null, satVersion: 0, view3d: null,
+  selected: null, guide: null, align: false, intro: false, compassTrim: Number.isFinite(prefs.compassTrim) ? prefs.compassTrim! : 0, timePanel: false, stack: [], bodies: [], toast: null, toastAction: null, celebrate: null, satVersion: 0, view3d: null, flight: null,
   favs: prefs.favs || [], recent: prefs.recent || [], gifts: loadGifts(), publicNames: {},
   // Marks whose moment has passed are dropped when the app opens.
   marks: (prefs.marks || []).filter(m => (m.end ?? m.at) > Date.now() - 2 * 3600e3),
@@ -170,6 +172,10 @@ export const addRecent = (id: ObjId) => set(s => s.recent[0] === id ? s : { rece
 export const open3d = (id: ObjId, from: { x: number; y: number; r: number } | null = null) => set({ view3d: { id, from } });
 /** Asks the close-up to leave: it plays its way out and then clears itself. */
 export const close3d = () => set(s => s.view3d && !s.view3d.closing ? { view3d: { ...s.view3d, closing: true } } : s);
+
+/** Opens the flight to the stars, setting off for `target` straight away when one is given. */
+export const openFlight = (target: ObjId | null = null) => set({ flight: { target }, view3d: null, guide: null, align: false, timePanel: false });
+export const closeFlight = () => set({ flight: null });
 
 // ---- misc actions ---------------------------------------------------------
 export const select = (id: ObjId | null) => set({ selected: id });

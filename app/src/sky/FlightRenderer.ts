@@ -1,0 +1,465 @@
+// The flight to the stars: the real stars around a ship that moves through space.
+// Each star sits at its measured place (parsecs from the Sun). Every frame its direction and brightness are worked out
+// again from where the ship is (on the graphics card, for all ~109,000 stars), so nearby stars slide against far ones
+// (parallax) and brighten or fade with distance. The few nearest stars are drawn on their own as discs of their true size.
+// World frame as in the sky view: +X east, +Y up, +Z south, for the place and moment the flight started, so pointing
+// the phone at a star in the real sky points the ship at it too.
+import * as THREE from 'three';
+import { assetUrl, getObj, nameOf, type Catalog } from '../core/catalog';
+import { bvToRgb, DEG, equToVec, type Mat3 } from '../core/astro';
+import { STAR_FRAG } from './shaders';
+import {
+  apparentMag, arrivalDistance, extraName, idOf, LIGHT_S_PER_PC, nearest, physicsOf, RSUN_PC, tripDistance, tripSeconds,
+  type Space, type StarPhysics, type V3,
+} from '../core/space';
+
+const R = 100;   // radius of the sphere the stars are drawn on, in scene units
+const NEAR = 4;  // stars drawn as discs
+const MIN_FOV = 6, MAX_FOV = 110;
+const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+
+const POINT_VERT = /* glsl */ `
+attribute float aAbs;
+attribute vec3 aColor;
+attribute float aIdx;
+uniform vec3 uObs;       // ship position, parsecs
+uniform float uPx;
+uniform float uZoom;
+uniform float uLim;
+uniform vec4 uHide;      // stars drawn as discs instead
+varying vec3 vColor;
+varying float vAlpha;
+varying float vGlow;
+void main() {
+  vec3 rel = position - uObs;
+  float d = max(length(rel), 1e-12);
+  float m = aAbs + 5.0 * log2(d) * 0.30103 - 5.0;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(rel / d * ${R.toFixed(1)}, 1.0);
+  bool hide = aIdx == uHide.x || aIdx == uHide.y || aIdx == uHide.z || aIdx == uHide.w;
+  float mm = max(m, -4.0);
+  float size = max(1.5, 8.5 * pow(0.70, mm + 1.5)) * (0.8 + 0.2 * uZoom);
+  float fade = 1.0 - smoothstep(uLim - 1.2, uLim, m);
+  vAlpha = hide ? 0.0 : fade * clamp(1.15 - m * 0.11, 0.3, 1.0);
+  vGlow = smoothstep(3.5, -0.5, m);
+  vColor = aColor;
+  gl_PointSize = (hide || fade <= 0.0) ? 0.0 : min(size * 3.4, 90.0) * uPx;
+}`;
+
+/** Motion streaks: each star also gets a short line from where it is now to where it appeared a moment ago. */
+const TRAIL_VERT = /* glsl */ `
+attribute float aAbs;
+attribute vec3 aColor;
+attribute float aIdx;
+attribute float aEnd;
+uniform vec3 uObs;
+uniform vec3 uTrail;     // how far the ship moved in that moment, parsecs
+uniform float uAmt;
+uniform float uLim;
+uniform vec4 uHide;
+varying vec3 vColor;
+varying float vAlpha;
+void main() {
+  vec3 rel = position - uObs;
+  float d = max(length(rel), 1e-12);
+  float m = aAbs + 5.0 * log2(d) * 0.30103 - 5.0;
+  vec3 r2 = position - (uObs - aEnd * uTrail);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(normalize(r2) * ${R.toFixed(1)}, 1.0);
+  bool hide = aIdx == uHide.x || aIdx == uHide.y || aIdx == uHide.z || aIdx == uHide.w;
+  float fade = 1.0 - smoothstep(uLim - 2.5, uLim - 1.0, m);
+  vAlpha = hide ? 0.0 : uAmt * fade * clamp(1.0 - m * 0.12, 0.25, 1.0) * (1.0 - aEnd);
+  vColor = aColor;
+}`;
+const TRAIL_FRAG = /* glsl */ `
+precision mediump float;
+varying vec3 vColor;
+varying float vAlpha;
+void main() { gl_FragColor = vec4(vColor, vAlpha * 0.8); }`;
+
+/** A nearby star: a limb-darkened disc of its true angular size inside its glow. */
+const DISC_VERT = /* glsl */ `
+varying vec2 vUv;
+void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const DISC_FRAG = /* glsl */ `
+precision highp float;
+uniform vec3 uColor;
+uniform float uDisc;     // disc radius as a part of the quad's half-width
+uniform float uGlow;     // 0 … 1
+varying vec2 vUv;
+void main() {
+  vec2 p = vUv * 2.0 - 1.0;
+  float r = length(p);
+  if (r > 1.0) discard;
+  float s = clamp(r / uDisc, 0.0, 1.0);
+  float limb = 1.0 - 0.6 * (1.0 - sqrt(max(0.0, 1.0 - s * s)));
+  float disc = smoothstep(1.0, 0.97, r / uDisc);
+  float edge = max(r - uDisc, 0.0);
+  float corona = exp(-edge / max(uDisc * 0.35, 0.02)) * 0.7;
+  float halo = pow(1.0 - r, 2.4) * 0.55;
+  float spike = (exp(-abs(p.x) * 55.0) + exp(-abs(p.y) * 55.0)) * pow(1.0 - r, 1.6) * 0.45;
+  vec3 hot = mix(uColor, vec3(1.0), 0.22) * 1.15;
+  vec3 col = hot * limb * disc + uColor * (corona + halo + spike) * uGlow * (1.0 - disc);
+  float a = disc + (corona + halo + spike) * uGlow * (1.0 - disc);
+  gl_FragColor = vec4(col, clamp(a, 0.0, 1.0));
+}`;
+
+export interface FlightHud {
+  /** Distance from the Sun, parsecs. */
+  fromSun: number;
+  /** Speed as a multiple of the speed of light. */
+  speedC: number;
+  phase: 'idle' | 'turn' | 'auto' | 'free' | 'arrived';
+  /** Star the autopilot is flying to (-1: back to Earth), or null. */
+  target: number | null;
+  /** Distance left to the target, parsecs, and seconds left on screen. */
+  left: number; secondsLeft: number;
+  /** Length of the whole trip, parsecs (for "light would take …"). */
+  trip: number;
+  /** The star nearest the ship other than the Sun, and how far it is. */
+  near: number; nearD: number;
+  /** Star at the middle of the view, if one is there. */
+  aim: number | null;
+}
+
+interface Trip { from: V3; dir: V3; D: number; stop: number; dur: number; t: number; target: number; turn: number; q0: THREE.Quaternion | null; q1: THREE.Quaternion | null; }
+
+export class FlightRenderer {
+  private gl: THREE.WebGLRenderer; private ctx: CanvasRenderingContext2D;
+  private scene = new THREE.Scene(); private cam = new THREE.PerspectiveCamera(60, 1, 0.1, 1000);
+  private space = new THREE.Group(); private skyM = new THREE.Matrix4(); private skyInv = new THREE.Matrix4();
+  private pointMat!: THREE.ShaderMaterial; private trailMat!: THREE.ShaderMaterial;
+  private discs: { mesh: THREE.Mesh; mat: THREE.ShaderMaterial; i: number }[] = [];
+  private w = 1; private h = 1; private dpr = 1;
+  /** Ship position, parsecs, in full double precision (the graphics card only gets single precision, which is why the nearest stars are drawn here). */
+  obs: V3;
+  /** Earth's place when the flight started: "home". */
+  readonly home: V3;
+  mode: 'touch' | 'sensor' = 'touch'; yawOffset = 0;
+  az = 0; alt = 0; fov = 65;
+  private sensorQ = new THREE.Quaternion(); private hasSensorQ = false;
+  private trip: Trip | null = null;
+  /** Free flight: the chosen speed (multiple of c) or 0 when stopped, and the speed now (eases toward it). */
+  private cruise = 0; private speedC = 0;
+  private arrived: number | null = null;
+  private lastMove: V3 = [0, 0, 0];
+  private nearList: { i: number; d: number }[] = []; private nearAt: V3 = [1e9, 0, 0];
+  private phys = new Map<number, StarPhysics>();
+  private hudT = 0; private time = 0; private boost = 0;
+  private lang = 'en'; private font = 'sans-serif'; private rtl = false;
+  /** Names drawn this frame (for tapping). */
+  private shown: { i: number; x: number; y: number }[] = [];
+  onHud: ((h: FlightHud) => void) | null = null;
+  onArrive: ((target: number) => void) | null = null;
+  labels = { sun: 'Sun', earth: 'Earth' };
+  /** Measured star data by index (facts.json), filled in by the screen. */
+  facts = new Map<number, Partial<StarPhysics> & { tempK?: number; lumSun?: number; radiusSun?: number }>();
+
+  constructor(canvas: HTMLCanvasElement, overlay: HTMLCanvasElement, private sp: Space, private cat: Catalog, opt: { sky: Mat3; start: V3; az: number; alt: number; fov: number }) {
+    this.gl = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+    this.gl.setClearColor(0x02030a, 1);
+    this.ctx = overlay.getContext('2d')!;
+    const m = opt.sky; this.skyM.set(m[0], m[1], m[2], 0, m[3], m[4], m[5], 0, m[6], m[7], m[8], 0, 0, 0, 0, 1); this.skyInv.copy(this.skyM).transpose();
+    this.space.matrixAutoUpdate = false; this.space.matrix.copy(this.skyM); this.scene.add(this.space);
+    this.obs = [...opt.start]; this.home = [...opt.start];
+    this.az = opt.az; this.alt = opt.alt; this.fov = clamp(opt.fov, 30, 90);
+    this.buildMilkyWay(); this.buildStars(); this.buildDiscs();
+  }
+
+  setLanguage(lang: string, font: string, rtl: boolean) { this.lang = lang; this.font = font; this.rtl = rtl; }
+
+  private buildMilkyWay() {
+    // The same panorama as the sky view. The Milky Way's clouds are thousands of light-years away and more, so over the
+    // trips made here it barely changes: it stays at infinity.
+    const nu = 72, nv = 36, pos: number[] = [], uv: number[] = [], idx: number[] = [];
+    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+      const u = i / nu, v = j / nv, e = equToVec((0.5 - u) * 360, v * 180 - 90);
+      pos.push(e[0] * R * 1.2, e[1] * R * 1.2, e[2] * R * 1.2); uv.push(u, v);
+    }
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+    const mat = new THREE.MeshBasicMaterial({ color: 0x8fa6e6, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthTest: false, depthWrite: false });
+    const mw = new THREE.Mesh(g, mat); mw.renderOrder = 1; mw.frustumCulled = false; this.space.add(mw);
+    new THREE.TextureLoader().load(assetUrl('data/milkyway.jpg'), tex => { tex.colorSpace = THREE.SRGBColorSpace; mat.map = tex; mat.needsUpdate = true; mat.opacity = 0.5; });
+  }
+
+  private buildStars() {
+    const sp = this.sp, n = sp.n, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), idx = new Float32Array(n);
+    for (let i = 0; i < n; i++) { pos[i * 3] = sp.x[i]; pos[i * 3 + 1] = sp.y[i]; pos[i * 3 + 2] = sp.z[i]; col.set(bvToRgb(sp.ci[i]), i * 3); idx[i] = i; }
+    const shared = { uObs: { value: new THREE.Vector3() }, uLim: { value: 6.5 }, uHide: { value: new THREE.Vector4(-1, -1, -1, -1) } };
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aColor', new THREE.BufferAttribute(col, 3));
+    g.setAttribute('aAbs', new THREE.BufferAttribute(sp.absMag, 1)); g.setAttribute('aIdx', new THREE.BufferAttribute(idx, 1));
+    this.pointMat = new THREE.ShaderMaterial({ vertexShader: POINT_VERT, fragmentShader: STAR_FRAG, transparent: true, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false,
+      uniforms: { ...shared, uPx: { value: 1 }, uZoom: { value: 1 } } });
+    const pts = new THREE.Points(g, this.pointMat); pts.renderOrder = 5; pts.frustumCulled = false; this.space.add(pts);
+
+    // Streaks: every star twice (now, a moment ago).
+    const p2 = new Float32Array(n * 6), c2 = new Float32Array(n * 6), a2 = new Float32Array(n * 2), i2 = new Float32Array(n * 2), e2 = new Float32Array(n * 2);
+    for (let i = 0; i < n; i++) for (let k = 0; k < 2; k++) {
+      const j = i * 2 + k; p2.set(pos.subarray(i * 3, i * 3 + 3), j * 3); c2.set(col.subarray(i * 3, i * 3 + 3), j * 3); a2[j] = sp.absMag[i]; i2[j] = i; e2[j] = k;
+    }
+    const tg = new THREE.BufferGeometry();
+    tg.setAttribute('position', new THREE.BufferAttribute(p2, 3)); tg.setAttribute('aColor', new THREE.BufferAttribute(c2, 3));
+    tg.setAttribute('aAbs', new THREE.BufferAttribute(a2, 1)); tg.setAttribute('aIdx', new THREE.BufferAttribute(i2, 1)); tg.setAttribute('aEnd', new THREE.BufferAttribute(e2, 1));
+    this.trailMat = new THREE.ShaderMaterial({ vertexShader: TRAIL_VERT, fragmentShader: TRAIL_FRAG, transparent: true, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false,
+      uniforms: { ...shared, uTrail: { value: new THREE.Vector3() }, uAmt: { value: 0 } } });
+    const tr = new THREE.LineSegments(tg, this.trailMat); tr.renderOrder = 4; tr.frustumCulled = false; tr.visible = false; this.space.add(tr);
+    this.trails = tr;
+  }
+  private trails!: THREE.LineSegments;
+
+  private buildDiscs() {
+    for (let k = 0; k < NEAR; k++) {
+      const mat = new THREE.ShaderMaterial({ vertexShader: DISC_VERT, fragmentShader: DISC_FRAG, transparent: true, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false,
+        uniforms: { uColor: { value: new THREE.Color(1, 1, 1) }, uDisc: { value: 0.1 }, uGlow: { value: 1 } } });
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat); mesh.renderOrder = 7; mesh.frustumCulled = false; mesh.visible = false;
+      this.scene.add(mesh); this.discs.push({ mesh, mat, i: -1 });
+    }
+  }
+
+  resize(w: number, h: number) {
+    this.w = w; this.h = h; this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.gl.setPixelRatio(this.dpr); this.gl.setSize(w, h, false);
+    const o = this.ctx.canvas; o.width = Math.round(w * this.dpr); o.height = Math.round(h * this.dpr);
+    this.cam.aspect = w / h;
+  }
+  private vfov(f = this.fov) { return this.w <= this.h ? f : 2 * Math.atan(Math.tan(f * DEG / 2) / (this.w / this.h)) / DEG; }
+  private degPerPx() { return this.vfov() / this.h; }
+
+  setSensorQuaternion(q: THREE.Quaternion) { this.sensorQ.copy(q); this.hasSensorQ = true; }
+  drag(dx: number, dy: number) {
+    if (this.mode === 'sensor') return;
+    if (this.trip && this.trip.turn > 0) this.trip.turn = 0;   // a hand on the view takes over from the turn toward the target
+    const k = this.degPerPx();
+    this.az = (this.az - dx * k / Math.max(0.25, Math.cos(this.alt * DEG)) + 360) % 360;
+    this.alt = clamp(this.alt + dy * k, -89.5, 89.5);
+  }
+  zoomBy(f: number) { this.fov = clamp(this.fov / f, MIN_FOV, MAX_FOV); }
+
+  // ---------------------------------------------------------------- the ship
+  physics(i: number): StarPhysics {
+    let p = this.phys.get(i);
+    if (!p) { const f = this.facts.get(i); p = physicsOf(this.sp, i, f ? { tempK: f.tempK, lumSun: f.lumSun, radiusSun: f.radiusSun } : null); this.phys.set(i, p); }
+    return p;
+  }
+  posOf(i: number): V3 { return i < 0 ? this.home : [this.sp.x[i], this.sp.y[i], this.sp.z[i]]; }
+  /** Where the ship stops for a target: a little way out from the star, on the side it comes from. Home is Earth itself. */
+  private stopFor(i: number) { return i < 0 ? 0 : arrivalDistance(this.physics(i).radiusSun); }
+
+  /** Autopilot to a star (index), or home to Earth (-1). Dragging mode first turns the view toward it. */
+  flyTo(target: number) {
+    const to = this.posOf(target), d = [to[0] - this.obs[0], to[1] - this.obs[1], to[2] - this.obs[2]] as V3, D = Math.hypot(d[0], d[1], d[2]);
+    const stop = this.stopFor(target); this.cruise = 0; this.arrived = null;
+    if (D <= stop * 1.05) { this.trip = null; this.arrived = target; this.onArrive?.(target); return; }
+    const dir: V3 = [d[0] / D, d[1] / D, d[2] / D];
+    let q0: THREE.Quaternion | null = null, q1: THREE.Quaternion | null = null, turn = 0;
+    if (this.mode === 'touch') {
+      // Look a little below the star, so on arrival it stands in the upper part of the screen, clear of the card about it.
+      const w = new THREE.Vector3(...dir).applyMatrix4(this.skyM), alt = clamp(Math.asin(clamp(w.y, -1, 1)) / DEG - this.vfov() * 0.24, -89, 89), az = (Math.atan2(w.x, -w.z) / DEG + 360) % 360;
+      q0 = this.cam.quaternion.clone(); q1 = new THREE.Quaternion().setFromEuler(new THREE.Euler(alt * DEG, -az * DEG, 0, 'YXZ'));
+      turn = 300 + Math.min(1500, q0.angleTo(q1) / DEG * 12); this.turnTo = { az, alt };
+    }
+    this.trip = { from: [...this.obs], dir, D, stop, dur: tripSeconds(D - stop) * 1000, t: 0, target, turn, q0, q1 };
+  }
+  private turnTo: { az: number; alt: number } | null = null;
+  /** Free flight toward where the view points, at a multiple of the speed of light (0 stops). */
+  setCruise(c: number) { this.trip = null; this.cruise = c; if (c) this.arrived = null; }
+  stop() { this.trip = null; this.cruise = 0; }
+  get target() { return this.trip?.target ?? null; }
+
+  private forwardEq(): V3 {
+    const f = new THREE.Vector3(0, 0, -1).applyQuaternion(this.cam.quaternion).applyMatrix4(this.skyInv);
+    return [f.x, f.y, f.z];
+  }
+
+  private updateCamera(dt: number) {
+    const tr = this.trip;
+    if (this.mode === 'sensor' && this.hasSensorQ) {
+      const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -this.yawOffset * DEG).multiply(this.sensorQ);
+      const gap = this.cam.quaternion.angleTo(q) / DEG, tau = gap < 0.4 ? 320 : gap > 5 ? 40 : 320 - (gap - 0.4) / 4.6 * 280;
+      this.cam.quaternion.slerp(q, 1 - Math.exp(-dt / tau));
+    } else if (tr && tr.turn > 0 && tr.q0 && tr.q1) {
+      tr.turn = Math.max(0, tr.turn - dt);
+      const total = 300 + Math.min(1500, tr.q0.angleTo(tr.q1) / DEG * 12), u = 1 - tr.turn / total, e = u < 0.5 ? 4 * u ** 3 : 1 - (-2 * u + 2) ** 3 / 2;
+      this.cam.quaternion.slerpQuaternions(tr.q0, tr.q1, e);
+      if (tr.turn <= 0 && this.turnTo) { this.az = this.turnTo.az; this.alt = this.turnTo.alt; this.turnTo = null; }
+      return;
+    } else this.cam.quaternion.setFromEuler(new THREE.Euler(this.alt * DEG, -this.az * DEG, 0, 'YXZ'));
+    const f = new THREE.Vector3(0, 0, -1).applyQuaternion(this.cam.quaternion);
+    this.alt = Math.asin(clamp(f.y, -1, 1)) / DEG; this.az = (Math.atan2(f.x, -f.z) / DEG + 360) % 360;
+  }
+
+  private move(dt: number) {
+    const before: V3 = [...this.obs], tr = this.trip;
+    if (tr) {
+      if (tr.turn <= 0) {
+        tr.t = Math.min(tr.dur, tr.t + dt);
+        const s = tripDistance(tr.t / tr.dur, tr.D, tr.stop);
+        this.obs = [tr.from[0] + tr.dir[0] * s, tr.from[1] + tr.dir[1] * s, tr.from[2] + tr.dir[2] * s];
+        if (tr.t >= tr.dur) { const tg = tr.target; this.trip = null; this.arrived = tg; this.speedC = 0; this.onArrive?.(tg); }
+      }
+    } else {
+      // Free flight: the speed eases toward the chosen one in steps of ten (fast enough to feel, smooth enough to follow).
+      const goal = this.cruise, k = 1 - Math.exp(-dt / 450);
+      if (goal <= 0) this.speedC = this.speedC < 0.01 ? 0 : Math.exp(Math.log(this.speedC) + (Math.log(0.005) - Math.log(this.speedC)) * k);
+      else this.speedC = Math.exp(Math.log(Math.max(this.speedC, 0.01)) + (Math.log(goal) - Math.log(Math.max(this.speedC, 0.01))) * k);
+      if (this.speedC > 0) {
+        const f = this.forwardEq(), pcPerS = this.speedC / LIGHT_S_PER_PC, s = pcPerS * dt / 1000;
+        this.obs = [this.obs[0] + f[0] * s, this.obs[1] + f[1] * s, this.obs[2] + f[2] * s];
+      }
+    }
+    const mv: V3 = [this.obs[0] - before[0], this.obs[1] - before[1], this.obs[2] - before[2]];
+    if (tr) { const pcPerS = Math.hypot(...mv) / Math.max(dt, 1) * 1000; this.speedC = this.speedC * 0.7 + pcPerS * LIGHT_S_PER_PC * 0.3; if (!this.trip) this.speedC = 0; }
+    this.lastMove = mv;
+  }
+
+  // ---------------------------------------------------------------- per frame
+  frame(dt: number) {
+    this.time += dt;
+    this.updateCamera(dt); this.move(dt);
+    // At warp speed the view widens a little, the way speed feels: back to normal as the ship slows down.
+    const boostGoal = clamp((Math.log10(Math.max(this.speedC, 1)) - 3) * 3.2, 0, 18); this.boost += (boostGoal - this.boost) * (1 - Math.exp(-dt / 600));
+    this.cam.fov = this.vfov(clamp(this.fov + this.boost, MIN_FOV, MAX_FOV + 12)); this.cam.updateProjectionMatrix(); this.cam.updateMatrixWorld(true);
+    const o = this.obs;
+    // The nearest stars: looked up again once the ship has moved a good part of the distance to them.
+    const moved = Math.hypot(o[0] - this.nearAt[0], o[1] - this.nearAt[1], o[2] - this.nearAt[2]);
+    if (!this.nearList.length || moved > this.nearList[0].d * 0.05 + 1e-9 || moved > 0.05) { this.nearList = nearest(this.sp, o, NEAR); this.nearAt = [...o]; }
+    const zoom = 65 / this.fov, u = this.pointMat.uniforms, tu = this.trailMat.uniforms;
+    (u.uObs.value as THREE.Vector3).set(o[0], o[1], o[2]);
+    u.uPx.value = this.dpr; u.uZoom.value = Math.min(zoom, 4); u.uLim.value = Math.min(9, 6.5 + 2.5 * Math.log10(Math.max(1, zoom)));
+    const hide = u.uHide.value as THREE.Vector4;
+    // Streaks for the last tenth of a second of travel, once the ship moves fast enough for the nearer stars to slide.
+    const tl = 120 / Math.max(dt, 1), mv = this.lastMove;
+    (tu.uTrail.value as THREE.Vector3).set(mv[0] * tl, mv[1] * tl, mv[2] * tl);
+    tu.uAmt.value = clamp((Math.log10(Math.max(this.speedC, 1)) - 4) / 3, 0, 1); this.trails.visible = tu.uAmt.value > 0.01;
+    // Discs for the nearest stars, in double precision.
+    const pxPerRad = this.h / (this.cam.fov * DEG), w = new THREE.Vector3();
+    const hideIdx = [-1, -1, -1, -1];
+    this.discs.forEach((dsk, k) => {
+      const nb = this.nearList[k]; dsk.mesh.visible = false; if (!nb) return;
+      const i = nb.i, p = this.posOf(i), rel: V3 = [p[0] - o[0], p[1] - o[1], p[2] - o[2]], d = Math.hypot(...rel); if (d <= 0) return;
+      const ph = this.physics(i), m = apparentMag(this.sp.absMag[i], d), discPx = Math.atan(ph.radiusSun * RSUN_PC / d) * pxPerRad;
+      // Only worth it when the star is bright or shows a disc; otherwise the ordinary point is the right picture.
+      if (m > -1.5 && discPx < 1.2) return;
+      hideIdx[k] = i;
+      const mm = clamp(m, -9, 6), spritePx = Math.max(1.5, 8.5 * Math.pow(0.7, mm + 1.5)) * 1.7;
+      const half = Math.max(discPx * (m < -6 ? 3.2 : 2.2), spritePx, 4), ang = half / pxPerRad;
+      w.set(rel[0] / d, rel[1] / d, rel[2] / d).applyMatrix4(this.skyM);
+      dsk.mesh.position.copy(w).multiplyScalar(R * 0.9); dsk.mesh.quaternion.copy(this.cam.quaternion);
+      dsk.mesh.scale.setScalar(R * 0.9 * Math.tan(Math.min(ang, 1.4)));
+      const c = bvToRgb(this.sp.ci[i]); (dsk.mat.uniforms.uColor.value as THREE.Color).setRGB(c[0], c[1], c[2]);
+      dsk.mat.uniforms.uDisc.value = clamp(discPx / half, 0.07, 0.98); dsk.mat.uniforms.uGlow.value = clamp((2 - m) / 6, 0.25, 1);
+      dsk.mesh.visible = true; dsk.i = i;
+    });
+    hide.set(hideIdx[0], hideIdx[1], hideIdx[2], hideIdx[3]);
+    this.gl.render(this.scene, this.cam);
+    this.drawLabels();
+    this.hudT -= dt;
+    if (this.hudT <= 0 && this.onHud) { this.hudT = 100; this.onHud(this.hud()); }
+  }
+
+  private hud(): FlightHud {
+    const o = this.obs, tr = this.trip, nb = this.nearList[0];
+    let left = 0, secondsLeft = 0, trip = 0;
+    if (tr) { const s = tripDistance(tr.t / tr.dur, tr.D, tr.stop); left = Math.max(0, tr.D - tr.stop - s); secondsLeft = (tr.dur - tr.t + tr.turn) / 1000; trip = tr.D - tr.stop; }
+    return {
+      fromSun: Math.hypot(...o), speedC: this.speedC, target: tr ? tr.target : this.arrived, left, secondsLeft, trip,
+      phase: tr ? (tr.turn > 0 ? 'turn' : 'auto') : this.speedC > 0.01 || this.cruise ? 'free' : this.arrived !== null ? 'arrived' : 'idle',
+      near: (this.nearList.find(x => x.i !== 0) ?? nb)?.i ?? 0, nearD: (this.nearList.find(x => x.i !== 0) ?? nb)?.d ?? 0, aim: this.aim,
+    };
+  }
+  private aim: number | null = null;
+
+  private nameOf(i: number): string {
+    if (i < 0) return this.labels.earth;
+    if (i === 0) return this.labels.sun;
+    const id = idOf(this.sp, i); return id ? nameOf(getObj(this.cat, id), this.lang) : extraName(this.sp, i, this.lang);
+  }
+  /** True for a star the sky map knows by name (not only by catalogue number). */
+  private named(i: number) {
+    if (i <= 0) return true;
+    const id = idOf(this.sp, i); if (!id) return this.sp.extraNames.has(i); const sn = this.cat.starNames[id.slice(5)];
+    return !!sn?.n || !!sn?.b;
+  }
+
+  private toScreen(rel: V3, out: { x: number; y: number; front: boolean }) {
+    const d = Math.hypot(...rel) || 1, v = new THREE.Vector3(rel[0] / d * R, rel[1] / d * R, rel[2] / d * R).applyMatrix4(this.skyM).applyMatrix4(this.cam.matrixWorldInverse);
+    out.front = v.z < 0; v.applyMatrix4(this.cam.projectionMatrix);
+    out.x = (v.x * 0.5 + 0.5) * this.w; out.y = (-v.y * 0.5 + 0.5) * this.h; return out;
+  }
+
+  private drawLabels() {
+    const g = this.ctx, W = this.w, H = this.h, o = this.obs, sp = this.sp, k = sp.hipOf.length;
+    g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); g.clearRect(0, 0, W, H);
+    const lim = this.fov < 30 ? 2.6 : 1.6, p = { x: 0, y: 0, front: true };
+    const cand: { i: number; m: number; x: number; y: number; d: number }[] = [];
+    const target = this.trip?.target ?? this.arrived;
+    const consider = (i: number, must: boolean) => {
+      const q = this.posOf(i), rel: V3 = [q[0] - o[0], q[1] - o[1], q[2] - o[2]], d = Math.hypot(...rel);
+      const m = i < 0 ? 99 : apparentMag(sp.absMag[i], d); if (!must && (m > lim || !this.named(i))) return;
+      this.toScreen(rel, p); if (!p.front || p.x < -20 || p.x > W + 20 || p.y < -20 || p.y > H + 20) return;
+      cand.push({ i, m: must ? -99 : m, x: p.x, y: p.y, d });
+    };
+    for (let i = 1; i < k; i++) if (i !== target) consider(i, false);
+    for (const i of sp.extraNames.keys()) if (i !== target) consider(i, false);
+    if (target !== null && target !== 0) consider(target, true);
+    consider(0, true);
+    if (Math.hypot(o[0] - this.home[0], o[1] - this.home[1], o[2] - this.home[2]) > 1e-5 && target === -1) consider(-1, true);
+    cand.sort((a, b) => a.m - b.m);
+    const boxes: [number, number, number, number][] = [], free = (x: number, y: number, w: number, h: number) => !boxes.some(b => x < b[0] + b[2] && x + w > b[0] && y < b[1] + b[3] && y + h > b[1]);
+    g.textBaseline = 'middle'; g.direction = this.rtl ? 'rtl' : 'ltr'; g.textAlign = 'left';
+    this.shown = []; let drawn = 0;
+    // What is in the middle of the view: the star the "fly there" button would take.
+    let aim: number | null = null, aimD = 46;
+    for (const c of cand) {
+      const dc = Math.hypot(c.x - W / 2, c.y - H / 2); if (c.i >= 0 && dc < aimD) { aimD = dc; aim = c.i; }
+      const isT = c.i === target, name = this.nameOf(c.i); if (!name) continue;
+      if (isT && this.arrived === target && !this.trip) continue;   // there: the star itself fills the view and the title names it
+      if (!isT && c.i !== 0 && drawn >= 14) continue;
+      const font = isT ? `600 14px ${this.font}` : `500 12px ${this.font}`; g.font = font;
+      const tw = g.measureText(name).width, x = c.x + 9, y = c.y - 9;
+      if (!isT && !free(x, y - 8, tw + 4, 16)) continue;
+      boxes.push([x, y - 8, tw + 4, 16]); drawn++;
+      g.fillStyle = isT ? '#F2C879' : c.i === 0 ? '#FFE2A8' : 'rgba(226,232,250,0.86)';
+      g.shadowColor = 'rgba(0,0,0,0.8)'; g.shadowBlur = 4;
+      g.fillText(name, this.rtl ? x + tw : x, y); g.shadowBlur = 0;
+      this.shown.push({ i: c.i, x: c.x, y: c.y });
+      if (isT) { g.strokeStyle = 'rgba(242,200,121,0.9)'; g.lineWidth = 1.5; g.beginPath(); g.arc(c.x, c.y, 15, 0, Math.PI * 2); g.stroke(); }
+    }
+    this.aim = aim;
+    // The target off the screen: an arrow at the edge pointing the way.
+    if (target !== null && !cand.some(c => c.i === target)) {
+      const q = this.posOf(target), rel: V3 = [q[0] - o[0], q[1] - o[1], q[2] - o[2]];
+      const v = new THREE.Vector3(...rel).normalize().applyMatrix4(this.skyM).applyMatrix4(this.cam.matrixWorldInverse);
+      let ax = v.x, ay = -v.y; const n = Math.hypot(ax, ay) || 1; ax /= n; ay /= n;
+      const cx = W / 2, cy = H / 2, rx = W / 2 - 34, ry = H / 2 - 110, s = Math.min(rx / Math.max(Math.abs(ax), 1e-6), ry / Math.max(Math.abs(ay), 1e-6));
+      const x = cx + ax * s, y = cy + ay * s, ang = Math.atan2(ay, ax);
+      g.save(); g.translate(x, y); g.rotate(ang); g.fillStyle = 'rgba(242,200,121,0.95)';
+      g.beginPath(); g.moveTo(14, 0); g.lineTo(-8, -9); g.lineTo(-3, 0); g.lineTo(-8, 9); g.closePath(); g.fill(); g.restore();
+    }
+    // Crosshair in the middle while flying freely: this is where the ship goes.
+    if (this.cruise || this.speedC > 0.01 && !this.trip) {
+      g.strokeStyle = 'rgba(242,200,121,0.55)'; g.lineWidth = 1.2; g.beginPath();
+      g.moveTo(W / 2 - 16, H / 2); g.lineTo(W / 2 - 6, H / 2); g.moveTo(W / 2 + 6, H / 2); g.lineTo(W / 2 + 16, H / 2);
+      g.moveTo(W / 2, H / 2 - 16); g.lineTo(W / 2, H / 2 - 6); g.moveTo(W / 2, H / 2 + 6); g.lineTo(W / 2, H / 2 + 16); g.stroke();
+    }
+  }
+
+  /** The star at a point on the screen: a named one if there is one close, otherwise the brightest star near the finger. */
+  pick(x: number, y: number): number | null {
+    let best: number | null = null, bd = 30;
+    for (const s of this.shown) { const d = Math.hypot(s.x - x, s.y - y); if (s.i >= 0 && d < bd) { bd = d; best = s.i; } }
+    if (best !== null) return best;
+    const o = this.obs, sp = this.sp, p = { x: 0, y: 0, front: true }; let bm = 4.5;
+    for (let i = 0; i < sp.hipOf.length; i++) {
+      const rel: V3 = [sp.x[i] - o[0], sp.y[i] - o[1], sp.z[i] - o[2]], m = apparentMag(sp.absMag[i], Math.hypot(...rel)); if (m > bm) continue;
+      this.toScreen(rel, p); if (!p.front || Math.hypot(p.x - x, p.y - y) > 26) continue; bm = m; best = i;
+    }
+    return best;
+  }
+
+  dispose() {
+    this.scene.traverse(ob => { const m = ob as THREE.Mesh; m.geometry?.dispose(); const mat = m.material as THREE.Material | undefined; mat?.dispose(); });
+    this.gl.dispose();
+  }
+}

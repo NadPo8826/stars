@@ -1,0 +1,200 @@
+// The flight to the stars: a full-screen ship's view. Look around by pointing the phone or by dragging, tap a star and
+// fly there on autopilot, or pick a speed and fly wherever you look. Everything shown is worked out from real data:
+// see core/space.ts and sky/FlightRenderer.ts.
+import { useEffect, useRef, useState } from 'react';
+import * as A from 'astronomy-engine';
+import { FlightRenderer, type FlightHud } from '../sky/FlightRenderer';
+import { allStarFacts } from '../core/content';
+import { getObj, nameOf } from '../core/catalog';
+import { skyMatrix } from '../core/astro';
+import { closeFlight, simNow, toast, useApp } from '../core/store';
+import { fmtDuration, fmtNum, fmtSmart, langDef, loc, t, useT } from '../core/i18n';
+import type { StringKey } from '../core/i18n/en';
+import {
+  apparentMag, AU_PER_PC, constellationOf, extraName, idOf, indexOf, LIGHT_S_PER_PC, loadSpace, LY_PER_PC, SPEEDS, type Space, type StarPhysics, type V3,
+} from '../core/space';
+import { starType } from '../core/model3d';
+import { vibrate } from '../core/sensors';
+import { Fit, skyPause, skyRef, useHud } from './common';
+import { Icon } from './icons';
+import { toggleSensors } from './SkyView';
+
+/** "4.37 light-years", or astronomical units when it is closer than a few light-weeks. */
+export function fmtDist(pc: number): string {
+  const ly = pc * LY_PER_PC;
+  if (ly >= 0.05) return t('u.ly', { n: fmtSmart(ly) });
+  const au = pc * AU_PER_PC;
+  return t('u.au', { n: au < 10 ? fmtNum(au, 2) : fmtNum(au, au < 100 ? 1 : 0) });
+}
+const compact = (n: number) => new Intl.NumberFormat(loc(), { notation: 'compact', maximumFractionDigits: n < 1e4 ? 0 : 1 }).format(n);
+export function fmtSpeed(c: number): string {
+  if (c < 0.995) return t('fly.pctC', { n: fmtNum(c * 100, c < 0.1 ? 1 : 0) });
+  return t('fly.xc', { n: c < 1000 ? fmtSmart(c) : compact(c) });
+}
+/** How long light takes to cover a distance (parsecs). */
+const lightTime = (pc: number) => {
+  const s = pc * LIGHT_S_PER_PC, y = s / 31557600;
+  return s < 60 ? t('u.lightSec', { n: fmtNum(s, 1) }) : y >= 10 ? t('u.years', { n: fmtNum(Math.round(y)) }) : y >= 2 ? t('u.years', { n: fmtNum(y, 1) }) : fmtDuration(s * 1000);
+};
+const speedLabel = (c: number) => c === 1 ? 'c' : c === 1e3 ? '1,000c' : c === 1e6 ? '1M c' : '1B c';
+
+export function FlightView() {
+  const f = useApp(s => s.flight);
+  return f ? <Flight target={f.target} /> : null;
+}
+
+function Flight({ target }: { target: string | null }) {
+  const tt = useT(), lang = useApp(s => s.lang), mode = useApp(s => s.mode), catalog = useApp(s => s.catalog)!;
+  const glRef = useRef<HTMLCanvasElement>(null), lblRef = useRef<HTMLCanvasElement>(null), box = useRef<HTMLDivElement>(null);
+  const fr = useRef<FlightRenderer | null>(null), spRef = useRef<Space | null>(null);
+  const [hud, setHud] = useState<FlightHud | null>(null), [picked, setPicked] = useState<number | null>(null), [cruise, setCruise] = useState(0);
+  const [arrival, setArrival] = useState<{ i: number; ph: StarPhysics; facts: boolean } | null>(null), [on, setOn] = useState(false), [hint, setHint] = useState(true);
+
+  useEffect(() => {
+    let live = true, raf = 0, ro: ResizeObserver | null = null;
+    skyPause.on = true;
+    const frame = requestAnimationFrame(() => setOn(true));
+    void Promise.all([loadSpace(), allStarFacts()]).then(([sp, facts]) => {
+      if (!live || !glRef.current || !lblRef.current) return;
+      spRef.current = sp;
+      const s = useApp.getState(), now = new Date(simNow()), h = useHud.getState();
+      // The ship starts where Earth is today (one astronomical unit from the Sun), facing where the sky view faced.
+      const e = A.HelioVector(A.Body.Earth, A.MakeTime(now)), start: V3 = [e.x / AU_PER_PC, e.y / AU_PER_PC, e.z / AU_PER_PC];
+      let r: FlightRenderer;
+      try { r = new FlightRenderer(glRef.current, lblRef.current, sp, catalog, { sky: skyMatrix(now, s.location.lat, s.location.lon), start, az: h.az, alt: h.alt, fov: h.fov }); }
+      catch { toast(t('fly.failed')); closeFlight(); return; }
+      fr.current = r;
+      for (const [id, fx] of Object.entries(facts)) { const i = indexOf(sp, id); if (i !== null) r.facts.set(i, fx); }
+      r.labels = { sun: nameOf(getObj(catalog, 'sun'), s.lang), earth: t('fly.earth') };
+      const d = langDef(s.lang); r.setLanguage(s.lang, d.body, d.dir === 'rtl');
+      r.mode = s.mode; r.yawOffset = s.compassTrim;
+      if (skyRef.current) skyRef.current.onSensor = q => r.setSensorQuaternion(q);
+      r.onHud = setHud;
+      r.onArrive = i => {
+        vibrate(30);
+        if (i < 0) { setArrival(null); return; }
+        const ph = r.physics(i); setArrival({ i, ph, facts: !!r.facts.get(i)?.radiusSun });
+      };
+      const fit = () => { const el = box.current; if (el) r.resize(el.clientWidth || 1, el.clientHeight || 1); };
+      ro = new ResizeObserver(fit); ro.observe(box.current!); fit();
+      if (target) {
+        const i = indexOf(sp, target);
+        if (i !== null) { setHint(false); window.setTimeout(() => { if (live) { vibrate(15); r.flyTo(i); } }, 700); } else toast(t('fly.tooFar'), 4200);
+      }
+      let last = performance.now();
+      const loop = (now: number) => { raf = requestAnimationFrame(loop); const dt = Math.min(100, now - last); last = now; r.frame(dt); };
+      raf = requestAnimationFrame(loop);
+    }).catch(() => { if (live) { toast(t('fly.failed')); closeFlight(); } });
+    const unsub = useApp.subscribe(s => { const r = fr.current; if (r) { r.mode = s.mode; r.yawOffset = s.compassTrim; } });
+    return () => {
+      live = false; cancelAnimationFrame(frame); cancelAnimationFrame(raf); ro?.disconnect(); unsub(); skyPause.on = false;
+      if (skyRef.current) skyRef.current.onSensor = null;
+      fr.current?.dispose(); fr.current = null;
+    };
+  }, []);
+  useEffect(() => { const r = fr.current; if (!r) return; const d = langDef(lang); r.setLanguage(lang, d.body, d.dir === 'rtl'); r.labels = { sun: nameOf(getObj(catalog, 'sun'), lang), earth: t('fly.earth') }; }, [lang]);
+  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') closeFlight(); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, []);
+
+  // ---- touch: one finger looks around, two fingers zoom, a tap picks a star
+  const ptrs = useRef(new Map<number, { x: number; y: number }>()), g = useRef({ moved: 0, t0: 0, pinch: 0 });
+  const onDown = (e: React.PointerEvent) => {
+    if (e.isPrimary) ptrs.current.clear();
+    (e.target as Element).setPointerCapture?.(e.pointerId); ptrs.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (ptrs.current.size === 1) { g.current.moved = 0; g.current.t0 = performance.now(); } g.current.pinch = 0;
+  };
+  const onMove = (e: React.PointerEvent) => {
+    const p = ptrs.current.get(e.pointerId), r = fr.current; if (!p || !r) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+    if (ptrs.current.size === 1) { g.current.moved += Math.abs(dx) + Math.abs(dy); if (g.current.moved > 6) { r.drag(dx, dy); setHint(false); } }
+    else if (ptrs.current.size === 2) {
+      const [a, b] = [...ptrs.current.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (g.current.pinch) r.zoomBy(d / g.current.pinch); g.current.pinch = d; g.current.moved = 99;
+    }
+  };
+  const onUp = (e: React.PointerEvent) => {
+    const was = ptrs.current.size; ptrs.current.delete(e.pointerId); g.current.pinch = 0; const r = fr.current;
+    if (!r || was !== 1 || g.current.moved >= 6 || performance.now() - g.current.t0 > 450) return;
+    const b = box.current!.getBoundingClientRect(); setPicked(r.pick(e.clientX - b.left, e.clientY - b.top)); setHint(false);
+  };
+  const onWheel = (e: React.WheelEvent) => fr.current?.zoomBy(Math.exp(-e.deltaY * 0.0015));
+
+  const sp = spRef.current, r = fr.current;
+  const name = (i: number | null) => { if (i === null || !sp) return ''; if (i < 0) return tt('fly.earth'); const id = idOf(sp, i); return id ? nameOf(getObj(catalog, id), lang) : extraName(sp, i, lang) || tt('fly.unnamed'); };
+  const go = (i: number) => { setArrival(null); setCruise(0); setPicked(null); setHint(false); vibrate(15); r?.flyTo(i); };
+  const speed = (c: number) => { setArrival(null); setCruise(c); setHint(false); r?.setCruise(c); if (c) vibrate(10); };
+  const choice = picked ?? (hud && hud.phase !== 'auto' && hud.phase !== 'turn' && hud.aim !== null && hud.aim !== hud.target ? hud.aim : null);
+  const flying = hud?.phase === 'auto' || hud?.phase === 'turn';
+  const atHome = !!hud && !!r && Math.hypot(r.obs[0] - r.home[0], r.obs[1] - r.home[1], r.obs[2] - r.home[2]) < 1e-6;
+
+  // Title and line under it.
+  let title = '', sub = '';
+  if (hud) {
+    sub = tt('fly.fromSun', { d: fmtDist(hud.fromSun) });
+    if (flying && hud.target !== null) title = tt(hud.phase === 'turn' ? 'fly.turning' : 'fly.flyingTo', { name: name(hud.target) });
+    else if (hud.phase === 'arrived' && hud.target !== null) title = name(hud.target);
+    else if (hud.phase === 'free') title = tt('fly.free');
+    else title = hud.fromSun * AU_PER_PC < 50 ? tt('fly.nearEarth') : tt('fly.deep');
+  }
+  // What the Sun looks like from where the ship is.
+  let sunLine = '';
+  if (arrival && r) {
+    const o = r.obs, d = Math.hypot(...o), m = apparentMag(4.83, d), con = getObj(catalog, 'con:' + constellationOf([-o[0], -o[1], -o[2]]));
+    sunLine = m <= 6.5 ? tt('fly.sunFrom', { m: fmtNum(m, 1).replace('-', '−'), con: con ? nameOf(con, lang) : '' }) : tt('fly.sunFromFaint', { m: fmtNum(m, 1) });
+  }
+  const arrivalTiles = arrival ? (() => {
+    const ty = starType(arrival.ph.tempK, null), kind = tt(`d3.size.${arrival.ph.radiusSun > 100 ? 'super' : arrival.ph.radiusSun > 8 ? 'giant' : ty.size}` as StringKey, { c: tt(`d3.col.${ty.colour}` as StringKey) });
+    return { kind, tiles: [
+      { v: tt('d3.times', { n: fmtSmart(arrival.ph.radiusSun) }), k: tt('d3.sizeVsSun') },
+      { v: tt('u.c', { n: fmtNum(Math.round((arrival.ph.tempK - 273) / 100) * 100) }), k: tt('f.temp') },
+      { v: tt('d3.times', { n: arrival.ph.lumSun < 10 ? fmtSmart(arrival.ph.lumSun) : arrival.ph.lumSun < 1e6 ? fmtNum(arrival.ph.lumSun, 0) : compact(arrival.ph.lumSun) }), k: tt('fly.lum') },
+    ] };
+  })() : null;
+
+  return (
+    <div className={'fl' + (on ? ' on' : '')} ref={box} role="dialog" aria-label={tt('fly.open')} lang={lang}>
+      <canvas className="fl-gl" ref={glRef} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onWheel={onWheel} />
+      <canvas className="fl-lbl" ref={lblRef} />
+      {!hud && <div className="fl-loading">{tt('fly.loading')}</div>}
+      <div className="fl-ui">
+        <button className="round glass fl-close" aria-label={tt('common.close')} onClick={closeFlight}><Icon name="close" size={18} /></button>
+        <button className={'round glass fl-mode' + (mode === 'sensor' ? ' on' : '')} aria-label={tt(mode === 'sensor' ? 'sky.drag' : 'sky.point')} onClick={() => void toggleSensors()}>
+          <Icon name={mode === 'sensor' ? 'compass' : 'hand'} size={18} />
+        </button>
+        {hud && <div className="fl-head">
+          <div className="eyebrow plain">{sub}</div>
+          <h1 className="display">{title}</h1>
+        </div>}
+        {hud && <div className="fl-foot">
+          {hint && <div className="fl-hint">{tt('fly.hint')}</div>}
+          {arrival && arrivalTiles && hud.phase === 'arrived' && <div className="fl-card glass" onClick={() => setArrival(null)}>
+            <div className="eyebrow plain">{tt('fly.arrived')} · {arrivalTiles.kind}</div>
+            <div className="tiles three">{arrivalTiles.tiles.map((x, i) => <div className="tile" key={i}><Fit>{x.v}</Fit><span>{x.k}</span></div>)}</div>
+            <p className="fl-fact">{sunLine} {tt('fly.lightAge', { t: lightTime(Math.hypot(...r!.posOf(arrival.i))) })}{arrival.facts ? '' : ' ' + tt('fly.estimate')}</p>
+          </div>}
+          <div className="fl-sheet glass">
+            {!(arrival && hud.phase === 'arrived') && <div className="tiles three">
+              <div className="tile"><Fit>{hud.speedC > 0.001 ? fmtSpeed(hud.speedC) : tt('fly.stopped')}</Fit><span>{tt('fly.speed')}</span></div>
+              {flying
+                ? <div className="tile"><Fit>{fmtDist(hud.left)}</Fit><span>{tt('fly.left')}</span></div>
+                : <div className="tile"><Fit>{fmtDist(hud.nearD)}</Fit><span>{name(hud.near)}</span></div>}
+              {flying
+                ? <div className="tile"><Fit>{lightTime(hud.trip)}</Fit><span>{tt('fly.lightTakes')}</span></div>
+                : <div className="tile"><Fit>{fmtDist(hud.fromSun)}</Fit><span>{tt('fly.fromSun', { d: '' }).trim()}</span></div>}
+            </div>}
+            <div className="fl-speeds" role="group" aria-label={tt('fly.speeds')}>
+              <button className={cruise === 0 && !flying ? 'on' : ''} onClick={() => { speed(0); r?.stop(); }}>{tt('fly.stop')}</button>
+              {SPEEDS.map(c => <button key={c} className={cruise === c && !flying ? 'on' : ''} onClick={() => speed(c)}>{speedLabel(c)}</button>)}
+            </div>
+            <div className="fl-actions">
+              {choice !== null && (choice !== 0 || hud.fromSun * AU_PER_PC > 2)
+                ? <button className="primary" onClick={() => go(choice!)}><Icon name="go" size={18} />{tt('fly.toName', { name: name(choice) })}</button>
+                : <button className="primary" disabled><Icon name="go" size={18} />{tt('fly.to')}</button>}
+              {!atHome && <button className="secondary" onClick={() => go(-1)}>{tt('fly.home')}</button>}
+            </div>
+          </div>
+          <p className="fl-note">{tt('fly.note')}</p>
+        </div>}
+      </div>
+    </div>
+  );
+}
