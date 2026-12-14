@@ -221,7 +221,7 @@ function Flight({ target }: { target: string | null }) {
                 : choice !== null && (choice !== 0 || hud.fromSun * AU_PER_PC > 2)
                 ? <button className="primary" onClick={() => go(choice!)}><Icon name="go" size={18} />{tt('fly.toName', { name: name(choice) })}</button>
                 : <button className="primary" disabled><Icon name="go" size={18} />{tt('fly.to')}</button>}
-              {!atHome && <button className="secondary" onClick={() => go(-1)}>{tt('fly.home')}</button>}
+              {!atHome && !(flying && hud.target === -1) && <button className="secondary" onClick={() => go(-1)}>{tt('fly.home')}</button>}
             </div>
           </div>
           <p className="fl-note">{tt('fly.note')}</p>

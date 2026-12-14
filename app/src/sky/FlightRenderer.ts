@@ -432,6 +432,7 @@ export class FlightRenderer {
       const dc = Math.hypot(c.x - W / 2, c.y - H / 2); if ((c.i !== 0 || !inSystem) && dc < aimD && !(c.i < 0 && !inSystem && c.i !== -1)) { aimD = dc; aim = c.i; }
       const isT = c.i === target, home = c.i === -1; let name = this.nameOf(c.i); if (!name) continue;
       if (isT && this.arrived === target && !this.trip) continue;
+      if (c.i === 0 && !inSystem && target !== 0) continue;   // out here the Sun and Earth are one point: the Earth label (home) stands for both
       if (c.i >= 0 && this.discsOnScreen.some(([x, y, r]) => Math.hypot(c.x - x, c.y - y) < r)) continue;   // there: it fills the view and the title names it
       if (home && !inSystem) name += ' · ' + this.fmtDist(c.d);
       if (!isT && c.i > 0 && drawn >= 14) continue;
