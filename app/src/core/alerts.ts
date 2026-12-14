@@ -7,7 +7,7 @@ import { showerById, upcomingEvents } from './events';
 import { compassName, fmtTime, t } from './i18n';
 import { isNative, platform } from './native';
 import { ISS_ID, visiblePasses } from './satellites';
-import { toast, useApp, type AlertPrefs, type Mark } from './store';
+import { toast, useApp, type AlertPrefs, type Mark, type RemindChoice } from './store';
 import type { ObjId } from './types';
 
 export type AlertKind = keyof AlertPrefs;
@@ -18,11 +18,33 @@ const PASS_LEAD = 15 * 60e3, PASS_DAYS = 7, PASS_MIN_ALT = 30, SHOWER_MIN_RATE =
 let markText: (m: Mark) => { title: string; sub: string } = () => ({ title: '', sub: '' });
 export const setMarkText = (f: typeof markText) => { markText = f; };
 
+const at2030 = (ms: number, daysBack = 0) => { const d = new Date(ms); return new Date(d.getFullYear(), d.getMonth(), d.getDate() - daysBack, 20, 30); };
+/** The usual evening for something: 20:30 that day, or the evening before for something before noon (pre-dawn sights). */
+const eveningOf = (ms: number) => at2030(ms, new Date(ms).getHours() < 12 ? 1 : 0);
+/** The reminder choice a marked thing gets when the user has not picked one. */
+export function defaultRemind(m: Mark): Exclude<RemindChoice, 'off'> {
+  if (m.kind === 'pass') return 'm15';
+  if (m.kind === 'window') return 'm30';
+  if (m.kind === 'back') return m.evening ? 'm30' : 'eve';
+  return m.evKind === 'solar' || m.evKind === 'lunar' ? 'h1' : 'eve';
+}
+/** When the phone reminds of a marked thing for a choice (the user's, else the usual one); null for no reminder. */
+export function remindAt(m: Mark, c: RemindChoice = m.remind ?? defaultRemind(m)): Date | null {
+  if (c === 'off') return null;
+  if (c === 'm15' || c === 'm30') return new Date(m.at - (c === 'm15' ? 15 : 30) * 60e3);
+  if (c === 'h1') return new Date(m.at - 3600e3);
+  const eve = eveningOf(m.at);
+  return c === 'eve' ? eve : new Date(eve.getTime() - 86400e3);
+}
+/** The choices worth offering for a marked thing: those that come before it does. */
+export function remindChoices(m: Mark): RemindChoice[] {
+  return (['m15', 'm30', 'h1', 'eve', 'day'] as RemindChoice[]).filter(c => (remindAt({ ...m, remind: c }, c)?.getTime() ?? Infinity) < m.at).concat('off');
+}
+
 export interface PlannedAlert { at: Date; title: string; body: string; obj: ObjId | null; when: number; }
 
-/** What the phone was last handed, for the screens: 'off' when notifications are switched off for the app,
- *  'none' when nothing is waiting, otherwise the reminders now waiting on the phone, soonest first. */
-export const useAlertStatus = create<{ state: 'unknown' | 'off' | 'none' | 'set'; next: { at: number; title: string }[] }>(() => ({ state: 'unknown', next: [] }));
+/** What happened when the phone was last handed the reminders, for the screens: 'off' when notifications are switched off for the app. */
+export const useAlertStatus = create<{ state: 'unknown' | 'off' | 'none' | 'set' }>(() => ({ state: 'unknown' }));
 
 /** Reminders whose usual moment had already gone by when the thing was marked (say, a shower marked at 21:00 whose
  *  reminder is at 20:30 that evening) come once, a minute and a half later, instead of never. Their time is kept so
@@ -57,18 +79,17 @@ export function plannedAlerts(now = new Date()): PlannedAlert[] {
   const covered = (m: Mark) => out.some(a => a.at.getTime() > soon && a.obj === m.obj && Math.abs(a.when - m.at) < (m.kind === 'pass' ? 5 * 60e3 : 86400e3));
   const marked = out.length;
   for (const m of useApp.getState().marks) {
-    if (m.at < soon || covered(m)) continue;
-    const { title, sub } = markText(m), day = new Date(m.at), evening = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 20, 30), eveBefore = new Date(evening.getTime() - (day.getHours() < 12 ? 86400e3 : 0));
-    if (m.kind === 'pass') out.push({ at: new Date(m.at - PASS_LEAD), when: m.at, obj: m.obj, title: t('alert.markPass', { name: title, time: fmtTime(day) }), body: sub });
-    else if (m.kind === 'window') out.push({ at: new Date(m.at - 30 * 60e3), when: m.at, obj: m.obj, title, body: sub });
-    // Something that shows before dawn is announced the evening before, not in the small hours.
-    else if (m.kind === 'back') out.push({ at: m.evening ? new Date(m.at - 30 * 60e3) : eveBefore, when: m.at, obj: m.obj, title, body: sub });
-    else out.push({ at: m.evKind === 'solar' || m.evKind === 'lunar' ? new Date(m.at - 3600e3) : eveBefore, when: m.at, obj: m.obj, title, body: sub });
+    // A time the user picked themselves is kept even where a switch alert covers the same thing.
+    if (m.at < soon || m.remind === 'off' || (!m.remind && covered(m))) continue;
+    const { title, sub } = markText(m), day = new Date(m.at), at = remindAt(m)!;
+    out.push({ at, when: m.at, obj: m.obj, title: m.kind === 'pass' ? t('alert.markPass', { name: title, time: fmtTime(day) }) : title, body: sub });
     // Too late for the usual reminder but the thing itself is still ahead: remind once, shortly.
     const a = out[out.length - 1];
     if (out.length > marked && a.at.getTime() <= soon) { const at = lateAt(`${m.kind}|${m.obj}|${m.key ?? ''}|${m.at}`, now.getTime(), m.at); if (at) a.at = new Date(at); }
   }
-  return out.filter(a => a.at.getTime() > soon).sort((a, b) => a.at.getTime() - b.at.getTime()).slice(0, 40);
+  // Where the user picked a time (or no reminder) for something a switch also announces, their choice replaces the switch's alert.
+  const picked = useApp.getState().marks.filter(m => m.remind), mine = (a: PlannedAlert, i: number) => i < marked && picked.some(m => a.obj === m.obj && Math.abs(a.when - m.at) < (m.kind === 'pass' ? 5 * 60e3 : 86400e3));
+  return out.filter((a, i) => a.at.getTime() > soon && !mine(a, i)).sort((a, b) => a.at.getTime() - b.at.getTime()).slice(0, 40);
 }
 
 // The plugin object must not be the value an async function resolves to: a promise would call its `then`, which the native side rejects.
@@ -79,13 +100,13 @@ async function reschedule() {
   const { LN } = await plugin(), waiting = (await LN.getPending()).notifications;
   if (waiting.length) await LN.cancel({ notifications: waiting.map(n => ({ id: n.id })) });
   const a = useApp.getState().alerts, status = useAlertStatus.setState;
-  if (!(a.iss || a.showers || a.events || useApp.getState().marks.length) || !can('alerts')) return status({ state: 'none', next: [] });
-  if ((await LN.checkPermissions()).display !== 'granted') return status({ state: 'off', next: [] });
-  const list = plannedAlerts(); if (!list.length) return status({ state: 'none', next: [] });
+  if (!(a.iss || a.showers || a.events || useApp.getState().marks.length) || !can('alerts')) return status({ state: 'none' });
+  if ((await LN.checkPermissions()).display !== 'granted') return status({ state: 'off' });
+  const list = plannedAlerts(); if (!list.length) return status({ state: 'none' });
   if (platform === 'android') await LN.createChannel({ id: CHANNEL, name: t('alert.channel'), importance: 3, visibility: 1, lightColor: '#F2C879' });
   await LN.schedule({ notifications: list.map((p, i) => ({ id: 100 + i, title: p.title, body: p.body, largeBody: p.body, channelId: CHANNEL, smallIcon: 'ic_stat_star', iconColor: '#F2C879',
     schedule: { at: p.at, allowWhileIdle: true }, extra: { obj: p.obj, when: p.when } })) });
-  status({ state: 'set', next: list.map(p => ({ at: p.at.getTime(), title: p.title })) });
+  status({ state: 'set' });
 }
 
 /** Replaces the waiting notifications with a fresh set. Safe to call often: calls made while one is running are folded into a single rerun. */
