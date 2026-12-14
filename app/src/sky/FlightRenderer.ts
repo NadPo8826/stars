@@ -9,7 +9,7 @@ import { assetUrl, getObj, nameOf, type Catalog } from '../core/catalog';
 import { bvToRgb, DEG, equToVec, type Mat3 } from '../core/astro';
 import { STAR_FRAG } from './shaders';
 import {
-  apparentMag, arrivalDistance, extraName, idOf, LIGHT_S_PER_PC, nearest, physicsOf, RSUN_PC, tripDistance, tripSeconds,
+  apparentMag, arrivalDistance, AU_PER_PC, extraName, idOf, LIGHT_S_PER_PC, nearest, physicsOf, RSUN_PC, tripDistance, tripSeconds,
   type Space, type StarPhysics, type V3,
 } from '../core/space';
 
@@ -102,13 +102,18 @@ void main() {
   gl_FragColor = vec4(col, clamp(a, 0.0, 1.0));
 }`;
 
+/** A body of the solar system, where it is today (the flight's start), in parsecs from the Sun. Index -1 is Earth (home),
+ *  -2, -3… the rest, in the order given. */
+export interface Body { id: string; name: string; pos: V3; rPc: number; rgb: [number, number, number]; albedo: number; }
+const HOME_RGB = '#9CCBFF';
+
 export interface FlightHud {
   /** Distance from the Sun, parsecs. */
   fromSun: number;
   /** Speed as a multiple of the speed of light. */
   speedC: number;
   phase: 'idle' | 'turn' | 'auto' | 'free' | 'arrived';
-  /** Star the autopilot is flying to (-1: back to Earth), or null. */
+  /** Star the autopilot is flying to (negative: a body of the solar system, -1 is Earth), or null. */
   target: number | null;
   /** Distance left to the target, parsecs, and seconds left on screen. */
   left: number; secondsLeft: number;
@@ -133,6 +138,7 @@ export class FlightRenderer {
   obs: V3;
   /** Earth's place when the flight started: "home". */
   readonly home: V3;
+  readonly bodies: Body[];
   mode: 'touch' | 'sensor' = 'touch'; yawOffset = 0;
   az = 0; alt = 0; fov = 65;
   private sensorQ = new THREE.Quaternion(); private hasSensorQ = false;
@@ -153,13 +159,13 @@ export class FlightRenderer {
   /** Measured star data by index (facts.json), filled in by the screen. */
   facts = new Map<number, Partial<StarPhysics> & { tempK?: number; lumSun?: number; radiusSun?: number }>();
 
-  constructor(canvas: HTMLCanvasElement, overlay: HTMLCanvasElement, private sp: Space, private cat: Catalog, opt: { sky: Mat3; start: V3; az: number; alt: number; fov: number }) {
+  constructor(canvas: HTMLCanvasElement, overlay: HTMLCanvasElement, private sp: Space, private cat: Catalog, opt: { sky: Mat3; start: V3; bodies: Body[]; az: number; alt: number; fov: number }) {
     this.gl = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
     this.gl.setClearColor(0x02030a, 1);
     this.ctx = overlay.getContext('2d')!;
     const m = opt.sky; this.skyM.set(m[0], m[1], m[2], 0, m[3], m[4], m[5], 0, m[6], m[7], m[8], 0, 0, 0, 0, 1); this.skyInv.copy(this.skyM).transpose();
     this.space.matrixAutoUpdate = false; this.space.matrix.copy(this.skyM); this.scene.add(this.space);
-    this.obs = [...opt.start]; this.home = [...opt.start];
+    this.bodies = opt.bodies; this.obs = [...opt.start]; this.home = [...opt.bodies[0].pos];
     this.az = opt.az; this.alt = opt.alt; this.fov = clamp(opt.fov, 30, 90);
     this.buildMilkyWay(); this.buildStars(); this.buildDiscs();
   }
@@ -242,9 +248,9 @@ export class FlightRenderer {
     if (!p) { const f = this.facts.get(i); p = physicsOf(this.sp, i, f ? { tempK: f.tempK, lumSun: f.lumSun, radiusSun: f.radiusSun } : null); this.phys.set(i, p); }
     return p;
   }
-  posOf(i: number): V3 { return i < 0 ? this.home : [this.sp.x[i], this.sp.y[i], this.sp.z[i]]; }
-  /** Where the ship stops for a target: a little way out from the star, on the side it comes from. Home is Earth itself. */
-  private stopFor(i: number) { return i < 0 ? 0 : arrivalDistance(this.physics(i).radiusSun); }
+  posOf(i: number): V3 { return i < 0 ? this.bodies[-i - 1].pos : [this.sp.x[i], this.sp.y[i], this.sp.z[i]]; }
+  /** Where the ship stops for a target: a little way out, close enough for it to fill a good part of the view. */
+  private stopFor(i: number) { return i < 0 ? this.bodies[-i - 1].rPc * 8 : arrivalDistance(this.physics(i).radiusSun); }
 
   /** Autopilot to a star (index), or home to Earth (-1). Dragging mode first turns the view toward it. */
   flyTo(target: number) {
@@ -263,8 +269,15 @@ export class FlightRenderer {
   }
   private turnTo: { az: number; alt: number } | null = null;
   /** Free flight toward where the view points, at a multiple of the speed of light (0 stops). */
-  setCruise(c: number) { this.trip = null; this.cruise = c; if (c) this.arrived = null; }
-  stop() { this.trip = null; this.cruise = 0; }
+  setCruise(c: number) { if (c === 0) { this.stop(); return; } this.trip = null; this.cruise = c; this.coast = null; this.arrived = null; }
+  /** Brakes: from autopilot or free flight the ship slows down along the way it was going and stops in a few seconds. */
+  stop() {
+    const tr = this.trip;
+    if (tr) { this.coast = tr.turn > 0 ? null : tr.dir; if (tr.turn > 0) this.speedC = 0; this.turnTo = null; }
+    else if (this.speedC > 0) this.coast = this.forwardEq();
+    this.trip = null; this.cruise = 0;
+  }
+  private coast: V3 | null = null;
   get target() { return this.trip?.target ?? null; }
 
   private forwardEq(): V3 {
@@ -300,11 +313,11 @@ export class FlightRenderer {
       }
     } else {
       // Free flight: the speed eases toward the chosen one in steps of ten (fast enough to feel, smooth enough to follow).
-      const goal = this.cruise, k = 1 - Math.exp(-dt / 450);
-      if (goal <= 0) this.speedC = this.speedC < 0.01 ? 0 : Math.exp(Math.log(this.speedC) + (Math.log(0.005) - Math.log(this.speedC)) * k);
+      const goal = this.cruise, k = 1 - Math.exp(-dt / (goal ? 450 : 260));
+      if (goal <= 0) { this.speedC = this.speedC < 0.01 ? 0 : Math.exp(Math.log(this.speedC) + (Math.log(0.005) - Math.log(this.speedC)) * k); if (!this.speedC) this.coast = null; }
       else this.speedC = Math.exp(Math.log(Math.max(this.speedC, 0.01)) + (Math.log(goal) - Math.log(Math.max(this.speedC, 0.01))) * k);
       if (this.speedC > 0) {
-        const f = this.forwardEq(), pcPerS = this.speedC / LIGHT_S_PER_PC, s = pcPerS * dt / 1000;
+        const f = this.coast ?? this.forwardEq(), pcPerS = this.speedC / LIGHT_S_PER_PC, s = pcPerS * dt / 1000;
         this.obs = [this.obs[0] + f[0] * s, this.obs[1] + f[1] * s, this.obs[2] + f[2] * s];
       }
     }
@@ -371,7 +384,7 @@ export class FlightRenderer {
   private aim: number | null = null;
 
   private nameOf(i: number): string {
-    if (i < 0) return this.labels.earth;
+    if (i < 0) return this.bodies[-i - 1].name;
     if (i === 0) return this.labels.sun;
     const id = idOf(this.sp, i); return id ? nameOf(getObj(this.cat, id), this.lang) : extraName(this.sp, i, this.lang);
   }
@@ -394,17 +407,21 @@ export class FlightRenderer {
     const lim = this.fov < 30 ? 2.6 : 1.6, p = { x: 0, y: 0, front: true };
     const cand: { i: number; m: number; x: number; y: number; d: number }[] = [];
     const target = this.trip?.target ?? this.arrived;
+    const fromSun = Math.hypot(...o), inSystem = fromSun * AU_PER_PC < 120;
+    const onScreen = (rel: V3) => { this.toScreen(rel, p); return p.front && p.x > -20 && p.x < W + 20 && p.y > -20 && p.y < H + 20; };
     const consider = (i: number, must: boolean) => {
       const q = this.posOf(i), rel: V3 = [q[0] - o[0], q[1] - o[1], q[2] - o[2]], d = Math.hypot(...rel);
-      const m = i < 0 ? 99 : apparentMag(sp.absMag[i], d); if (!must && (m > lim || !this.named(i))) return;
-      this.toScreen(rel, p); if (!p.front || p.x < -20 || p.x > W + 20 || p.y < -20 || p.y > H + 20) return;
+      const m = i < 0 ? this.bodyMag(-i - 1, d) : apparentMag(sp.absMag[i], d); if (!must && (m > lim || !this.named(i))) return;
+      if (!onScreen(rel)) return;
       cand.push({ i, m: must ? -99 : m, x: p.x, y: p.y, d });
     };
     for (let i = 1; i < k; i++) if (i !== target) consider(i, false);
     for (const i of sp.extraNames.keys()) if (i !== target) consider(i, false);
+    // The solar system: drawn and named while the ship is among the planets; Earth (home) is always marked.
+    this.drawBodies(inSystem);
+    for (let b = 0; b < this.bodies.length; b++) { const i = -b - 1; if (i !== target && (b === 0 || inSystem)) consider(i, true); }
     if (target !== null && target !== 0) consider(target, true);
     consider(0, true);
-    if (Math.hypot(o[0] - this.home[0], o[1] - this.home[1], o[2] - this.home[2]) > 1e-5 && target === -1) consider(-1, true);
     cand.sort((a, b) => a.m - b.m);
     const boxes: [number, number, number, number][] = [], free = (x: number, y: number, w: number, h: number) => !boxes.some(b => x < b[0] + b[2] && x + w > b[0] && y < b[1] + b[3] && y + h > b[1]);
     g.textBaseline = 'middle'; g.direction = this.rtl ? 'rtl' : 'ltr'; g.textAlign = 'left';
@@ -412,31 +429,43 @@ export class FlightRenderer {
     // What is in the middle of the view: the star the "fly there" button would take.
     let aim: number | null = null, aimD = 46;
     for (const c of cand) {
-      const dc = Math.hypot(c.x - W / 2, c.y - H / 2); if (c.i >= 0 && dc < aimD) { aimD = dc; aim = c.i; }
-      const isT = c.i === target, name = this.nameOf(c.i); if (!name) continue;
-      if (isT && this.arrived === target && !this.trip) continue;   // there: the star itself fills the view and the title names it
-      if (!isT && c.i !== 0 && drawn >= 14) continue;
-      const font = isT ? `600 14px ${this.font}` : `500 12px ${this.font}`; g.font = font;
+      const dc = Math.hypot(c.x - W / 2, c.y - H / 2); if ((c.i !== 0 || !inSystem) && dc < aimD && !(c.i < 0 && !inSystem && c.i !== -1)) { aimD = dc; aim = c.i; }
+      const isT = c.i === target, home = c.i === -1; let name = this.nameOf(c.i); if (!name) continue;
+      if (isT && this.arrived === target && !this.trip) continue;
+      if (c.i >= 0 && this.discsOnScreen.some(([x, y, r]) => Math.hypot(c.x - x, c.y - y) < r)) continue;   // there: it fills the view and the title names it
+      if (home && !inSystem) name += ' · ' + this.fmtDist(c.d);
+      if (!isT && c.i > 0 && drawn >= 14) continue;
+      const font = isT || home ? `600 13.5px ${this.font}` : c.i < 0 ? `500 12px ${this.font}` : `500 12px ${this.font}`; g.font = font;
       const tw = g.measureText(name).width, x = c.x + 9, y = c.y - 9;
-      if (!isT && !free(x, y - 8, tw + 4, 16)) continue;
-      boxes.push([x, y - 8, tw + 4, 16]); drawn++;
-      g.fillStyle = isT ? '#F2C879' : c.i === 0 ? '#FFE2A8' : 'rgba(226,232,250,0.86)';
+      if (!isT && !home && c.i !== 0 && !free(x, y - 8, tw + 4, 16)) continue;
+      boxes.push([x, y - 8, tw + 4, 16]); if (c.i > 0) drawn++;
+      g.fillStyle = isT ? '#F2C879' : home ? HOME_RGB : c.i === 0 ? '#FFE2A8' : c.i < 0 ? 'rgba(206,226,255,0.9)' : 'rgba(226,232,250,0.86)';
       g.shadowColor = 'rgba(0,0,0,0.8)'; g.shadowBlur = 4;
       g.fillText(name, this.rtl ? x + tw : x, y); g.shadowBlur = 0;
       this.shown.push({ i: c.i, x: c.x, y: c.y });
-      if (isT) { g.strokeStyle = 'rgba(242,200,121,0.9)'; g.lineWidth = 1.5; g.beginPath(); g.arc(c.x, c.y, 15, 0, Math.PI * 2); g.stroke(); }
+      if (isT || (home && !inSystem)) { g.strokeStyle = isT ? 'rgba(242,200,121,0.9)' : 'rgba(156,203,255,0.8)'; g.lineWidth = 1.5; g.beginPath(); g.arc(c.x, c.y, isT ? 15 : 11, 0, Math.PI * 2); g.stroke(); }
     }
     this.aim = aim;
-    // The target off the screen: an arrow at the edge pointing the way.
-    if (target !== null && !cand.some(c => c.i === target)) {
-      const q = this.posOf(target), rel: V3 = [q[0] - o[0], q[1] - o[1], q[2] - o[2]];
+    // Off the screen: an arrow at the edge pointing the way to the target (gold) and to home (blue), wherever the ship is.
+    const arrow = (i: number, colour: string, text: string, inset: number) => {
+      if (cand.some(c => c.i === i)) return;
+      const q = this.posOf(i), rel: V3 = [q[0] - o[0], q[1] - o[1], q[2] - o[2]];
       const v = new THREE.Vector3(...rel).normalize().applyMatrix4(this.skyM).applyMatrix4(this.cam.matrixWorldInverse);
       let ax = v.x, ay = -v.y; const n = Math.hypot(ax, ay) || 1; ax /= n; ay /= n;
-      const cx = W / 2, cy = H / 2, rx = W / 2 - 34, ry = H / 2 - 110, s = Math.min(rx / Math.max(Math.abs(ax), 1e-6), ry / Math.max(Math.abs(ay), 1e-6));
+      const top = 118, bottom = Math.max(top + 120, H - this.insetBottom - 16), cx = W / 2, cy = (top + bottom) / 2, rx = W / 2 - inset, ry = (bottom - top) / 2, s = Math.min(rx / Math.max(Math.abs(ax), 1e-6), ry / Math.max(Math.abs(ay), 1e-6));
       const x = cx + ax * s, y = cy + ay * s, ang = Math.atan2(ay, ax);
-      g.save(); g.translate(x, y); g.rotate(ang); g.fillStyle = 'rgba(242,200,121,0.95)';
+      g.save(); g.translate(x, y); g.rotate(ang); g.fillStyle = colour;
       g.beginPath(); g.moveTo(14, 0); g.lineTo(-8, -9); g.lineTo(-3, 0); g.lineTo(-8, 9); g.closePath(); g.fill(); g.restore();
-    }
+      if (text) {
+        g.font = `600 11.5px ${this.font}`; const tw = g.measureText(text).width;
+        const tx = clamp(x - ax * 26 - tw / 2, 8, W - tw - 8), ty = clamp(y - ay * 22, 12, H - 12);
+        g.fillStyle = colour; g.shadowColor = 'rgba(0,0,0,0.85)'; g.shadowBlur = 4; g.textAlign = 'left'; g.direction = 'ltr';
+        g.fillText(text, tx, ty); g.shadowBlur = 0;
+      }
+    };
+    if (target !== null && target !== -1) arrow(target, 'rgba(242,200,121,0.95)', '', 34);
+    if (!(this.arrived === -1 && !this.trip) && Math.hypot(o[0] - this.home[0], o[1] - this.home[1], o[2] - this.home[2]) > this.bodies[0].rPc * 20)
+      arrow(-1, 'rgba(156,203,255,0.95)', this.bodies[0].name + ' · ' + this.fmtDist(Math.hypot(o[0] - this.home[0], o[1] - this.home[1], o[2] - this.home[2])), 30);
     // Crosshair in the middle while flying freely: this is where the ship goes.
     if (this.cruise || this.speedC > 0.01 && !this.trip) {
       g.strokeStyle = 'rgba(242,200,121,0.55)'; g.lineWidth = 1.2; g.beginPath();
@@ -444,11 +473,61 @@ export class FlightRenderer {
       g.moveTo(W / 2, H / 2 - 16); g.lineTo(W / 2, H / 2 - 6); g.moveTo(W / 2, H / 2 + 6); g.lineTo(W / 2, H / 2 + 16); g.stroke();
     }
   }
+  /** Height of the panels at the bottom of the screen (CSS px): edge arrows stay above them. */
+  insetBottom = 260;
+  /** Distance as the HUD writes it; the screen sets it, so the units follow the language. */
+  fmtDist: (pc: number) => string = pc => (pc * 3.26156).toFixed(1) + ' ly';
+
+  /** How bright a planet looks from the ship: sunlight it reflects back (geometric albedo, Lambert phase), magnitude. */
+  private bodyMag(b: number, d: number): number {
+    const B = this.bodies[b], o = this.obs, r = Math.hypot(...B.pos) * AU_PER_PC, dA = d * AU_PER_PC, R = B.rPc * AU_PER_PC;
+    if (r <= 0 || dA <= 0) return 99;
+    const toSun: V3 = [-B.pos[0], -B.pos[1], -B.pos[2]], toShip: V3 = [o[0] - B.pos[0], o[1] - B.pos[1], o[2] - B.pos[2]];
+    const cosA = clamp((toSun[0] * toShip[0] + toSun[1] * toShip[1] + toSun[2] * toShip[2]) / (Math.hypot(...toSun) * Math.hypot(...toShip) || 1), -1, 1), a = Math.acos(cosA);
+    const phase = Math.max(1e-4, (Math.sin(a) + (Math.PI - a) * Math.cos(a)) / Math.PI);
+    return -26.74 - 2.5 * Math.log10(B.albedo * phase * (R * R) / (r * r * dA * dA));
+  }
+
+  /** Planet discs drawn this frame (x, y, radius): stars behind them get no names. */
+  private discsOnScreen: [number, number, number][] = [];
+  /** The planets and the Moon: a dot when far, a disc of their true size, lit from the Sun's side, when near. */
+  private drawBodies(inSystem: boolean) {
+    const g = this.ctx, o = this.obs, p = { x: 0, y: 0, front: true }, sunP = { x: 0, y: 0, front: true }; this.discsOnScreen = [];
+    const pxPerRad = this.h / (this.cam.fov * DEG);
+    this.toScreen([-o[0], -o[1], -o[2]], sunP);
+    this.bodies.forEach((B, b) => {
+      if (!inSystem && b > 0) return;
+      const rel: V3 = [B.pos[0] - o[0], B.pos[1] - o[1], B.pos[2] - o[2]], d = Math.hypot(...rel); if (d <= B.rPc) return;
+      this.toScreen(rel, p); if (!p.front || p.x < -400 || p.x > this.w + 400 || p.y < -400 || p.y > this.h + 400) return;
+      const m = this.bodyMag(b, d), rpx = Math.asin(Math.min(1, B.rPc / d)) * pxPerRad;
+      if (rpx < 1.2 && m > 7) return;
+      const [cr, cg, cb] = B.rgb.map(v => Math.round(v * 255)); if (rpx > 4) this.discsOnScreen.push([p.x, p.y, rpx]);
+      if (rpx < 1.6) {
+        const a = clamp((7 - m) / 6, 0.25, 1), rr = clamp(1.1 + (2 - m) * 0.25, 1.1, 2.6);
+        g.fillStyle = `rgba(${cr},${cg},${cb},${a})`; g.beginPath(); g.arc(p.x, p.y, rr, 0, Math.PI * 2); g.fill(); return;
+      }
+      // Lit side toward the Sun as seen on the screen; the phase from the angle Sun–planet–ship.
+      const toSun: V3 = [-B.pos[0], -B.pos[1], -B.pos[2]], toShip: V3 = [-rel[0], -rel[1], -rel[2]];
+      const cosA = clamp((toSun[0] * toShip[0] + toSun[1] * toShip[1] + toSun[2] * toShip[2]) / (Math.hypot(...toSun) * Math.hypot(...toShip) || 1), -1, 1);
+      const ang = Math.atan2(sunP.y - p.y, sunP.x - p.x) * (sunP.front ? 1 : -1) + (sunP.front ? 0 : Math.PI);
+      g.save(); g.translate(p.x, p.y); g.rotate(ang);
+      g.fillStyle = `rgb(${Math.round(cr * 0.07)},${Math.round(cg * 0.07)},${Math.round(cb * 0.09)})`; g.beginPath(); g.arc(0, 0, rpx, 0, Math.PI * 2); g.fill();
+      // Lit part: the half facing the Sun, plus or minus the terminator's ellipse.
+      const grad = g.createRadialGradient(rpx * 0.35, 0, rpx * 0.1, 0, 0, rpx * 1.05);
+      grad.addColorStop(0, `rgb(${Math.min(255, cr + 30)},${Math.min(255, cg + 30)},${Math.min(255, cb + 30)})`); grad.addColorStop(1, `rgb(${Math.round(cr * 0.55)},${Math.round(cg * 0.55)},${Math.round(cb * 0.6)})`);
+      g.fillStyle = grad; g.beginPath();
+      g.arc(0, 0, rpx, -Math.PI / 2, Math.PI / 2, false);
+      g.ellipse(0, 0, rpx * Math.abs(cosA), rpx, 0, Math.PI / 2, -Math.PI / 2, cosA < 0);
+      g.fill();
+      if (B.id === 'earth' && rpx > 6) { g.strokeStyle = 'rgba(140,190,255,0.35)'; g.lineWidth = Math.max(1, rpx * 0.05); g.beginPath(); g.arc(0, 0, rpx * 1.02, -Math.PI / 2, Math.PI / 2); g.stroke(); }
+      g.restore();
+    });
+  }
 
   /** The star at a point on the screen: a named one if there is one close, otherwise the brightest star near the finger. */
   pick(x: number, y: number): number | null {
     let best: number | null = null, bd = 30;
-    for (const s of this.shown) { const d = Math.hypot(s.x - x, s.y - y); if (s.i >= 0 && d < bd) { bd = d; best = s.i; } }
+    for (const s of this.shown) { const d = Math.hypot(s.x - x, s.y - y); if (d < bd) { bd = d; best = s.i; } }
     if (best !== null) return best;
     const o = this.obs, sp = this.sp, p = { x: 0, y: 0, front: true }; let bm = 4.5;
     for (let i = 0; i < sp.hipOf.length; i++) {

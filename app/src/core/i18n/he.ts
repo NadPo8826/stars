@@ -316,6 +316,7 @@ export const he: Strings = {
   'tour.shiftedOn': 'כך ייראו השמיים ב־{date} בשעה {time}', 'wx.titleOn': 'תנאי הצפייה באותו לילה',
   'alert.markPass': '{name}: מעבר בשעה {time}', 'alert.markSoon': '{name}: {text}',
   'fly.unnamed': 'כוכב ללא שם',
+  'fly.sunLight': 'אור השמש מגיע לכאן אחרי {t}.',
   'fly.open': 'טיסה אל הכוכבים', 'fly.to': 'לטוס לשם', 'fly.toName': 'לטוס אל {name}', 'fly.flyingTo': 'בדרך אל {name}', 'fly.turning': 'פונים אל {name}',
   'fly.free': 'טיסה חופשית', 'fly.nearEarth': 'ליד כדור הארץ', 'fly.deep': 'בין הכוכבים', 'fly.fromSun': '{d} מהשמש',
   'fly.speed': 'מהירות', 'fly.xc': 'פי {n} ממהירות האור', 'fly.pctC': '{n}% ממהירות האור', 'fly.left': 'נשאר לטוס', 'fly.lightTakes': 'במהירות האור הדרך הזו נמשכת',

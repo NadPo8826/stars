@@ -3,10 +3,11 @@
 // see core/space.ts and sky/FlightRenderer.ts.
 import { useEffect, useRef, useState } from 'react';
 import * as A from 'astronomy-engine';
-import { FlightRenderer, type FlightHud } from '../sky/FlightRenderer';
+import { FlightRenderer, type Body, type FlightHud } from '../sky/FlightRenderer';
 import { allStarFacts } from '../core/content';
 import { getObj, nameOf } from '../core/catalog';
-import { skyMatrix } from '../core/astro';
+import { mulT, skyMatrix, worldFromAltAz } from '../core/astro';
+import { PLANETS } from '../data/planets';
 import { closeFlight, simNow, toast, useApp } from '../core/store';
 import { fmtDuration, fmtNum, fmtSmart, langDef, loc, t, useT } from '../core/i18n';
 import type { StringKey } from '../core/i18n/en';
@@ -36,6 +37,21 @@ const lightTime = (pc: number) => {
   const s = pc * LIGHT_S_PER_PC, y = s / 31557600;
   return s < 60 ? t('u.lightSec', { n: fmtNum(s, 1) }) : y >= 10 ? t('u.years', { n: fmtNum(Math.round(y)) }) : y >= 2 ? t('u.years', { n: fmtNum(y, 1) }) : fmtDuration(s * 1000);
 };
+/** The planets and the Moon where they are at a moment, in parsecs from the Sun (J2000 equatorial), Earth first. */
+const BODY_LOOK: [string, A.Body | null, [number, number, number], number][] = [
+  ['earth', A.Body.Earth, [0.45, 0.62, 0.95], 0.434], ['moon', null, [0.78, 0.77, 0.74], 0.12], ['planet:mercury', A.Body.Mercury, [0.72, 0.69, 0.66], 0.142],
+  ['planet:venus', A.Body.Venus, [0.98, 0.92, 0.76], 0.689], ['planet:mars', A.Body.Mars, [0.93, 0.52, 0.33], 0.17], ['planet:jupiter', A.Body.Jupiter, [0.90, 0.80, 0.66], 0.538],
+  ['planet:saturn', A.Body.Saturn, [0.93, 0.84, 0.6], 0.499], ['planet:uranus', A.Body.Uranus, [0.67, 0.89, 0.92], 0.488], ['planet:neptune', A.Body.Neptune, [0.45, 0.6, 0.98], 0.442],
+];
+const EARTH_KM = 12742;
+function solarSystem(date: Date, names: (id: string) => string): Body[] {
+  const tm = A.MakeTime(date), e = A.HelioVector(A.Body.Earth, tm), m = A.GeoVector(A.Body.Moon, tm, false);
+  return BODY_LOOK.map(([id, body, rgb, albedo]) => {
+    const v = body ? A.HelioVector(body, tm) : { x: e.x + m.x, y: e.y + m.y, z: e.z + m.z };
+    const km = id === 'earth' ? EARTH_KM : PLANETS[id].body.diameterKm;
+    return { id, name: names(id), pos: [v.x / AU_PER_PC, v.y / AU_PER_PC, v.z / AU_PER_PC] as V3, rPc: km / 2 / 1.495978707e8 / AU_PER_PC, rgb, albedo };
+  });
+}
 const speedLabel = (c: number) => c === 1 ? 'c' : c === 1e3 ? '1,000c' : c === 1e6 ? '1M c' : '1B c';
 
 export function FlightView() {
@@ -44,6 +60,7 @@ export function FlightView() {
 }
 
 function Flight({ target }: { target: string | null }) {
+  const bodyName = (id: string) => id === 'earth' ? t('fly.earth') : nameOf(getObj(useApp.getState().catalog!, id), useApp.getState().lang);
   const tt = useT(), lang = useApp(s => s.lang), mode = useApp(s => s.mode), catalog = useApp(s => s.catalog)!;
   const glRef = useRef<HTMLCanvasElement>(null), lblRef = useRef<HTMLCanvasElement>(null), box = useRef<HTMLDivElement>(null);
   const fr = useRef<FlightRenderer | null>(null), spRef = useRef<Space | null>(null);
@@ -58,27 +75,28 @@ function Flight({ target }: { target: string | null }) {
       if (!live || !glRef.current || !lblRef.current) return;
       spRef.current = sp;
       const s = useApp.getState(), now = new Date(simNow()), h = useHud.getState();
-      // The ship starts where Earth is today (one astronomical unit from the Sun), facing where the sky view faced.
-      const e = A.HelioVector(A.Body.Earth, A.MakeTime(now)), start: V3 = [e.x / AU_PER_PC, e.y / AU_PER_PC, e.z / AU_PER_PC];
+      // The ship starts just above Earth, where Earth is today, facing where the sky view faced: Earth is behind it.
+      const sky = skyMatrix(now, s.location.lat, s.location.lon), bodies = solarSystem(now, bodyName), fwd = mulT(sky, worldFromAltAz(h.alt, h.az));
+      const back = 0.0006 / AU_PER_PC, start: V3 = [bodies[0].pos[0] - fwd[0] * back, bodies[0].pos[1] - fwd[1] * back, bodies[0].pos[2] - fwd[2] * back];
       let r: FlightRenderer;
-      try { r = new FlightRenderer(glRef.current, lblRef.current, sp, catalog, { sky: skyMatrix(now, s.location.lat, s.location.lon), start, az: h.az, alt: h.alt, fov: h.fov }); }
+      try { r = new FlightRenderer(glRef.current, lblRef.current, sp, catalog, { sky, start, bodies, az: h.az, alt: h.alt, fov: h.fov }); }
       catch { toast(t('fly.failed')); closeFlight(); return; }
       fr.current = r;
       for (const [id, fx] of Object.entries(facts)) { const i = indexOf(sp, id); if (i !== null) r.facts.set(i, fx); }
-      r.labels = { sun: nameOf(getObj(catalog, 'sun'), s.lang), earth: t('fly.earth') };
+      r.labels = { sun: nameOf(getObj(catalog, 'sun'), s.lang), earth: t('fly.earth') }; r.fmtDist = fmtDist;
       const d = langDef(s.lang); r.setLanguage(s.lang, d.body, d.dir === 'rtl');
       r.mode = s.mode; r.yawOffset = s.compassTrim;
       if (skyRef.current) skyRef.current.onSensor = q => r.setSensorQuaternion(q);
       r.onHud = setHud;
       r.onArrive = i => {
         vibrate(30);
-        if (i < 0) { setArrival(null); return; }
+        if (i < 0) { setArrival({ i, ph: { tempK: 0, lumSun: 0, radiusSun: 0, measured: true }, facts: true }); return; }
         const ph = r.physics(i); setArrival({ i, ph, facts: !!r.facts.get(i)?.radiusSun });
       };
       const fit = () => { const el = box.current; if (el) r.resize(el.clientWidth || 1, el.clientHeight || 1); };
       ro = new ResizeObserver(fit); ro.observe(box.current!); fit();
       if (target) {
-        const i = indexOf(sp, target);
+        const b = BODY_LOOK.findIndex(x => x[0] === target), i = b >= 0 ? -b - 1 : indexOf(sp, target);
         if (i !== null) { setHint(false); window.setTimeout(() => { if (live) { vibrate(15); r.flyTo(i); } }, 700); } else toast(t('fly.tooFar'), 4200);
       }
       let last = performance.now();
@@ -92,7 +110,7 @@ function Flight({ target }: { target: string | null }) {
       fr.current?.dispose(); fr.current = null;
     };
   }, []);
-  useEffect(() => { const r = fr.current; if (!r) return; const d = langDef(lang); r.setLanguage(lang, d.body, d.dir === 'rtl'); r.labels = { sun: nameOf(getObj(catalog, 'sun'), lang), earth: t('fly.earth') }; }, [lang]);
+  useEffect(() => { const r = fr.current; if (!r) return; const d = langDef(lang); r.setLanguage(lang, d.body, d.dir === 'rtl'); r.labels = { sun: nameOf(getObj(catalog, 'sun'), lang), earth: t('fly.earth') }; r.bodies.forEach(b => { b.name = bodyName(b.id); }); }, [lang]);
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') closeFlight(); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, []);
 
   // ---- touch: one finger looks around, two fingers zoom, a tap picks a star
@@ -116,15 +134,18 @@ function Flight({ target }: { target: string | null }) {
     if (!r || was !== 1 || g.current.moved >= 6 || performance.now() - g.current.t0 > 450) return;
     const b = box.current!.getBoundingClientRect(); setPicked(r.pick(e.clientX - b.left, e.clientY - b.top)); setHint(false);
   };
+  // Edge arrows (home, target) keep clear of the panels at the bottom.
+  const foot = useRef<HTMLDivElement>(null);
+  useEffect(() => { const r = fr.current, el = foot.current, b = box.current; if (r && el && b) r.insetBottom = b.getBoundingClientRect().bottom - el.getBoundingClientRect().top; });
   const onWheel = (e: React.WheelEvent) => fr.current?.zoomBy(Math.exp(-e.deltaY * 0.0015));
 
   const sp = spRef.current, r = fr.current;
-  const name = (i: number | null) => { if (i === null || !sp) return ''; if (i < 0) return tt('fly.earth'); const id = idOf(sp, i); return id ? nameOf(getObj(catalog, id), lang) : extraName(sp, i, lang) || tt('fly.unnamed'); };
+  const name = (i: number | null) => { if (i === null || !sp) return ''; if (i < 0) return r?.bodies[-i - 1]?.name ?? tt('fly.earth'); const id = idOf(sp, i); return id ? nameOf(getObj(catalog, id), lang) : extraName(sp, i, lang) || tt('fly.unnamed'); };
   const go = (i: number) => { setArrival(null); setCruise(0); setPicked(null); setHint(false); vibrate(15); r?.flyTo(i); };
   const speed = (c: number) => { setArrival(null); setCruise(c); setHint(false); r?.setCruise(c); if (c) vibrate(10); };
   const choice = picked ?? (hud && hud.phase !== 'auto' && hud.phase !== 'turn' && hud.aim !== null && hud.aim !== hud.target ? hud.aim : null);
   const flying = hud?.phase === 'auto' || hud?.phase === 'turn';
-  const atHome = !!hud && !!r && Math.hypot(r.obs[0] - r.home[0], r.obs[1] - r.home[1], r.obs[2] - r.home[2]) < 1e-6;
+  const atHome = !!hud && !!r && Math.hypot(r.obs[0] - r.home[0], r.obs[1] - r.home[1], r.obs[2] - r.home[2]) < 0.002 / AU_PER_PC;
 
   // Title and line under it.
   let title = '', sub = '';
@@ -137,11 +158,19 @@ function Flight({ target }: { target: string | null }) {
   }
   // What the Sun looks like from where the ship is.
   let sunLine = '';
-  if (arrival && r) {
+  if (arrival && r && arrival.i >= 0) {
     const o = r.obs, d = Math.hypot(...o), m = apparentMag(4.83, d), con = getObj(catalog, 'con:' + constellationOf([-o[0], -o[1], -o[2]]));
     sunLine = m <= 6.5 ? tt('fly.sunFrom', { m: fmtNum(m, 1).replace('-', '−'), con: con ? nameOf(con, lang) : '' }) : tt('fly.sunFromFaint', { m: fmtNum(m, 1) });
   }
-  const arrivalTiles = arrival ? (() => {
+  const arrivalTiles = arrival && arrival.i < 0 && r ? (() => {
+    // A planet (or the Moon, or Earth): its size, its day and its moons, from NASA's fact sheets.
+    const B = r.bodies[-arrival.i - 1], f = PLANETS[B.id], km = B.id === 'earth' ? EARTH_KM : f.body.diameterKm;
+    return { kind: tt(B.id === 'moon' ? 'kind.moon' : 'kind.planet'), tiles: [
+      { v: tt('u.km', { n: fmtNum(km) }), k: tt('p.diameter') },
+      { v: B.id === 'earth' ? tt('u.hours', { n: 24 }) : f.body.dayHours < 100 ? tt('u.hours', { n: fmtSmart(f.body.dayHours) }) : tt('u.days', { n: fmtSmart(f.body.dayHours / 24) }), k: tt('d3.day') },
+      B.id === 'moon' ? { v: fmtDist(Math.hypot(B.pos[0] - r.home[0], B.pos[1] - r.home[1], B.pos[2] - r.home[2])), k: tt('small.fromEarth') } : { v: fmtNum(B.id === 'earth' ? 1 : f.body.moons), k: tt('p.moons') },
+    ] };
+  })() : arrival ? (() => {
     const ty = starType(arrival.ph.tempK, null), kind = tt(`d3.size.${arrival.ph.radiusSun > 100 ? 'super' : arrival.ph.radiusSun > 8 ? 'giant' : ty.size}` as StringKey, { c: tt(`d3.col.${ty.colour}` as StringKey) });
     return { kind, tiles: [
       { v: tt('d3.times', { n: fmtSmart(arrival.ph.radiusSun) }), k: tt('d3.sizeVsSun') },
@@ -164,12 +193,13 @@ function Flight({ target }: { target: string | null }) {
           <div className="eyebrow plain">{sub}</div>
           <h1 className="display">{title}</h1>
         </div>}
-        {hud && <div className="fl-foot">
+        {hud && <div className="fl-foot" ref={foot}>
           {hint && <div className="fl-hint">{tt('fly.hint')}</div>}
           {arrival && arrivalTiles && hud.phase === 'arrived' && <div className="fl-card glass" onClick={() => setArrival(null)}>
             <div className="eyebrow plain">{tt('fly.arrived')} · {arrivalTiles.kind}</div>
             <div className="tiles three">{arrivalTiles.tiles.map((x, i) => <div className="tile" key={i}><Fit>{x.v}</Fit><span>{x.k}</span></div>)}</div>
-            <p className="fl-fact">{sunLine} {tt('fly.lightAge', { t: lightTime(Math.hypot(...r!.posOf(arrival.i))) })}{arrival.facts ? '' : ' ' + tt('fly.estimate')}</p>
+            {arrival.i >= 0 && <p className="fl-fact">{sunLine} {tt('fly.lightAge', { t: lightTime(Math.hypot(...r!.posOf(arrival.i))) })}{arrival.facts ? '' : ' ' + tt('fly.estimate')}</p>}
+            {arrival.i < 0 && <p className="fl-fact">{tt('fly.sunLight', { t: lightTime(Math.hypot(...r!.posOf(arrival.i))) })}</p>}
           </div>}
           <div className="fl-sheet glass">
             {!(arrival && hud.phase === 'arrived') && <div className="tiles three">
@@ -182,11 +212,13 @@ function Flight({ target }: { target: string | null }) {
                 : <div className="tile"><Fit>{fmtDist(hud.fromSun)}</Fit><span>{tt('fly.fromSun', { d: '' }).trim()}</span></div>}
             </div>}
             <div className="fl-speeds" role="group" aria-label={tt('fly.speeds')}>
-              <button className={cruise === 0 && !flying ? 'on' : ''} onClick={() => { speed(0); r?.stop(); }}>{tt('fly.stop')}</button>
+              <button className={cruise === 0 && !flying ? 'on' : ''} onClick={() => speed(0)}>{tt('fly.stop')}</button>
               {SPEEDS.map(c => <button key={c} className={cruise === c && !flying ? 'on' : ''} onClick={() => speed(c)}>{speedLabel(c)}</button>)}
             </div>
             <div className="fl-actions">
-              {choice !== null && (choice !== 0 || hud.fromSun * AU_PER_PC > 2)
+              {flying || hud.phase === 'free'
+                ? <button className="primary fl-stop" onClick={() => { setCruise(0); r?.stop(); vibrate(20); }}><Icon name="pause" size={18} />{tt('fly.stop')}</button>
+                : choice !== null && (choice !== 0 || hud.fromSun * AU_PER_PC > 2)
                 ? <button className="primary" onClick={() => go(choice!)}><Icon name="go" size={18} />{tt('fly.toName', { name: name(choice) })}</button>
                 : <button className="primary" disabled><Icon name="go" size={18} />{tt('fly.to')}</button>}
               {!atHome && <button className="secondary" onClick={() => go(-1)}>{tt('fly.home')}</button>}

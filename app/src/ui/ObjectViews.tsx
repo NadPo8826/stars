@@ -135,7 +135,7 @@ export function ObjectSheet() {
         {isSat && <button className="secondary" onClick={() => push({ name: 'when', id })}>{tt('when.passesShort')}</button>}
         {!minor && <button className="secondary" onClick={() => push({ name: 'object', id })}>{!has3d(id) && <Icon name="info" size={18} />}{tt('obj.details')}</button>}
         {has3d(id) && <Open3DButton id={id} />}
-        {(id === 'sun' || id.startsWith('star:')) && <button className="secondary d3-btn fl-btn" aria-label={tt('fly.toName', { name: info.name })} onClick={() => openFlight(id === 'sun' ? null : id)}><Icon name="rocket" size={20} /></button>}
+        {(id === 'sun' || id === 'moon' || id.startsWith('star:') || (id.startsWith('planet:') && id !== 'planet:pluto')) && <button className="secondary d3-btn fl-btn" aria-label={tt('fly.toName', { name: info.name })} onClick={() => openFlight(id === 'sun' ? null : id)}><Icon name="rocket" size={20} /></button>}
       </div>
     </section>
   );
