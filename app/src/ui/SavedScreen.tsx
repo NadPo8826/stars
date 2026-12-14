@@ -8,7 +8,8 @@ import type { ObjId } from '../core/types';
 import { Chevron, hiddenHint, objInfo, orbStyle, useTick, type ObjInfo } from './common';
 import { jumpTo } from './ComingUp';
 import { Icon } from './icons';
-import { Bell, markLines, SkyIcon } from './marks';
+import { Bell, dayTime, markLines, SkyIcon } from './marks';
+import { openNotificationSettings, useAlertStatus } from '../core/alerts';
 
 function Rows({ ids }: { ids: ObjId[] }) {
   const infos = ids.map(id => objInfo(id)).filter((x): x is ObjInfo => !!x);
@@ -28,7 +29,8 @@ function Rows({ ids }: { ids: ObjId[] }) {
 
 /** What the user marked with the bell: this week's first, then the rest. */
 function Events() {
-  const tt = useT(), marks = useApp(s => s.marks), plus = can('alerts', useEntitlements(s => s.tier)), now = Date.now();
+  const tt = useT(), marks = useApp(s => s.marks), plus = can('alerts', useEntitlements(s => s.tier)), now = Date.now(), alerts = useAlertStatus();
+  const next = alerts.next.find(a => a.at > now);
   const live = marks.filter(m => (m.end ?? m.at) > now - 30 * 60e3), week = live.filter(m => m.at < now + 7 * 86400e3), later = live.filter(m => m.at >= now + 7 * 86400e3);
   // A dated event opens the sky of that moment. Anything else opens the object's own list of times.
   const open = (m: Mark) => { if (m.kind === 'event') withFeature('timeTravel', () => jumpTo(new Date(m.at), m.obj)); else if (m.obj) push({ name: 'when', id: m.obj }); };
@@ -53,7 +55,8 @@ function Events() {
       {week.length > 0 && <><div className="label">{tt('saved.week')}</div>{rows(week)}</>}
       {later.length > 0 && <><div className="label">{tt('saved.later')}</div>{rows(later)}</>}
       {!isNative ? <div className="note quiet">{tt('saved.alertsSoon')}</div>
-        : plus ? <div className="note quiet">{tt('saved.alertsOn')}</div>
+        : plus ? (alerts.state === 'off' ? <button className="quota" onClick={() => void openNotificationSettings()}><Icon name="bell" size={14} /> {tt('saved.alertsOff')} {tt('alert.openSettings')}</button>
+          : <div className="note quiet">{next ? tt('saved.nextReminder', { title: next.title, when: dayTime(new Date(next.at)) }) : tt('saved.alertsOn')}</div>)
         : <button className="quota" onClick={() => openPaywall('alerts')}><Icon name="lock" size={14} /> {tt('saved.alertsPlus')}</button>}
     </>
   );

@@ -1,6 +1,7 @@
 // Sky alerts (store apps only): notifications the phone shows by itself, with no server involved.
 // Each time the app opens, the next week of Space Station passes and the next months of events are worked out for the
 // person's place and handed to the phone, replacing whatever was waiting from last time.
+import { create } from 'zustand';
 import { can, useEntitlements } from './entitlements';
 import { showerById, upcomingEvents } from './events';
 import { compassName, fmtTime, t } from './i18n';
@@ -19,6 +20,24 @@ export const setMarkText = (f: typeof markText) => { markText = f; };
 
 export interface PlannedAlert { at: Date; title: string; body: string; obj: ObjId | null; when: number; }
 
+/** What the phone was last handed, for the screens: 'off' when notifications are switched off for the app,
+ *  'none' when nothing is waiting, otherwise the reminders now waiting on the phone, soonest first. */
+export const useAlertStatus = create<{ state: 'unknown' | 'off' | 'none' | 'set'; next: { at: number; title: string }[] }>(() => ({ state: 'unknown', next: [] }));
+
+/** Reminders whose usual moment had already gone by when the thing was marked (say, a shower marked at 21:00 whose
+ *  reminder is at 20:30 that evening) come once, a minute and a half later, instead of never. Their time is kept so
+ *  that opening the app again neither repeats nor loses them. */
+const LATE_KEY = 'starloom.lateAlerts', LATE_GAP = 90e3;
+const lateTimes = (): Record<string, number> => { try { return JSON.parse(localStorage.getItem(LATE_KEY) || '{}') as Record<string, number>; } catch { return {}; } };
+function lateAt(key: string, now: number, before: number): number | null {
+  const all = lateTimes(), keep: Record<string, number> = {};
+  for (const [k, v] of Object.entries(all)) if (v > now - 3 * 86400e3) keep[k] = v;
+  const at = keep[key] ?? now + LATE_GAP;
+  if (at >= before) return null;
+  keep[key] = at; try { localStorage.setItem(LATE_KEY, JSON.stringify(keep)); } catch { /* storage may be blocked */ }
+  return at;
+}
+
 /** Everything worth a notification from now on, for the place and the switches in the app's state. */
 export function plannedAlerts(now = new Date()): PlannedAlert[] {
   const { alerts, location: { lat, lon } } = useApp.getState(), out: PlannedAlert[] = [], soon = now.getTime() + 60e3;
@@ -34,7 +53,9 @@ export function plannedAlerts(now = new Date()): PlannedAlert[] {
     else if ((e.kind === 'solar' || e.kind === 'lunar') && alerts.events) out.push({ at: new Date(e.at.getTime() - 3600e3), when: e.at.getTime(), obj: e.target, title: t('alert.at', { title: e.title, time: fmtTime(e.at) }), body: e.detail });
   }
   // What the user marked with the bell. Skipped where one of the switches above already covers the same moment.
-  const covered = (m: Mark) => out.some(a => a.obj === m.obj && Math.abs(a.when - m.at) < (m.kind === 'pass' ? 5 * 60e3 : 86400e3));
+  // Only a switch alert still to come counts: one whose moment has gone by covers nothing.
+  const covered = (m: Mark) => out.some(a => a.at.getTime() > soon && a.obj === m.obj && Math.abs(a.when - m.at) < (m.kind === 'pass' ? 5 * 60e3 : 86400e3));
+  const marked = out.length;
   for (const m of useApp.getState().marks) {
     if (m.at < soon || covered(m)) continue;
     const { title, sub } = markText(m), day = new Date(m.at), evening = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 20, 30), eveBefore = new Date(evening.getTime() - (day.getHours() < 12 ? 86400e3 : 0));
@@ -43,6 +64,9 @@ export function plannedAlerts(now = new Date()): PlannedAlert[] {
     // Something that shows before dawn is announced the evening before, not in the small hours.
     else if (m.kind === 'back') out.push({ at: m.evening ? new Date(m.at - 30 * 60e3) : eveBefore, when: m.at, obj: m.obj, title, body: sub });
     else out.push({ at: m.evKind === 'solar' || m.evKind === 'lunar' ? new Date(m.at - 3600e3) : eveBefore, when: m.at, obj: m.obj, title, body: sub });
+    // Too late for the usual reminder but the thing itself is still ahead: remind once, shortly.
+    const a = out[out.length - 1];
+    if (out.length > marked && a.at.getTime() <= soon) { const at = lateAt(`${m.kind}|${m.obj}|${m.key ?? ''}|${m.at}`, now.getTime(), m.at); if (at) a.at = new Date(at); }
   }
   return out.filter(a => a.at.getTime() > soon).sort((a, b) => a.at.getTime() - b.at.getTime()).slice(0, 40);
 }
@@ -52,14 +76,32 @@ const plugin = async () => ({ LN: (await import('@capacitor/local-notifications'
 
 let running: Promise<void> | null = null, again = false;
 async function reschedule() {
-  const { LN } = await plugin(), waiting = (await LN.getPending()).notifications;
+  const { LN } = await plugin(), waiting = (await LN.getPending()).notifications.filter(n => n.id !== TEST_ID);
   if (waiting.length) await LN.cancel({ notifications: waiting.map(n => ({ id: n.id })) });
-  const a = useApp.getState().alerts;
-  if (!(a.iss || a.showers || a.events || useApp.getState().marks.length) || !can('alerts') || (await LN.checkPermissions()).display !== 'granted') return;
-  const list = plannedAlerts(); if (!list.length) return;
+  const a = useApp.getState().alerts, status = useAlertStatus.setState;
+  if (!(a.iss || a.showers || a.events || useApp.getState().marks.length) || !can('alerts')) return status({ state: 'none', next: [] });
+  if ((await LN.checkPermissions()).display !== 'granted') return status({ state: 'off', next: [] });
+  const list = plannedAlerts(); if (!list.length) return status({ state: 'none', next: [] });
   if (platform === 'android') await LN.createChannel({ id: CHANNEL, name: t('alert.channel'), importance: 3, visibility: 1, lightColor: '#F2C879' });
   await LN.schedule({ notifications: list.map((p, i) => ({ id: 100 + i, title: p.title, body: p.body, largeBody: p.body, channelId: CHANNEL, smallIcon: 'ic_stat_star', iconColor: '#F2C879',
     schedule: { at: p.at, allowWhileIdle: true }, extra: { obj: p.obj, when: p.when } })) });
+  status({ state: 'set', next: list.map(p => ({ at: p.at.getTime(), title: p.title })) });
+}
+
+const TEST_ID = 99;
+/** Sends one notification a few seconds from now, so the person can see that reminders reach them.
+ *  Asks for permission first if needed; false means notifications are off. */
+export async function sendTestAlert(): Promise<boolean> {
+  if (!isNative) return false;
+  try {
+    const { LN } = await plugin(); let p = await LN.checkPermissions(); if (p.display !== 'granted') p = await LN.requestPermissions();
+    if (p.display !== 'granted') return false;
+    if (platform === 'android') await LN.createChannel({ id: CHANNEL, name: t('alert.channel'), importance: 3, visibility: 1, lightColor: '#F2C879' });
+    await LN.schedule({ notifications: [{ id: TEST_ID, title: t('alert.testTitle'), body: t('alert.testBody'), channelId: CHANNEL, smallIcon: 'ic_stat_star', iconColor: '#F2C879',
+      schedule: { at: new Date(Date.now() + 5000), allowWhileIdle: true } }] });
+    refreshAlertsSoon();
+    return true;
+  } catch { return false; }
 }
 /** Replaces the waiting notifications with a fresh set. Safe to call often: calls made while one is running are folded into a single rerun. */
 export function refreshAlerts(): Promise<void> {
