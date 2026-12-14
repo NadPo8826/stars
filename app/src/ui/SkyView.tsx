@@ -220,9 +220,9 @@ export function Chrome() {
             </button>
           </div>
           <div className="row-gap">
-            <button className="round glass" aria-label={tt('fly.open')} onClick={() => openFlight(null)}><Icon name="rocket" size={19} /></button>
-            <button className={'round glass' + (s.night ? ' on' : '')} aria-label={tt('settings.night')} aria-pressed={s.night} onClick={() => withFeature('nightVision', () => useApp.setState({ night: !s.night }))}><Icon name="eye" size={18} /></button>
-            <button className="round glass" aria-label={tt('settings.title')} onClick={() => push({ name: 'settings' })}><Icon name="gear" size={19} /></button>
+            <button className="round glass flybtn" aria-label={tt('fly.open')} onClick={() => openFlight(null)}><Icon name="rocket" size={19} /></button>
+            <div className="row-gap eyegear"><button className={'round glass' + (s.night ? ' on' : '')} aria-label={tt('settings.night')} aria-pressed={s.night} onClick={() => withFeature('nightVision', () => useApp.setState({ night: !s.night }))}><Icon name="eye" size={18} /></button>
+            <button className="round glass" aria-label={tt('settings.title')} onClick={() => push({ name: 'settings' })}><Icon name="gear" size={19} /></button></div>
           </div>
         </div>
         <div className="heading">

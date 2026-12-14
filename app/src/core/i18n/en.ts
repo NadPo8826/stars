@@ -318,6 +318,7 @@ export const en = {
   'fly.sunLight': 'Sunlight takes {t} to get here.',
   'fly.launch': 'Lifting off', 'fly.landing': 'Coming home', 'fly.probe': 'Spacecraft speed (Voyager 1, 17 km/s)',
   'fly.height': 'Height above Earth',
+  'intro.flyTitle': 'Fly to the stars', 'intro.fly': 'Take off from where you are and fly through the real galaxy: to any star or planet on autopilot, or wherever you point. Real distances and sizes, at up to a billion times the speed of light.',
   'fly.open': 'Fly to the stars', 'fly.to': 'Fly there', 'fly.toName': 'Fly to {name}', 'fly.flyingTo': 'Flying to {name}', 'fly.turning': 'Turning toward {name}',
   'fly.free': 'Free flight', 'fly.nearEarth': 'Near Earth', 'fly.deep': 'Between the stars', 'fly.fromSun': '{d} from the Sun',
   'fly.speed': 'Speed', 'fly.xc': '{n} × light speed', 'fly.pctC': '{n}% of light speed', 'fly.left': 'Still to go', 'fly.lightTakes': 'At light speed this trip takes',
