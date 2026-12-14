@@ -715,8 +715,8 @@ img.sunphoto { filter: sepia(1) saturate(3.4) hue-rotate(-14deg) brightness(1.04
 .fl-card .eyebrow { text-align: center; color: var(--gold-soft); }
 .fl-sheet .tile span, .fl-card .tile span { line-height: 1.25; padding: 0 2px; }
 .fl-fact { font-size: 13.5px; line-height: 1.45; color: var(--soft); text-align: center; padding: 0 4px; }
-.fl-speeds { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 4px; border-radius: 20px; background: var(--tile); }
-.fl-speeds button { min-height: 36px; border-radius: 16px; font-size: 13px; font-weight: 500; color: var(--soft); white-space: nowrap; }
+.fl-speeds { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; padding: 4px; border-radius: 20px; background: var(--tile); }
+.fl-speeds button { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; border-radius: 16px; font-size: 13px; font-weight: 500; color: var(--soft); white-space: nowrap; }
 .fl-speeds button.on { background: var(--gold); color: var(--gold-ink); font-weight: 600; }
 .fl-actions { display: flex; gap: 8px; }
 .fl-actions .primary { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

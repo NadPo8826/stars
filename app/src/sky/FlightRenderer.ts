@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { assetUrl, getObj, nameOf, type Catalog } from '../core/catalog';
 import { bvToRgb, DEG, equToVec, type Mat3 } from '../core/astro';
 import { STAR_FRAG } from './shaders';
+import { starMaterial } from './Stage3D';
 import {
   apparentMag, arrivalDistance, AU_PER_PC, extraName, idOf, LIGHT_S_PER_PC, nearest, physicsOf, RSUN_PC, tripDistance, tripSeconds,
   type Space, type StarPhysics, type V3,
@@ -104,7 +105,49 @@ void main() {
 
 /** A body of the solar system, where it is today (the flight's start), in parsecs from the Sun. Index -1 is Earth (home),
  *  -2, -3… the rest, in the order given. */
-export interface Body { id: string; name: string; pos: V3; rPc: number; rgb: [number, number, number]; albedo: number; }
+export interface Body {
+  id: string; name: string; pos: V3; rPc: number; rgb: [number, number, number]; albedo: number;
+  /** Surface map (in public/data/3d), the night-side lights map, the colour of the air at the edge, and Saturn's rings. */
+  tex: string; night?: string; air?: string; ring?: boolean;
+  /** How the body is turned now: its own axes (longitude 0, north pole, longitude 90° W) in J2000 equatorial axes, column by column. */
+  orient: number[];
+}
+/** Stand-in targets for the lift-off and the landing (not stars). */
+export const LAUNCH = -999, LANDED = -998;
+/** Height above the ground where the flight starts and ends, parsecs (2 km). */
+const GROUND_ALT = 2 / 3.0857e13;
+/** Height the lift-off climbs to before the ship is free, parsecs (40,000 km). */
+const ORBIT_ALT = 40000 / 3.0857e13;
+
+const PLANET_VERT = /* glsl */ `
+varying vec2 vUv; varying vec3 vN; varying vec3 vW;
+void main() { vUv = uv; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
+/** A planet in sunlight: its real map, a soft terminator, city lights on Earth's night side and a thin rim of air. */
+const PLANET_FRAG = /* glsl */ `
+uniform sampler2D map; uniform sampler2D night; uniform float hasNight; uniform vec3 L; uniform vec3 air; uniform float airK; uniform float ready;
+varying vec2 vUv; varying vec3 vN; varying vec3 vW;
+void main() {
+  vec3 n = normalize(vN), v = normalize(cameraPosition - vW);
+  float d = dot(n, L), diff = max(d, 0.0), tw = smoothstep(-0.1, 0.15, d);
+  vec3 day = mix(vec3(0.5), texture2D(map, vUv).rgb, ready);
+  vec3 col = day * (diff * 1.1 + 0.012);
+  if (hasNight > 0.5) { vec3 nl = texture2D(night, vUv).rgb; col += nl * nl * vec3(1.6, 1.3, 0.9) * (1.0 - tw); }
+  float rim = pow(1.0 - max(dot(n, v), 0.0), 2.5);
+  col += air * rim * airK * smoothstep(-0.2, 0.35, d);
+  gl_FragColor = vec4(col, 1.0);
+  #include <colorspace_fragment>
+}`;
+/** The glow of the air just outside a planet's sunlit edge. */
+const AIR_FRAG = /* glsl */ `
+uniform vec3 c; uniform vec3 L; uniform float k;
+varying vec2 vUv; varying vec3 vN; varying vec3 vW;
+void main() {
+  vec3 n = normalize(vN), v = normalize(cameraPosition - vW);
+  float f = pow(clamp(1.0 - abs(dot(n, v)) , 0.0, 1.0), 4.0) * smoothstep(0.98, 0.55, abs(dot(n, v)) + 0.0);
+  float lit = smoothstep(-0.25, 0.45, dot(n, L));
+  gl_FragColor = vec4(c, clamp(f * lit * k, 0.0, 1.0));
+}`;
+
 const HOME_RGB = '#9CCBFF';
 
 export interface FlightHud {
@@ -112,24 +155,34 @@ export interface FlightHud {
   fromSun: number;
   /** Speed as a multiple of the speed of light. */
   speedC: number;
-  phase: 'idle' | 'turn' | 'auto' | 'free' | 'arrived';
+  phase: 'idle' | 'turn' | 'auto' | 'free' | 'arrived' | 'launch' | 'land';
   /** Star the autopilot is flying to (negative: a body of the solar system, -1 is Earth), or null. */
   target: number | null;
   /** Distance left to the target, parsecs, and seconds left on screen. */
   left: number; secondsLeft: number;
   /** Length of the whole trip, parsecs (for "light would take …"). */
   trip: number;
+  /** Distance from the centre of the Earth, parsecs. */
+  fromEarth: number;
   /** The star nearest the ship other than the Sun, and how far it is. */
   near: number; nearD: number;
   /** Star at the middle of the view, if one is there. */
   aim: number | null;
 }
 
-interface Trip { from: V3; dir: V3; D: number; stop: number; dur: number; t: number; target: number; turn: number; q0: THREE.Quaternion | null; q1: THREE.Quaternion | null; }
+interface Trip {
+  from: V3; dir: V3; D: number; stop: number; dur: number; t: number; target: number; turn: number; q0: THREE.Quaternion | null; q1: THREE.Quaternion | null;
+  /** 'launch' and 'land' go straight up or down above the user's place, by height (h0 → h1) rather than by distance. */
+  kind: 'trip' | 'launch' | 'land'; h0?: number; h1?: number;
+  /** A slow turn of the view while it moves (dragging mode only): from q0 to q1 over the part of the trip from `lookFrom` on. */
+  look?: { q0: THREE.Quaternion; q1: THREE.Quaternion; from: number } | null;
+  /** What to do when it ends. */
+  then?: (() => void) | null;
+}
 
 export class FlightRenderer {
   private gl: THREE.WebGLRenderer; private ctx: CanvasRenderingContext2D;
-  private scene = new THREE.Scene(); private cam = new THREE.PerspectiveCamera(60, 1, 0.1, 1000);
+  private scene = new THREE.Scene(); private cam = new THREE.PerspectiveCamera(60, 1, 0.0005, 1000);
   private space = new THREE.Group(); private skyM = new THREE.Matrix4(); private skyInv = new THREE.Matrix4();
   private pointMat!: THREE.ShaderMaterial; private trailMat!: THREE.ShaderMaterial;
   private discs: { mesh: THREE.Mesh; mat: THREE.ShaderMaterial; i: number }[] = [];
@@ -139,6 +192,8 @@ export class FlightRenderer {
   /** Earth's place when the flight started: "home". */
   readonly home: V3;
   readonly bodies: Body[];
+  /** Straight up at the user's place (J2000 unit vector), the point 2 km above it, and the view the sky screen had there. */
+  private zen: V3; readonly ground: V3; private groundQ: THREE.Quaternion;
   mode: 'touch' | 'sensor' = 'touch'; yawOffset = 0;
   az = 0; alt = 0; fov = 65;
   private sensorQ = new THREE.Quaternion(); private hasSensorQ = false;
@@ -159,15 +214,22 @@ export class FlightRenderer {
   /** Measured star data by index (facts.json), filled in by the screen. */
   facts = new Map<number, Partial<StarPhysics> & { tempK?: number; lumSun?: number; radiusSun?: number }>();
 
-  constructor(canvas: HTMLCanvasElement, overlay: HTMLCanvasElement, private sp: Space, private cat: Catalog, opt: { sky: Mat3; start: V3; bodies: Body[]; az: number; alt: number; fov: number }) {
+  constructor(canvas: HTMLCanvasElement, overlay: HTMLCanvasElement, private sp: Space, private cat: Catalog, opt: { sky: Mat3; bodies: Body[]; az: number; alt: number; fov: number }) {
     this.gl = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
     this.gl.setClearColor(0x02030a, 1);
     this.ctx = overlay.getContext('2d')!;
     const m = opt.sky; this.skyM.set(m[0], m[1], m[2], 0, m[3], m[4], m[5], 0, m[6], m[7], m[8], 0, 0, 0, 0, 1); this.skyInv.copy(this.skyM).transpose();
     this.space.matrixAutoUpdate = false; this.space.matrix.copy(this.skyM); this.scene.add(this.space);
-    this.bodies = opt.bodies; this.obs = [...opt.start]; this.home = [...opt.bodies[0].pos];
+    this.bodies = opt.bodies; this.home = [...opt.bodies[0].pos];
+    // The user's place: straight up from it is the zenith of the sky view (row 2 of the sky matrix, read back to J2000).
+    this.zen = [m[3], m[4], m[5]];
+    const E = this.home, rE = opt.bodies[0].rPc;
+    this.ground = [E[0] + this.zen[0] * (rE + GROUND_ALT), E[1] + this.zen[1] * (rE + GROUND_ALT), E[2] + this.zen[2] * (rE + GROUND_ALT)];
+    this.obs = [...this.ground];
     this.az = opt.az; this.alt = opt.alt; this.fov = clamp(opt.fov, 30, 90);
-    this.buildMilkyWay(); this.buildStars(); this.buildDiscs();
+    this.groundQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(this.alt * DEG, -this.az * DEG, 0, 'YXZ'));
+    this.cam.quaternion.copy(this.groundQ);
+    this.buildMilkyWay(); this.buildStars(); this.buildDiscs(); this.buildBodies(); this.buildStarBall();
   }
 
   setLanguage(lang: string, font: string, rtl: boolean) { this.lang = lang; this.font = font; this.rtl = rtl; }
@@ -223,6 +285,45 @@ export class FlightRenderer {
     }
   }
 
+  private bodyMeshes: { group: THREE.Group; mat: THREE.ShaderMaterial; air: THREE.Mesh | null; ring: THREE.Mesh | null; orient: THREE.Matrix4 }[] = [];
+  private buildBodies() {
+    const loader = new THREE.TextureLoader(), load = (f: string, mat: THREE.ShaderMaterial, key: string) => loader.load(assetUrl('data/3d/' + f), tex => {
+      tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; mat.uniforms[key].value = tex; if (key === 'map') mat.uniforms.ready.value = 1;
+    });
+    const geo = new THREE.SphereGeometry(1, 96, 64);
+    for (const B of this.bodies) {
+      // `transparent` puts the globes in the same drawing pass as the stars, so they are drawn after them and hide the stars behind.
+      const mat = new THREE.ShaderMaterial({ vertexShader: PLANET_VERT, fragmentShader: PLANET_FRAG, depthTest: true, depthWrite: true, transparent: true,
+        uniforms: { map: { value: null }, night: { value: null }, hasNight: { value: B.night ? 1 : 0 }, L: { value: new THREE.Vector3(1, 0, 0) },
+          air: { value: new THREE.Color(B.air ?? '#000000') }, airK: { value: B.air ? 0.55 : 0 }, ready: { value: 0 } } });
+      load(B.tex, mat, 'map'); if (B.night) load(B.night, mat, 'night');
+      const group = new THREE.Group(); group.matrixAutoUpdate = false; group.visible = false;
+      const ball = new THREE.Mesh(geo, mat); ball.renderOrder = 9; ball.frustumCulled = false; group.add(ball);
+      let air: THREE.Mesh | null = null, ring: THREE.Mesh | null = null;
+      if (B.air) {
+        air = new THREE.Mesh(new THREE.SphereGeometry(1.06, 96, 64), new THREE.ShaderMaterial({ vertexShader: PLANET_VERT, fragmentShader: AIR_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.BackSide,
+          uniforms: { c: { value: new THREE.Color(B.air) }, L: mat.uniforms.L, k: { value: 0.9 } } }));
+        air.renderOrder = 10; air.frustumCulled = false; group.add(air);
+      }
+      if (B.ring) {
+        // Saturn's rings, 1.24 to 2.27 planet radii, in the plane of its equator; the map runs from the inner edge outward.
+        const rg = new THREE.RingGeometry(1.24, 2.27, 160, 1), pos = rg.getAttribute('position'), uv = rg.getAttribute('uv');
+        for (let i = 0; i < pos.count; i++) { const r = Math.hypot(pos.getX(i), pos.getY(i)); uv.setXY(i, (r - 1.24) / (2.27 - 1.24), 0.5); }
+        const rm = new THREE.MeshBasicMaterial({ transparent: true, side: THREE.DoubleSide, depthWrite: false, color: 0xd8ccb0 });
+        loader.load(assetUrl('data/3d/saturn-ring.png'), tex => { tex.colorSpace = THREE.SRGBColorSpace; rm.map = tex; rm.needsUpdate = true; });
+        ring = new THREE.Mesh(rg, rm); ring.rotation.x = -Math.PI / 2; ring.renderOrder = 11; ring.frustumCulled = false; group.add(ring);
+      }
+      const o = B.orient, orient = new THREE.Matrix4().set(o[0], o[3], o[6], 0, o[1], o[4], o[7], 0, o[2], o[5], o[8], 0, 0, 0, 0, 1);
+      this.space.add(group); this.bodyMeshes.push({ group, mat, air, ring, orient });
+    }
+  }
+  /** The nearest star up close: a ball with a slowly boiling surface in its own colour (the 3D close-up's star). */
+  private starBall: { mesh: THREE.Mesh; i: number } | null = null;
+  private buildStarBall() {
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 64), new THREE.MeshBasicMaterial()); mesh.renderOrder = 8; mesh.frustumCulled = false; mesh.visible = false;
+    this.space.add(mesh); this.starBall = { mesh, i: -1 };
+  }
+
   resize(w: number, h: number) {
     this.w = w; this.h = h; this.dpr = Math.min(window.devicePixelRatio || 1, 2);
     this.gl.setPixelRatio(this.dpr); this.gl.setSize(w, h, false);
@@ -253,10 +354,10 @@ export class FlightRenderer {
   private stopFor(i: number) { return i < 0 ? this.bodies[-i - 1].rPc * 8 : arrivalDistance(this.physics(i).radiusSun); }
 
   /** Autopilot to a star (index), or home to Earth (-1). Dragging mode first turns the view toward it. */
-  flyTo(target: number) {
-    const to = this.posOf(target), d = [to[0] - this.obs[0], to[1] - this.obs[1], to[2] - this.obs[2]] as V3, D = Math.hypot(d[0], d[1], d[2]);
-    const stop = this.stopFor(target); this.cruise = 0; this.arrived = null;
-    if (D <= stop * 1.05) { this.trip = null; this.arrived = target; this.onArrive?.(target); return; }
+  flyTo(target: number, point: V3 | null = null, stopAt: number | null = null, then: (() => void) | null = null) {
+    const to = point ?? this.posOf(target), d = [to[0] - this.obs[0], to[1] - this.obs[1], to[2] - this.obs[2]] as V3, D = Math.hypot(d[0], d[1], d[2]);
+    const stop = stopAt ?? this.stopFor(target); this.cruise = 0; this.arrived = null; this.coast = null;
+    if (D <= stop * 1.05 || D <= 0) { this.trip = null; if (then) then(); else { this.arrived = target; this.onArrive?.(target); } return; }
     const dir: V3 = [d[0] / D, d[1] / D, d[2] / D];
     let q0: THREE.Quaternion | null = null, q1: THREE.Quaternion | null = null, turn = 0;
     if (this.mode === 'touch') {
@@ -265,7 +366,33 @@ export class FlightRenderer {
       q0 = this.cam.quaternion.clone(); q1 = new THREE.Quaternion().setFromEuler(new THREE.Euler(alt * DEG, -az * DEG, 0, 'YXZ'));
       turn = 300 + Math.min(1500, q0.angleTo(q1) / DEG * 12); this.turnTo = { az, alt };
     }
-    this.trip = { from: [...this.obs], dir, D, stop, dur: tripSeconds(D - stop) * 1000, t: 0, target, turn, q0, q1 };
+    this.trip = { kind: 'trip', from: [...this.obs], dir, D, stop, dur: tripSeconds(D - stop) * 1000, t: 0, target, turn, q0, q1, then };
+  }
+  /** A view that looks along a J2000 direction, raised by `raise` degrees (dragging mode). */
+  private lookQ(dir: V3, raise = 0) {
+    const w = new THREE.Vector3(...dir).normalize().applyMatrix4(this.skyM), alt = clamp(Math.asin(clamp(w.y, -1, 1)) / DEG + raise, -89.5, 89.5), az = (Math.atan2(w.x, -w.z) / DEG + 360) % 360;
+    return new THREE.Quaternion().setFromEuler(new THREE.Euler(alt * DEG, -az * DEG, 0, 'YXZ'));
+  }
+  private vertical(kind: 'launch' | 'land', h0: number, h1: number, dur: number, look: Trip['look'], then: (() => void) | null) {
+    this.cruise = 0; this.coast = null; this.arrived = null;
+    this.trip = { kind, from: [...this.obs], dir: [...this.zen], D: Math.abs(h1 - h0), stop: 0, dur, t: 0, target: kind === 'launch' ? LAUNCH : LANDED, turn: 0, q0: null, q1: null, h0, h1, look, then };
+  }
+  /** Lift-off from the user's place: straight up to 40,000 km, the Earth falling away below. With nothing else to do,
+   *  the view turns down at the end to watch the Earth shrink. */
+  launch(then: (() => void) | null = null) {
+    this.obs = [...this.ground];
+    const down: V3 = [-this.zen[0], -this.zen[1], -this.zen[2]];
+    const look = then ? null : { q0: this.groundQ.clone(), q1: this.lookQ(down, this.vfov() * 0.3), from: 0.3 };
+    this.vertical('launch', GROUND_ALT, ORBIT_ALT, 6500, look, then);
+  }
+  /** Home: to a point high above the user's place, then straight down to it, the view coming round to the sky it started with. */
+  land() {
+    const E = this.home, rE = this.bodies[0].rPc, top: V3 = [E[0] + this.zen[0] * (rE + ORBIT_ALT), E[1] + this.zen[1] * (rE + ORBIT_ALT), E[2] + this.zen[2] * (rE + ORBIT_ALT)];
+    const descend = () => {
+      const down: V3 = [-this.zen[0], -this.zen[1], -this.zen[2]];
+      this.vertical('land', ORBIT_ALT, GROUND_ALT, 6000, { q0: this.mode === 'touch' ? this.lookQ(down, this.vfov() * 0.2) : this.cam.quaternion.clone(), q1: this.groundQ.clone(), from: 0.5 }, null);
+    };
+    this.flyTo(-1, top, 0, descend);
   }
   private turnTo: { az: number; alt: number } | null = null;
   /** Free flight toward where the view points, at a multiple of the speed of light (0 stops). */
@@ -297,7 +424,11 @@ export class FlightRenderer {
       this.cam.quaternion.slerpQuaternions(tr.q0, tr.q1, e);
       if (tr.turn <= 0 && this.turnTo) { this.az = this.turnTo.az; this.alt = this.turnTo.alt; this.turnTo = null; }
       return;
-    } else this.cam.quaternion.setFromEuler(new THREE.Euler(this.alt * DEG, -this.az * DEG, 0, 'YXZ'));
+    } else if (tr && tr.look && tr.turn <= 0 && tr.t / tr.dur >= tr.look.from) {
+      const u = (tr.t / tr.dur - tr.look.from) / (1 - tr.look.from), e = u < 0.5 ? 4 * u ** 3 : 1 - (-2 * u + 2) ** 3 / 2;
+      this.cam.quaternion.slerpQuaternions(tr.look.q0, tr.look.q1, e);
+    } else if (tr && tr.look && tr.turn <= 0) this.cam.quaternion.copy(tr.look.q0);
+    else this.cam.quaternion.setFromEuler(new THREE.Euler(this.alt * DEG, -this.az * DEG, 0, 'YXZ'));
     const f = new THREE.Vector3(0, 0, -1).applyQuaternion(this.cam.quaternion);
     this.alt = Math.asin(clamp(f.y, -1, 1)) / DEG; this.az = (Math.atan2(f.x, -f.z) / DEG + 360) % 360;
   }
@@ -307,9 +438,19 @@ export class FlightRenderer {
     if (tr) {
       if (tr.turn <= 0) {
         tr.t = Math.min(tr.dur, tr.t + dt);
-        const s = tripDistance(tr.t / tr.dur, tr.D, tr.stop);
-        this.obs = [tr.from[0] + tr.dir[0] * s, tr.from[1] + tr.dir[1] * s, tr.from[2] + tr.dir[2] * s];
-        if (tr.t >= tr.dur) { const tg = tr.target; this.trip = null; this.arrived = tg; this.speedC = 0; this.onArrive?.(tg); }
+        if (tr.kind !== 'trip') {
+          // Up or down by height, evenly in its logarithm: a few kilometres a second near the ground, thousands higher up.
+          const u = tr.t / tr.dur, e = u * u * (3 - 2 * u), h = tr.h0! * Math.pow(tr.h1! / tr.h0!, e), E = this.home, r = this.bodies[0].rPc + h;
+          this.obs = [E[0] + this.zen[0] * r, E[1] + this.zen[1] * r, E[2] + this.zen[2] * r];
+        } else {
+          const s = tripDistance(tr.t / tr.dur, tr.D, tr.stop);
+          this.obs = [tr.from[0] + tr.dir[0] * s, tr.from[1] + tr.dir[1] * s, tr.from[2] + tr.dir[2] * s];
+        }
+        if (tr.t >= tr.dur) {
+          const tg = tr.target; this.trip = null; this.speedC = 0;
+          if (tr.look && this.mode === 'touch') { const f = new THREE.Vector3(0, 0, -1).applyQuaternion(this.cam.quaternion); this.alt = Math.asin(clamp(f.y, -1, 1)) / DEG; this.az = (Math.atan2(f.x, -f.z) / DEG + 360) % 360; }
+          if (tr.then) tr.then(); else if (tg === LANDED) this.onArrive?.(tg); else if (tg !== LAUNCH) { this.arrived = tg; this.onArrive?.(tg); }
+        }
       }
     } else {
       // Free flight: the speed eases toward the chosen one in steps of ten (fast enough to feel, smooth enough to follow).
@@ -365,19 +506,49 @@ export class FlightRenderer {
       dsk.mesh.visible = true; dsk.i = i;
     });
     hide.set(hideIdx[0], hideIdx[1], hideIdx[2], hideIdx[3]);
+    this.placeBodies(pxPerRad); this.placeStarBall(pxPerRad);
     this.gl.render(this.scene, this.cam);
     this.drawLabels();
     this.hudT -= dt;
     if (this.hudT <= 0 && this.onHud) { this.hudT = 100; this.onHud(this.hud()); }
   }
 
+  /** Each body as a globe once it is more than a couple of pixels wide. A globe is put at a fixed distance in the scene,
+   *  scaled to keep its true angular size, nearer ones nearer, so the numbers stay small even a few km above the ground. */
+  private placeBodies(pxPerRad: number) {
+    const o = this.obs, order = this.bodies.map((B, b) => ({ b, d: Math.hypot(B.pos[0] - o[0], B.pos[1] - o[1], B.pos[2] - o[2]) })).sort((x, y) => x.d - y.d);
+    const m = new THREE.Matrix4(), sc = new THREE.Matrix4(), L = new THREE.Vector3();
+    order.forEach(({ b, d }, rank) => {
+      const B = this.bodies[b], M = this.bodyMeshes[b]; M.group.visible = false;
+      if (d <= B.rPc * 1.00001 || Math.asin(Math.min(1, B.rPc / d)) * pxPerRad < 1.6) return;
+      const D = 20 + rank * 25, k = D / d;
+      m.makeTranslation((B.pos[0] - o[0]) * k, (B.pos[1] - o[1]) * k, (B.pos[2] - o[2]) * k).multiply(M.orient).multiply(sc.makeScale(B.rPc * k, B.rPc * k, B.rPc * k));
+      M.group.matrix.copy(m); M.group.matrixWorldNeedsUpdate = true; M.group.visible = true;
+      // Sunlight comes from the Sun (the origin), in world axes.
+      L.set(-B.pos[0], -B.pos[1], -B.pos[2]).normalize().applyMatrix4(this.skyM); (M.mat.uniforms.L.value as THREE.Vector3).copy(L);
+      if (M.air) M.air.visible = d > B.rPc * 1.08;   // from inside the air, its glow would cover the sky
+      if (M.ring) (M.ring.material as THREE.MeshBasicMaterial).color.setScalar(0.85);
+    });
+  }
+  private placeStarBall(pxPerRad: number) {
+    const sb = this.starBall; if (!sb) return; sb.mesh.visible = false;
+    const nb = this.nearList[0]; if (!nb) return;
+    const i = nb.i, p = this.posOf(i), o = this.obs, d = Math.hypot(p[0] - o[0], p[1] - o[1], p[2] - o[2]), ph = this.physics(i), r = ph.radiusSun * RSUN_PC;
+    if (d <= r || Math.asin(r / d) * pxPerRad < 7) return;
+    if (sb.i !== i) { (sb.mesh.material as THREE.Material).dispose(); const sm = starMaterial(ph.tempK, ph.radiusSun); sm.transparent = true; sb.mesh.material = sm; sb.i = i; }
+    const D = 300, k = D / d;
+    sb.mesh.position.set((p[0] - o[0]) * k, (p[1] - o[1]) * k, (p[2] - o[2]) * k); sb.mesh.scale.setScalar(r * k);
+    sb.mesh.rotation.set(0.3, this.time / 60000, 0); sb.mesh.visible = true;
+    const u = (sb.mesh.material as THREE.ShaderMaterial).uniforms; if (u?.tm) u.tm.value = this.time / 1000;
+  }
+
   private hud(): FlightHud {
     const o = this.obs, tr = this.trip, nb = this.nearList[0];
     let left = 0, secondsLeft = 0, trip = 0;
-    if (tr) { const s = tripDistance(tr.t / tr.dur, tr.D, tr.stop); left = Math.max(0, tr.D - tr.stop - s); secondsLeft = (tr.dur - tr.t + tr.turn) / 1000; trip = tr.D - tr.stop; }
+    if (tr && tr.kind === 'trip') { const s = tripDistance(tr.t / tr.dur, tr.D, tr.stop); left = Math.max(0, tr.D - tr.stop - s); secondsLeft = (tr.dur - tr.t + tr.turn) / 1000; trip = tr.D - tr.stop; }
     return {
-      fromSun: Math.hypot(...o), speedC: this.speedC, target: tr ? tr.target : this.arrived, left, secondsLeft, trip,
-      phase: tr ? (tr.turn > 0 ? 'turn' : 'auto') : this.speedC > 0.01 || this.cruise ? 'free' : this.arrived !== null ? 'arrived' : 'idle',
+      fromSun: Math.hypot(...o), fromEarth: Math.hypot(o[0] - this.home[0], o[1] - this.home[1], o[2] - this.home[2]), speedC: this.speedC, target: tr ? (tr.kind === 'trip' ? tr.target : null) : this.arrived, left, secondsLeft, trip,
+      phase: tr ? (tr.kind === 'launch' ? 'launch' : tr.kind === 'land' || (tr.target === -1 && tr.then) ? 'land' : tr.turn > 0 ? 'turn' : 'auto') : this.speedC > 0.01 || this.cruise ? 'free' : this.arrived !== null ? 'arrived' : 'idle',
       near: (this.nearList.find(x => x.i !== 0) ?? nb)?.i ?? 0, nearD: (this.nearList.find(x => x.i !== 0) ?? nb)?.d ?? 0, aim: this.aim,
     };
   }
@@ -406,7 +577,7 @@ export class FlightRenderer {
     g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); g.clearRect(0, 0, W, H);
     const lim = this.fov < 30 ? 2.6 : 1.6, p = { x: 0, y: 0, front: true };
     const cand: { i: number; m: number; x: number; y: number; d: number }[] = [];
-    const target = this.trip?.target ?? this.arrived;
+    const target = this.trip ? (this.trip.kind === 'trip' ? this.trip.target : null) : this.arrived;
     const fromSun = Math.hypot(...o), inSystem = fromSun * AU_PER_PC < 120;
     const onScreen = (rel: V3) => { this.toScreen(rel, p); return p.front && p.x > -20 && p.x < W + 20 && p.y > -20 && p.y < H + 20; };
     const consider = (i: number, must: boolean) => {
@@ -502,26 +673,10 @@ export class FlightRenderer {
       this.toScreen(rel, p); if (!p.front || p.x < -400 || p.x > this.w + 400 || p.y < -400 || p.y > this.h + 400) return;
       const m = this.bodyMag(b, d), rpx = Math.asin(Math.min(1, B.rPc / d)) * pxPerRad;
       if (rpx < 1.2 && m > 7) return;
-      const [cr, cg, cb] = B.rgb.map(v => Math.round(v * 255)); if (rpx > 4) this.discsOnScreen.push([p.x, p.y, rpx]);
-      if (rpx < 1.6) {
-        const a = clamp((7 - m) / 6, 0.25, 1), rr = clamp(1.1 + (2 - m) * 0.25, 1.1, 2.6);
-        g.fillStyle = `rgba(${cr},${cg},${cb},${a})`; g.beginPath(); g.arc(p.x, p.y, rr, 0, Math.PI * 2); g.fill(); return;
-      }
-      // Lit side toward the Sun as seen on the screen; the phase from the angle Sun–planet–ship.
-      const toSun: V3 = [-B.pos[0], -B.pos[1], -B.pos[2]], toShip: V3 = [-rel[0], -rel[1], -rel[2]];
-      const cosA = clamp((toSun[0] * toShip[0] + toSun[1] * toShip[1] + toSun[2] * toShip[2]) / (Math.hypot(...toSun) * Math.hypot(...toShip) || 1), -1, 1);
-      const ang = Math.atan2(sunP.y - p.y, sunP.x - p.x) * (sunP.front ? 1 : -1) + (sunP.front ? 0 : Math.PI);
-      g.save(); g.translate(p.x, p.y); g.rotate(ang);
-      g.fillStyle = `rgb(${Math.round(cr * 0.07)},${Math.round(cg * 0.07)},${Math.round(cb * 0.09)})`; g.beginPath(); g.arc(0, 0, rpx, 0, Math.PI * 2); g.fill();
-      // Lit part: the half facing the Sun, plus or minus the terminator's ellipse.
-      const grad = g.createRadialGradient(rpx * 0.35, 0, rpx * 0.1, 0, 0, rpx * 1.05);
-      grad.addColorStop(0, `rgb(${Math.min(255, cr + 30)},${Math.min(255, cg + 30)},${Math.min(255, cb + 30)})`); grad.addColorStop(1, `rgb(${Math.round(cr * 0.55)},${Math.round(cg * 0.55)},${Math.round(cb * 0.6)})`);
-      g.fillStyle = grad; g.beginPath();
-      g.arc(0, 0, rpx, -Math.PI / 2, Math.PI / 2, false);
-      g.ellipse(0, 0, rpx * Math.abs(cosA), rpx, 0, Math.PI / 2, -Math.PI / 2, cosA < 0);
-      g.fill();
-      if (B.id === 'earth' && rpx > 6) { g.strokeStyle = 'rgba(140,190,255,0.35)'; g.lineWidth = Math.max(1, rpx * 0.05); g.beginPath(); g.arc(0, 0, rpx * 1.02, -Math.PI / 2, Math.PI / 2); g.stroke(); }
-      g.restore();
+      const [cr, cg, cb] = B.rgb.map(v => Math.round(v * 255));
+      if (rpx >= 1.6) { if (rpx > 4) this.discsOnScreen.push([p.x, p.y, rpx * (B.ring ? 2.3 : 1)]); return; }   // drawn as a globe
+      const a = clamp((7 - m) / 6, 0.25, 1), rr = clamp(1.1 + (2 - m) * 0.25, 1.1, 2.6);
+      g.fillStyle = `rgba(${cr},${cg},${cb},${a})`; g.beginPath(); g.arc(p.x, p.y, rr, 0, Math.PI * 2); g.fill();
     });
   }
 

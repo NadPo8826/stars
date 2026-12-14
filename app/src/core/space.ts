@@ -133,7 +133,8 @@ export function nearest(sp: Space, p: V3, count: number): { i: number; d: number
 
 // ---- the trip ---------------------------------------------------------------------------------------------------
 /** Speeds the user can pick for free flight, as multiples of the speed of light. */
-export const SPEEDS = [1, 1e3, 1e6, 1e9] as const;
+export const SPEEDS = [17 / 299792.458, 1, 1e3, 1e6, 1e9] as const;
+/** The first speed is a real spacecraft's: Voyager 1, the fastest object leaving the solar system, about 17 km/s. */
 /** Where a trip to a star ends: close enough for the star to fill a good part of the view (about 12° across). */
 export const arrivalDistance = (radiusSun: number) => Math.max(radiusSun * RSUN_PC * 9.5, 0.02 / AU_PER_PC);
 /** Seconds an autopilot trip takes on screen: a few more for each tenfold of distance. */

@@ -61,6 +61,7 @@ The free tier has the sky map, search and guided finding with a daily allowance,
 
 - Stars, constellation lines, Messier objects, names: Hipparcos via [d3-celestial](https://github.com/ofrohn/d3-celestial) (BSD-3-Clause).
 - Star distances and absolute magnitudes for the flight to the stars (`app/public/data/space.bin`, built by `app/scripts/build-space.mjs`): the [HYG database](https://github.com/astronexus/HYG-Database) v4.0 by David Nash (CC BY-SA 4.0; the derived file stays under the same licence), from Hipparcos parallaxes.
+- Earth day and night maps for the flight (`app/public/data/3d/earth*.jpg`): Solar System Scope (CC BY 4.0), as resized in the three.js examples.
 - Constellation figures: Johan Meuris, from [Stellarium](https://stellarium.org) (Free Art License). Credit is required, and modified versions stay under the same licence.
 - Milky Way panorama: NASA Scientific Visualization Studio, Deep Star Maps 2020.
 - Articles and photos: Wikipedia and Wikimedia Commons contributors (CC BY-SA 4.0 for text; each photo's licence is in `app/public/content/credits.json`).

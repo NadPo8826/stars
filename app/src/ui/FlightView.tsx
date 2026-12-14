@@ -3,10 +3,10 @@
 // see core/space.ts and sky/FlightRenderer.ts.
 import { useEffect, useRef, useState } from 'react';
 import * as A from 'astronomy-engine';
-import { FlightRenderer, type Body, type FlightHud } from '../sky/FlightRenderer';
+import { FlightRenderer, LANDED, type Body, type FlightHud } from '../sky/FlightRenderer';
 import { allStarFacts } from '../core/content';
 import { getObj, nameOf } from '../core/catalog';
-import { mulT, skyMatrix, worldFromAltAz } from '../core/astro';
+import { skyMatrix } from '../core/astro';
 import { PLANETS } from '../data/planets';
 import { closeFlight, simNow, toast, useApp } from '../core/store';
 import { fmtDuration, fmtNum, fmtSmart, langDef, loc, t, useT } from '../core/i18n';
@@ -29,6 +29,7 @@ export function fmtDist(pc: number): string {
 }
 const compact = (n: number) => new Intl.NumberFormat(loc(), { notation: 'compact', maximumFractionDigits: n < 1e4 ? 0 : 1 }).format(n);
 export function fmtSpeed(c: number): string {
+  if (c < 0.001) return t('u.kms', { n: fmtNum(c * 299792.458, c * 299792.458 < 10 ? 1 : 0) });
   if (c < 0.995) return t('fly.pctC', { n: fmtNum(c * 100, c < 0.1 ? 1 : 0) });
   return t('fly.xc', { n: c < 1000 ? fmtSmart(c) : compact(c) });
 }
@@ -38,21 +39,32 @@ const lightTime = (pc: number) => {
   return s < 60 ? t('u.lightSec', { n: fmtNum(s, 1) }) : y >= 10 ? t('u.years', { n: fmtNum(Math.round(y)) }) : y >= 2 ? t('u.years', { n: fmtNum(y, 1) }) : fmtDuration(s * 1000);
 };
 /** The planets and the Moon where they are at a moment, in parsecs from the Sun (J2000 equatorial), Earth first. */
-const BODY_LOOK: [string, A.Body | null, [number, number, number], number][] = [
-  ['earth', A.Body.Earth, [0.45, 0.62, 0.95], 0.434], ['moon', null, [0.78, 0.77, 0.74], 0.12], ['planet:mercury', A.Body.Mercury, [0.72, 0.69, 0.66], 0.142],
-  ['planet:venus', A.Body.Venus, [0.98, 0.92, 0.76], 0.689], ['planet:mars', A.Body.Mars, [0.93, 0.52, 0.33], 0.17], ['planet:jupiter', A.Body.Jupiter, [0.90, 0.80, 0.66], 0.538],
-  ['planet:saturn', A.Body.Saturn, [0.93, 0.84, 0.6], 0.499], ['planet:uranus', A.Body.Uranus, [0.67, 0.89, 0.92], 0.488], ['planet:neptune', A.Body.Neptune, [0.45, 0.6, 0.98], 0.442],
+const BODY_LOOK: [string, A.Body, [number, number, number], number, Partial<Body>][] = [
+  ['earth', A.Body.Earth, [0.45, 0.62, 0.95], 0.434, { tex: 'earth.jpg', night: 'earth-night.jpg', air: '#6fa8ff' }], ['moon', A.Body.Moon, [0.78, 0.77, 0.74], 0.12, { tex: 'moon.jpg' }],
+  ['planet:mercury', A.Body.Mercury, [0.72, 0.69, 0.66], 0.142, { tex: 'mercury.jpg' }], ['planet:venus', A.Body.Venus, [0.98, 0.92, 0.76], 0.689, { tex: 'venus.jpg', air: '#ffe2b0' }],
+  ['planet:mars', A.Body.Mars, [0.93, 0.52, 0.33], 0.17, { tex: 'mars.jpg', air: '#ffb48a' }], ['planet:jupiter', A.Body.Jupiter, [0.90, 0.80, 0.66], 0.538, { tex: 'jupiter.jpg', air: '#ffd9a8' }],
+  ['planet:saturn', A.Body.Saturn, [0.93, 0.84, 0.6], 0.499, { tex: 'saturn.jpg', air: '#ffe6b8', ring: true }], ['planet:uranus', A.Body.Uranus, [0.67, 0.89, 0.92], 0.488, { tex: 'uranus.jpg', air: '#b6f0f2' }],
+  ['planet:neptune', A.Body.Neptune, [0.45, 0.6, 0.98], 0.442, { tex: 'neptune.jpg', air: '#8fb4ff' }],
 ];
+/** How a body is turned at a moment (IAU rotation model via astronomy-engine): longitude 0, the north pole, and longitude 90° W,
+ *  as J2000 vectors, column by column. */
+function orientOf(body: A.Body, tm: A.AstroTime): number[] {
+  const ax = A.RotationAxis(body, tm), n: V3 = [ax.north.x, ax.north.y, ax.north.z], W = ax.spin * Math.PI / 180;
+  const cr = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const q0 = cr([0, 0, 1], n), ql = Math.hypot(...q0) || 1, Q: V3 = [q0[0] / ql, q0[1] / ql, q0[2] / ql], nQ = cr(n, Q);
+  const p: V3 = [Q[0] * Math.cos(W) + nQ[0] * Math.sin(W), Q[1] * Math.cos(W) + nQ[1] * Math.sin(W), Q[2] * Math.cos(W) + nQ[2] * Math.sin(W)];
+  return [...p, ...n, ...cr(p, n)];
+}
 const EARTH_KM = 12742;
 function solarSystem(date: Date, names: (id: string) => string): Body[] {
   const tm = A.MakeTime(date), e = A.HelioVector(A.Body.Earth, tm), m = A.GeoVector(A.Body.Moon, tm, false);
-  return BODY_LOOK.map(([id, body, rgb, albedo]) => {
-    const v = body ? A.HelioVector(body, tm) : { x: e.x + m.x, y: e.y + m.y, z: e.z + m.z };
+  return BODY_LOOK.map(([id, body, rgb, albedo, look]) => {
+    const v = id !== 'moon' ? A.HelioVector(body, tm) : { x: e.x + m.x, y: e.y + m.y, z: e.z + m.z };
     const km = id === 'earth' ? EARTH_KM : PLANETS[id].body.diameterKm;
-    return { id, name: names(id), pos: [v.x / AU_PER_PC, v.y / AU_PER_PC, v.z / AU_PER_PC] as V3, rPc: km / 2 / 1.495978707e8 / AU_PER_PC, rgb, albedo };
+    return { id, name: names(id), pos: [v.x / AU_PER_PC, v.y / AU_PER_PC, v.z / AU_PER_PC] as V3, rPc: km / 2 / 1.495978707e8 / AU_PER_PC, rgb, albedo, tex: look.tex!, ...look, orient: orientOf(body, tm) };
   });
 }
-const speedLabel = (c: number) => c === 1 ? 'c' : c === 1e3 ? '1,000c' : c === 1e6 ? '1M c' : '1B c';
+const speedLabel = (c: number) => c < 0.001 ? '' : c === 1 ? 'c' : c === 1e3 ? '1,000c' : c === 1e6 ? '1M c' : '1B c';
 
 export function FlightView() {
   const f = useApp(s => s.flight);
@@ -65,7 +77,7 @@ function Flight({ target }: { target: string | null }) {
   const glRef = useRef<HTMLCanvasElement>(null), lblRef = useRef<HTMLCanvasElement>(null), box = useRef<HTMLDivElement>(null);
   const fr = useRef<FlightRenderer | null>(null), spRef = useRef<Space | null>(null);
   const [hud, setHud] = useState<FlightHud | null>(null), [picked, setPicked] = useState<number | null>(null), [cruise, setCruise] = useState(0);
-  const [arrival, setArrival] = useState<{ i: number; ph: StarPhysics; facts: boolean } | null>(null), [on, setOn] = useState(false), [hint, setHint] = useState(true);
+  const [landing, setLanding] = useState(false), [arrival, setArrival] = useState<{ i: number; ph: StarPhysics; facts: boolean } | null>(null), [on, setOn] = useState(false), [hint, setHint] = useState(true);
 
   useEffect(() => {
     let live = true, raf = 0, ro: ResizeObserver | null = null;
@@ -75,11 +87,10 @@ function Flight({ target }: { target: string | null }) {
       if (!live || !glRef.current || !lblRef.current) return;
       spRef.current = sp;
       const s = useApp.getState(), now = new Date(simNow()), h = useHud.getState();
-      // The ship starts just above Earth, where Earth is today, facing where the sky view faced: Earth is behind it.
-      const sky = skyMatrix(now, s.location.lat, s.location.lon), bodies = solarSystem(now, bodyName), fwd = mulT(sky, worldFromAltAz(h.alt, h.az));
-      const back = 0.0006 / AU_PER_PC, start: V3 = [bodies[0].pos[0] - fwd[0] * back, bodies[0].pos[1] - fwd[1] * back, bodies[0].pos[2] - fwd[2] * back];
+      // The ship starts 2 km above the user's place, looking where the sky view looked, and lifts off from there.
+      const sky = skyMatrix(now, s.location.lat, s.location.lon), bodies = solarSystem(now, bodyName);
       let r: FlightRenderer;
-      try { r = new FlightRenderer(glRef.current, lblRef.current, sp, catalog, { sky, start, bodies, az: h.az, alt: h.alt, fov: h.fov }); }
+      try { r = new FlightRenderer(glRef.current, lblRef.current, sp, catalog, { sky, bodies, az: h.az, alt: h.alt, fov: h.fov }); }
       catch { toast(t('fly.failed')); closeFlight(); return; }
       fr.current = r;
       for (const [id, fx] of Object.entries(facts)) { const i = indexOf(sp, id); if (i !== null) r.facts.set(i, fx); }
@@ -90,6 +101,7 @@ function Flight({ target }: { target: string | null }) {
       r.onHud = setHud;
       r.onArrive = i => {
         vibrate(30);
+        if (i === LANDED) { setLanding(true); window.setTimeout(closeFlight, 900); return; }
         if (i < 0) { setArrival({ i, ph: { tempK: 0, lumSun: 0, radiusSun: 0, measured: true }, facts: true }); return; }
         const ph = r.physics(i); setArrival({ i, ph, facts: !!r.facts.get(i)?.radiusSun });
       };
@@ -97,8 +109,8 @@ function Flight({ target }: { target: string | null }) {
       ro = new ResizeObserver(fit); ro.observe(box.current!); fit();
       if (target) {
         const b = BODY_LOOK.findIndex(x => x[0] === target), i = b >= 0 ? -b - 1 : indexOf(sp, target);
-        if (i !== null) { setHint(false); window.setTimeout(() => { if (live) { vibrate(15); r.flyTo(i); } }, 700); } else toast(t('fly.tooFar'), 4200);
-      }
+        if (i !== null) { setHint(false); vibrate(15); r.launch(() => r.flyTo(i)); } else { toast(t('fly.tooFar'), 4200); r.launch(); }
+      } else r.launch();
       let last = performance.now();
       const loop = (now: number) => { raf = requestAnimationFrame(loop); const dt = Math.min(100, now - last); last = now; r.frame(dt); };
       raf = requestAnimationFrame(loop);
@@ -123,7 +135,12 @@ function Flight({ target }: { target: string | null }) {
   const onMove = (e: React.PointerEvent) => {
     const p = ptrs.current.get(e.pointerId), r = fr.current; if (!p || !r) return;
     const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
-    if (ptrs.current.size === 1) { g.current.moved += Math.abs(dx) + Math.abs(dy); if (g.current.moved > 6) { r.drag(dx, dy); setHint(false); } }
+    if (ptrs.current.size === 1) {
+      g.current.moved += Math.abs(dx) + Math.abs(dy); if (g.current.moved <= 6) return;
+      // A real drag while the phone steers means "let me steer by hand": switch to dragging, from where the view is now.
+      if (useApp.getState().mode === 'sensor') { if (g.current.moved < 18) return; void toggleSensors(); r.mode = 'touch'; }
+      r.drag(dx, dy); setHint(false);
+    }
     else if (ptrs.current.size === 2) {
       const [a, b] = [...ptrs.current.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
       if (g.current.pinch) r.zoomBy(d / g.current.pinch); g.current.pinch = d; g.current.moved = 99;
@@ -144,14 +161,16 @@ function Flight({ target }: { target: string | null }) {
   const go = (i: number) => { setArrival(null); setCruise(0); setPicked(null); setHint(false); vibrate(15); r?.flyTo(i); };
   const speed = (c: number) => { setArrival(null); setCruise(c); setHint(false); r?.setCruise(c); if (c) vibrate(10); };
   const choice = picked ?? (hud && hud.phase !== 'auto' && hud.phase !== 'turn' && hud.aim !== null && hud.aim !== hud.target ? hud.aim : null);
-  const flying = hud?.phase === 'auto' || hud?.phase === 'turn';
+  const flying = hud?.phase === 'auto' || hud?.phase === 'turn' || hud?.phase === 'launch' || hud?.phase === 'land';
   const atHome = !!hud && !!r && Math.hypot(r.obs[0] - r.home[0], r.obs[1] - r.home[1], r.obs[2] - r.home[2]) < 0.002 / AU_PER_PC;
 
   // Title and line under it.
   let title = '', sub = '';
   if (hud) {
     sub = tt('fly.fromSun', { d: fmtDist(hud.fromSun) });
-    if (flying && hud.target !== null) title = tt(hud.phase === 'turn' ? 'fly.turning' : 'fly.flyingTo', { name: name(hud.target) });
+    if (hud.phase === 'launch') title = tt('fly.launch');
+    else if (hud.phase === 'land') title = tt('fly.landing');
+    else if (flying && hud.target !== null) title = tt(hud.phase === 'turn' ? 'fly.turning' : 'fly.flyingTo', { name: name(hud.target) });
     else if (hud.phase === 'arrived' && hud.target !== null) title = name(hud.target);
     else if (hud.phase === 'free') title = tt('fly.free');
     else title = hud.fromSun * AU_PER_PC < 50 ? tt('fly.nearEarth') : tt('fly.deep');
@@ -180,7 +199,7 @@ function Flight({ target }: { target: string | null }) {
   })() : null;
 
   return (
-    <div className={'fl' + (on ? ' on' : '')} ref={box} role="dialog" aria-label={tt('fly.open')} lang={lang}>
+    <div className={'fl' + (on && !landing ? ' on' : '')} ref={box} role="dialog" aria-label={tt('fly.open')} lang={lang}>
       <canvas className="fl-gl" ref={glRef} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onWheel={onWheel} />
       <canvas className="fl-lbl" ref={lblRef} />
       {!hud && <div className="fl-loading">{tt('fly.loading')}</div>}
@@ -203,17 +222,19 @@ function Flight({ target }: { target: string | null }) {
           </div>}
           <div className="fl-sheet glass">
             {!(arrival && hud.phase === 'arrived') && <div className="tiles three">
-              <div className="tile"><Fit>{hud.speedC > 0.001 ? fmtSpeed(hud.speedC) : tt('fly.stopped')}</Fit><span>{tt('fly.speed')}</span></div>
-              {flying
+              <div className="tile"><Fit>{hud.speedC > 1e-7 ? fmtSpeed(hud.speedC) : tt('fly.stopped')}</Fit><span>{tt('fly.speed')}</span></div>
+              {hud.phase === 'launch' || hud.phase === 'land' || hud.fromEarth < 2e6 / 3.0857e13
+                ? <div className="tile"><Fit>{tt('u.km', { n: fmtNum(Math.max(0, Math.round(hud.fromEarth * 3.0857e13 - EARTH_KM / 2))) })}</Fit><span>{tt('fly.height')}</span></div>
+                : flying
                 ? <div className="tile"><Fit>{fmtDist(hud.left)}</Fit><span>{tt('fly.left')}</span></div>
                 : <div className="tile"><Fit>{fmtDist(hud.nearD)}</Fit><span>{name(hud.near)}</span></div>}
-              {flying
+              {flying && hud.phase !== 'launch' && hud.phase !== 'land'
                 ? <div className="tile"><Fit>{lightTime(hud.trip)}</Fit><span>{tt('fly.lightTakes')}</span></div>
                 : <div className="tile"><Fit>{fmtDist(hud.fromSun)}</Fit><span>{tt('fly.fromSun', { d: '' }).trim()}</span></div>}
             </div>}
             <div className="fl-speeds" role="group" aria-label={tt('fly.speeds')}>
               <button className={cruise === 0 && !flying ? 'on' : ''} onClick={() => speed(0)}>{tt('fly.stop')}</button>
-              {SPEEDS.map(c => <button key={c} className={cruise === c && !flying ? 'on' : ''} onClick={() => speed(c)}>{speedLabel(c)}</button>)}
+              {SPEEDS.map(c => <button key={c} className={cruise === c && !flying ? 'on' : ''} aria-label={c < 0.001 ? tt('fly.probe') : undefined} onClick={() => speed(c)}>{c < 0.001 ? <Icon name="rocket" size={17} /> : speedLabel(c)}</button>)}
             </div>
             <div className="fl-actions">
               {flying || hud.phase === 'free'
@@ -221,7 +242,7 @@ function Flight({ target }: { target: string | null }) {
                 : choice !== null && (choice !== 0 || hud.fromSun * AU_PER_PC > 2)
                 ? <button className="primary" onClick={() => go(choice!)}><Icon name="go" size={18} />{tt('fly.toName', { name: name(choice) })}</button>
                 : <button className="primary" disabled><Icon name="go" size={18} />{tt('fly.to')}</button>}
-              {!atHome && !(flying && hud.target === -1) && <button className="secondary" onClick={() => go(-1)}>{tt('fly.home')}</button>}
+              {!atHome && !(flying && hud.target === -1) && <button className="secondary" onClick={() => { setArrival(null); setCruise(0); setPicked(null); vibrate(15); r?.land(); }}>{tt('fly.home')}</button>}
             </div>
           </div>
           <p className="fl-note">{tt('fly.note')}</p>
