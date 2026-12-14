@@ -2,7 +2,7 @@
 // and how it looks from anywhere along the way. Data from public/data/space.bin (see scripts/build-space.mjs).
 // Units: parsecs for positions (1 pc = 3.2616 light-years), the Sun at the origin, J2000 equatorial axes as in astro.ts.
 import { Constellation as constellationAt } from 'astronomy-engine';
-import { assetUrl } from './catalog';
+import { assetUrl, getObj, nameOf, type Catalog } from './catalog';
 import { starFacts, type StarFacts } from './content';
 import { tempFromBv } from './model3d';
 import type { ObjId } from './types';
@@ -150,3 +150,19 @@ export function tripDistance(u: number, D: number, stop: number): number {
   if (e <= 0.5) return a * Math.pow(half / a, e * 2) - a * (1 - e * 2);
   return total - a * Math.pow(half / a, (1 - e) * 2) + a * (1 - (1 - e) * 2);
 }
+
+/** Stars that orbit each other closely enough to share one name in the sky map: which one this is, its partner, and the orbit. */
+export const PAIRS: Record<number, { sfx: string; mate: number; years: number; au: number }> = {
+  71683: { sfx: 'A', mate: 71681, years: 79.9, au: 23 },   // Alpha Centauri A and B
+  71681: { sfx: 'B', mate: 71683, years: 79.9, au: 23 },
+};
+
+/** A star's name for the flight: a pair that shares one name gets its A or B. */
+export function flightName(sp: Space, cat: Catalog, i: number, lang: string): string {
+  const id = idOf(sp, i); if (!id) return extraName(sp, i, lang);
+  const base = nameOf(getObj(cat, id), lang), hip = +id.slice(5), pr = PAIRS[hip]; if (!pr || id === 'sun') return base;
+  const mate = nameOf(getObj(cat, ('star:' + pr.mate) as ObjId), lang);
+  return mate && mate !== base ? base : `${base} ${pr.sfx}`;
+}
+/** The partner of a star in PAIRS, by its index in the flight data. */
+export function pairOf(sp: Space, i: number) { const id = idOf(sp, i); if (!id || id === 'sun') return null; const pr = PAIRS[+id.slice(5)]; return pr ? { ...pr, i: sp.hipOf.indexOf(pr.mate) } : null; }

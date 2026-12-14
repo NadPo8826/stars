@@ -699,6 +699,7 @@ img.sunphoto { filter: sepia(1) saturate(3.4) hue-rotate(-14deg) brightness(1.04
 /* ---- flight to the stars */
 .fl { position: absolute; inset: 0; z-index: 65; overflow: hidden; touch-action: none; background: #02030a; opacity: 0; transition: opacity 0.45s ease; }
 .fl.on { opacity: 1; }
+.fl.ready { background: transparent; }
 .fl > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 .fl-lbl { pointer-events: none; }
 .fl-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 14px; }

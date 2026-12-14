@@ -12,6 +12,7 @@ import { starMaterial } from './Stage3D';
 import {
   apparentMag, arrivalDistance, AU_PER_PC, extraName, idOf, LIGHT_S_PER_PC, nearest, physicsOf, RSUN_PC, tripDistance, tripSeconds,
   type Space, type StarPhysics, type V3,
+  flightName,
 } from '../core/space';
 
 const R = 100;   // radius of the sphere the stars are drawn on, in scene units
@@ -116,8 +117,11 @@ export interface Body {
 export const LAUNCH = -999, LANDED = -998;
 /** Height above the ground where the flight starts and ends, parsecs (2 km). */
 const GROUND_ALT = 2 / 3.0857e13;
-/** Height the lift-off climbs to before the ship is free, parsecs (40,000 km). */
-const ORBIT_ALT = 40000 / 3.0857e13;
+/** Height the lift-off climbs to before the ship is free, parsecs (100,000 km: the whole Earth sits in the middle of the view, clear of the panels). */
+const ORBIT_ALT = 100000 / 3.0857e13;
+/** Below these heights (km) the flight is see-through: the sky screen shows under it, so lift-off starts from the sky as
+ *  the user saw it and landing ends in it. */
+const FADE_LO = 3, FADE_HI = 500;
 
 const PLANET_VERT = /* glsl */ `
 varying vec2 vUv; varying vec3 vN; varying vec3 vW;
@@ -381,16 +385,21 @@ export class FlightRenderer {
    *  the view turns down at the end to watch the Earth shrink. */
   launch(then: (() => void) | null = null) {
     this.obs = [...this.ground];
-    const down: V3 = [-this.zen[0], -this.zen[1], -this.zen[2]];
-    const look = then ? null : { q0: this.groundQ.clone(), q1: this.lookQ(down, this.vfov() * 0.3), from: 0.3 };
-    this.vertical('launch', GROUND_ALT, ORBIT_ALT, 6500, look, then);
+    // With nothing else to do, the view pitches down (keeping its compass direction) to look straight back down at the Earth.
+    const look = then ? null : { q0: this.groundQ.clone(), q1: new THREE.Quaternion().setFromEuler(new THREE.Euler(-89.5 * DEG, -this.az * DEG, 0, 'YXZ')), from: 0.45 };
+    this.vertical('launch', GROUND_ALT, ORBIT_ALT, 7000, look, then);
   }
   /** Home: to a point high above the user's place, then straight down to it, the view coming round to the sky it started with. */
   land() {
     const E = this.home, rE = this.bodies[0].rPc, top: V3 = [E[0] + this.zen[0] * (rE + ORBIT_ALT), E[1] + this.zen[1] * (rE + ORBIT_ALT), E[2] + this.zen[2] * (rE + ORBIT_ALT)];
     const descend = () => {
-      const down: V3 = [-this.zen[0], -this.zen[1], -this.zen[2]];
-      this.vertical('land', ORBIT_ALT, GROUND_ALT, 6000, { q0: this.mode === 'touch' ? this.lookQ(down, this.vfov() * 0.2) : this.cam.quaternion.clone(), q1: this.groundQ.clone(), from: 0.5 }, null);
+      // First a turn to look straight down at the Earth below, then down toward it, the view pitching up (on the same compass
+      // direction) to the sky the user started from as the ground comes near.
+      const g = new THREE.Vector3(0, 0, -1).applyQuaternion(this.groundQ), gAz = (Math.atan2(g.x, -g.z) / DEG + 360) % 360;
+      const downQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(-89.5 * DEG, -gAz * DEG, 0, 'YXZ'));
+      this.vertical('land', ORBIT_ALT, GROUND_ALT, 7500, { q0: downQ, q1: this.groundQ.clone(), from: 0.4 }, null);
+      const tr = this.trip!;
+      if (this.mode === 'touch') { tr.q0 = this.cam.quaternion.clone(); tr.q1 = downQ; tr.turn = 300 + Math.min(1500, tr.q0.angleTo(tr.q1) / DEG * 12); }
     };
     this.flyTo(-1, top, 0, descend);
   }
@@ -509,6 +518,10 @@ export class FlightRenderer {
     this.placeBodies(pxPerRad); this.placeStarBall(pxPerRad);
     this.gl.render(this.scene, this.cam);
     this.drawLabels();
+    // Near the ground the flight fades into the sky screen under it (by height, in its logarithm).
+    const hKm = (Math.hypot(o[0] - this.home[0], o[1] - this.home[1], o[2] - this.home[2]) - this.bodies[0].rPc) * 3.0857e13;
+    const a = clamp(Math.log(Math.max(hKm, 1e-3) / FADE_LO) / Math.log(FADE_HI / FADE_LO), 0, 1), op = (a * a * (3 - 2 * a)).toFixed(3);
+    if (op !== this.lastOp) { this.lastOp = op; this.gl.domElement.style.opacity = op; this.ctx.canvas.style.opacity = op; }
     this.hudT -= dt;
     if (this.hudT <= 0 && this.onHud) { this.hudT = 100; this.onHud(this.hud()); }
   }
@@ -552,12 +565,12 @@ export class FlightRenderer {
       near: (this.nearList.find(x => x.i !== 0) ?? nb)?.i ?? 0, nearD: (this.nearList.find(x => x.i !== 0) ?? nb)?.d ?? 0, aim: this.aim,
     };
   }
-  private aim: number | null = null;
+  private aim: number | null = null; private lastOp = '';
 
   private nameOf(i: number): string {
     if (i < 0) return this.bodies[-i - 1].name;
     if (i === 0) return this.labels.sun;
-    const id = idOf(this.sp, i); return id ? nameOf(getObj(this.cat, id), this.lang) : extraName(this.sp, i, this.lang);
+    return flightName(this.sp, this.cat, i, this.lang);
   }
   /** True for a star the sky map knows by name (not only by catalogue number). */
   private named(i: number) {

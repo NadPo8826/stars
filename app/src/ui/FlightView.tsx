@@ -13,6 +13,7 @@ import { fmtDuration, fmtNum, fmtSmart, langDef, loc, t, useT } from '../core/i1
 import type { StringKey } from '../core/i18n/en';
 import {
   apparentMag, AU_PER_PC, constellationOf, extraName, idOf, indexOf, LIGHT_S_PER_PC, loadSpace, LY_PER_PC, SPEEDS, type Space, type StarPhysics, type V3,
+  flightName, pairOf,
 } from '../core/space';
 import { starType } from '../core/model3d';
 import { vibrate } from '../core/sensors';
@@ -162,7 +163,7 @@ function Flight({ target }: { target: string | null }) {
   const onWheel = (e: React.WheelEvent) => fr.current?.zoomBy(Math.exp(-e.deltaY * 0.0015));
 
   const sp = spRef.current, r = fr.current;
-  const name = (i: number | null) => { if (i === null || !sp) return ''; if (i < 0) return r?.bodies[-i - 1]?.name ?? tt('fly.earth'); const id = idOf(sp, i); return id ? nameOf(getObj(catalog, id), lang) : extraName(sp, i, lang) || tt('fly.unnamed'); };
+  const name = (i: number | null) => { if (i === null || !sp) return ''; if (i < 0) return r?.bodies[-i - 1]?.name ?? tt('fly.earth'); return flightName(sp, catalog, i, lang) || tt('fly.unnamed'); };
   const go = (i: number) => { setArrival(null); setCruise(0); setPicked(null); setHint(false); vibrate(15); r?.flyTo(i); };
   const speed = (c: number) => { setArrival(null); setCruise(c); setHint(false); r?.setCruise(c); if (c) vibrate(10); };
   const choice = picked ?? (hud && hud.phase !== 'auto' && hud.phase !== 'turn' && hud.aim !== null && hud.aim !== hud.target ? hud.aim : null);
@@ -204,7 +205,7 @@ function Flight({ target }: { target: string | null }) {
   })() : null;
 
   return (
-    <div className={'fl' + (on && !landing ? ' on' : '')} ref={box} role="dialog" aria-label={tt('fly.open')} lang={lang}>
+    <div className={'fl' + (on && !landing ? ' on' : '') + (hud ? ' ready' : '')} ref={box} role="dialog" aria-label={tt('fly.open')} lang={lang}>
       <canvas className="fl-gl" ref={glRef} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onWheel={onWheel} />
       <canvas className="fl-lbl" ref={lblRef} />
       {!hud && <div className="fl-loading">{tt('fly.loading')}</div>}
@@ -223,6 +224,7 @@ function Flight({ target }: { target: string | null }) {
             <div className="eyebrow plain">{tt('fly.arrived')} · {arrivalTiles.kind}</div>
             <div className="tiles three">{arrivalTiles.tiles.map((x, i) => <div className="tile" key={i}><Fit>{x.v}</Fit><span>{x.k}</span></div>)}</div>
             {arrival.i >= 0 && <p className="fl-fact">{sunLine} {tt('fly.lightAge', { t: lightTime(Math.hypot(...r!.posOf(arrival.i))) })}{arrival.facts ? '' : ' ' + tt('fly.estimate')}</p>}
+            {arrival.i >= 0 && sp && (() => { const pr = pairOf(sp, arrival.i); return pr && pr.i >= 0 ? <p className="fl-fact">{tt('fly.binary', { name: name(pr.i), y: fmtNum(Math.round(pr.years)), au: fmtNum(pr.au) })}</p> : null; })()}
             {arrival.i < 0 && <p className="fl-fact">{tt('fly.sunLight', { t: lightTime(Math.hypot(...r!.posOf(arrival.i))) })}</p>}
           </div>}
           <div className="fl-sheet glass">

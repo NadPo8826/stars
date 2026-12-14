@@ -204,6 +204,7 @@ export function Chrome() {
   const onSky = s.stack.length === 0, live = isLive(), now = new Date(simNow());
   const locName = s.location.source === 'default' ? tt('loc.choose') : s.location.source === 'gps' ? tt('loc.current') : s.location.name;
   const touring = useTour(x => x.on) && onSky;
+  if (s.flight) return null;   // the flight fades in over the sky itself at lift-off and back to it on landing: no buttons over it then
   const showDock = (onSky || !!tab) && !s.timePanel && !((s.guide || s.align) && s.mode === 'sensor') && !touring;
   return (
     <>

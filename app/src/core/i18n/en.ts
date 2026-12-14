@@ -325,7 +325,7 @@ export const en = {
   'fly.stopped': 'Stopped', 'fly.stop': 'Stop', 'fly.home': 'Back to Earth', 'fly.speeds': 'Fly where you look',
   'fly.hint': 'Tap a star and press Fly there. Or pick a speed and fly wherever you look.',
   'fly.arrived': 'You have arrived', 'fly.sunFrom': 'From here our Sun is a star of magnitude {m}, in {con}.', 'fly.sunFromFaint': 'From here our Sun is too faint to see without a telescope (magnitude {m}).',
-  'fly.lightAge': 'Its light takes {t} to reach Earth.', 'fly.lum': 'Light output, compared with the Sun', 'fly.estimate': 'Size worked out from its brightness and colour.',
+  'fly.binary': 'A double star: {name} and this star circle each other every {y} years, on average {au} AU apart.', 'fly.lightAge': 'Its light takes {t} to reach Earth.', 'fly.lum': 'Light output, compared with the Sun', 'fly.estimate': 'Size worked out from its brightness and colour.',
   'fly.note': 'Star positions and distances from the Hipparcos satellite. Nothing can really fly faster than light: this shows how the trip would look.',
   'fly.near': 'Nearest star: {name}, {d}', 'fly.failed': 'The flight could not be started.', 'fly.loading': 'Loading 109,000 stars…', 'fly.earth': 'Earth', 'fly.tooFar': 'There is no measured distance for this star, so it can’t be flown to.',
 } as const;
