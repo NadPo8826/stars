@@ -9,7 +9,7 @@ import { DAILY_FREE, forgetLocalTier, openPaywall, purchases, quotaLeft, useEnti
 import type { GeoLocation, Layers } from '../core/types';
 import { BackButton, Chevron, legalUrl } from './common';
 import { isNative, storePage, supportLink } from '../core/native';
-import { sendTestAlert, setAlert, toastNotificationsOff, type AlertKind } from '../core/alerts';
+import { setAlert, toastNotificationsOff, type AlertKind } from '../core/alerts';
 import { Icon } from './icons';
 import { landPreview, type LandKind } from '../sky/landscape';
 
@@ -128,12 +128,6 @@ export function SettingsScreen() {
           <div className="label">{tt('settings.alerts')}</div>
           <div className="card" style={{ padding: '2px 16px' }}>
             {(['iss', 'showers', 'events'] as AlertKind[]).map(k => <Toggle key={k} on={alerts[k] && tier === 'plus'} label={tt(`alert.${k}` as StringKey)} hint={tt(`alert.${k}Hint` as StringKey)} onChange={v => flipAlert(k, v)} />)}
-          </div>
-          <div className="card list">
-            <button className="item" onClick={() => void sendTestAlert().then(ok => ok ? toast(tt('alert.testSent'), 3000) : toastNotificationsOff(tt('alert.denied')))}>
-              <span className="gold" style={{ display: 'inline-flex' }}><Icon name="bell" size={20} /></span>
-              <span className="grow"><span className="t">{tt('alert.test')}</span><span className="s">{tt('alert.testHint')}</span></span>
-            </button>
           </div>
         </>}
         {(mail || rate) && <>

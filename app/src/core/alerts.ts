@@ -76,7 +76,7 @@ const plugin = async () => ({ LN: (await import('@capacitor/local-notifications'
 
 let running: Promise<void> | null = null, again = false;
 async function reschedule() {
-  const { LN } = await plugin(), waiting = (await LN.getPending()).notifications.filter(n => n.id !== TEST_ID);
+  const { LN } = await plugin(), waiting = (await LN.getPending()).notifications;
   if (waiting.length) await LN.cancel({ notifications: waiting.map(n => ({ id: n.id })) });
   const a = useApp.getState().alerts, status = useAlertStatus.setState;
   if (!(a.iss || a.showers || a.events || useApp.getState().marks.length) || !can('alerts')) return status({ state: 'none', next: [] });
@@ -88,21 +88,6 @@ async function reschedule() {
   status({ state: 'set', next: list.map(p => ({ at: p.at.getTime(), title: p.title })) });
 }
 
-const TEST_ID = 99;
-/** Sends one notification a few seconds from now, so the person can see that reminders reach them.
- *  Asks for permission first if needed; false means notifications are off. */
-export async function sendTestAlert(): Promise<boolean> {
-  if (!isNative) return false;
-  try {
-    const { LN } = await plugin(); let p = await LN.checkPermissions(); if (p.display !== 'granted') p = await LN.requestPermissions();
-    if (p.display !== 'granted') return false;
-    if (platform === 'android') await LN.createChannel({ id: CHANNEL, name: t('alert.channel'), importance: 3, visibility: 1, lightColor: '#F2C879' });
-    await LN.schedule({ notifications: [{ id: TEST_ID, title: t('alert.testTitle'), body: t('alert.testBody'), channelId: CHANNEL, smallIcon: 'ic_stat_star', iconColor: '#F2C879',
-      schedule: { at: new Date(Date.now() + 5000), allowWhileIdle: true } }] });
-    refreshAlertsSoon();
-    return true;
-  } catch { return false; }
-}
 /** Replaces the waiting notifications with a fresh set. Safe to call often: calls made while one is running are folded into a single rerun. */
 export function refreshAlerts(): Promise<void> {
   if (!isNative) return Promise.resolve();
