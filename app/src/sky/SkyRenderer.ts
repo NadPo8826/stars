@@ -224,7 +224,8 @@ export class SkyRenderer {
       m.renderOrder = 7; m.frustumCulled = false; m.matrixAutoUpdate = false; this.sky.add(m); return m;
     };
     this.sun = plane(sunTex, 16, THREE.AdditiveBlending);
-    this.moonCanvas.width = this.moonCanvas.height = 192;
+    this.moonCanvas.width = this.moonCanvas.height = 256;
+    this.loadMoonMap();
     this.moonTex = new THREE.CanvasTexture(this.moonCanvas);
     this.moon = plane(this.moonTex, 3.2, THREE.NormalBlending);   // drawn about 6× its real size so the phase is visible
     for (const [id, deg] of Object.entries(PLANET_DISC)) {
@@ -276,18 +277,46 @@ export class SkyRenderer {
     if (sat) rings(true);
   }
 
-  private paintMoon(phaseFraction: number) {
+  /** The Moon's near side, cut once from the real map (lon 0 in the middle, east to the right): its brightness per canvas pixel, or -1 off the disc. */
+  private moonAlbedo: Float32Array | null = null; private moonSun: THREE.Vector3 | null = null; private moonKey = '';
+  private loadMoonMap() {
+    const img = new Image(); img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      const W = 1024, Hh = 512, cv = document.createElement('canvas'); cv.width = W; cv.height = Hh;
+      const g = cv.getContext('2d', { willReadFrequently: true })!; g.drawImage(img, 0, 0, W, Hh);
+      const src = g.getImageData(0, 0, W, Hh).data, s = this.moonCanvas.width, c = s / 2, r = s * 0.42, out = new Float32Array(s * s).fill(-1);
+      for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) {
+        const x = (i + 0.5 - c) / r, y = (c - j - 0.5) / r, q = x * x + y * y; if (q > 1) continue;
+        const z = Math.sqrt(1 - q), lat = Math.asin(y), lon = Math.atan2(x, z);
+        const u = Math.min(W - 1, Math.floor((lon / (2 * Math.PI) + 0.5) * W)), v = Math.min(Hh - 1, Math.floor((0.5 - lat / Math.PI) * Hh)), k = (v * W + u) * 4;
+        out[j * s + i] = (src[k] * 0.3 + src[k + 1] * 0.59 + src[k + 2] * 0.11) / 255;
+      }
+      this.moonAlbedo = out; this.moonKey = ''; if (this.moonSun) this.paintMoon(this.moonSun);
+    };
+    img.src = assetUrl('data/3d/moon.jpg');
+  }
+
+  /** The Moon as it looks now: the real map, north up, lit from the Sun's true direction (sun = the Sun seen from the Moon, in the
+   *  picture's frame: x right, y up, z toward us), so the phase and the tilt of the terminator are both right. */
+  private paintMoon(sun: THREE.Vector3) {
+    this.moonSun = sun.clone();
+    const key = `${Math.round(sun.x * 200)},${Math.round(sun.y * 200)},${Math.round(sun.z * 200)},${!!this.moonAlbedo}`; if (key === this.moonKey) return; this.moonKey = key;
     const s = this.moonCanvas.width, g = this.moonCanvas.getContext('2d')!, c = s / 2, r = s * 0.42;
     g.clearRect(0, 0, s, s);
-    const halo = g.createRadialGradient(c, c, r * 0.9, c, c, s / 2); halo.addColorStop(0, 'rgba(210,220,255,0.28)'); halo.addColorStop(1, 'rgba(210,220,255,0)');
-    g.fillStyle = halo; g.fillRect(0, 0, s, s);
-    g.fillStyle = '#141a33'; g.beginPath(); g.arc(c, c, r, 0, Math.PI * 2); g.fill();
-    // Lit part: the half facing +X (toward the Sun) plus/minus a terminator ellipse.
-    const k = 1 - 2 * phaseFraction;   // 1 new … −1 full
-    g.fillStyle = '#e6e9f2'; g.beginPath(); g.arc(c, c, r, -Math.PI / 2, Math.PI / 2); g.ellipse(c, c, Math.abs(k) * r, r, 0, Math.PI / 2, -Math.PI / 2, k > 0); g.fill();
-    g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(150,158,182,0.55)';
-    for (const [x, y, q] of [[0.25, -0.3, 0.2], [-0.2, 0.2, 0.26], [0.35, 0.3, 0.14], [-0.35, -0.3, 0.16], [0.05, -0.05, 0.12]]) { g.beginPath(); g.arc(c + x * r, c + y * r, q * r, 0, 7); g.fill(); }
-    g.restore();
+    const halo = g.createRadialGradient(c, c, r * 0.96, c, c, s / 2), lit = Math.max(0.15, (1 + sun.z) / 2);
+    halo.addColorStop(0, `rgba(215,225,255,${0.3 * lit})`); halo.addColorStop(1, 'rgba(215,225,255,0)'); g.fillStyle = halo; g.fillRect(0, 0, s, s);
+    const im = g.getImageData(0, 0, s, s), d = im.data, alb = this.moonAlbedo;
+    for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) {
+      const x = (i + 0.5 - c) / r, y = (c - j - 0.5) / r, q = x * x + y * y; if (q > 1) continue;
+      const z = Math.sqrt(1 - q), n = x * sun.x + y * sun.y + z * sun.z;
+      const t = Math.min(1, Math.max(0, (n + 0.04) / 0.12)), l = t * t * (3 - 2 * t);   // a soft terminator
+      const a = alb ? alb[j * s + i] : 0.55, edge = Math.min(1, (1 - Math.sqrt(q)) * r);   // anti-aliased rim
+      const v = a * (0.035 + 1.25 * l);   // the dark side keeps a faint earthshine
+      const k = (j * s + i) * 4;
+      d[k] = Math.min(255, v * 238 + 9 * (1 - l)); d[k + 1] = Math.min(255, v * 238 + 12 * (1 - l)); d[k + 2] = Math.min(255, v * 230 + 26 * (1 - l));
+      d[k + 3] = Math.round(255 * edge + d[k + 3] * (1 - edge));
+    }
+    g.putImageData(im, 0, 0);
     this.moonTex.needsUpdate = true;
   }
 
@@ -442,8 +471,11 @@ export class SkyRenderer {
       const z = dir.clone().negate(), x = xHint.clone().addScaledVector(dir, -xHint.dot(dir)).normalize(), y = new THREE.Vector3().crossVectors(z, x);
       mesh.matrix.makeBasis(x, y, z).setPosition(dir.clone().multiplyScalar(R * 0.98)); mesh.matrixWorldNeedsUpdate = true;
     };
-    place(this.sun, sv, new THREE.Vector3(0, 0, 1)); place(this.moon, mv, sv);   // the Moon's lit edge faces the Sun
-    this.paintMoon(mo.phase);
+    place(this.sun, sv, new THREE.Vector3(0, 0, 1));
+    // The Moon's picture keeps its north toward the pole of the ecliptic (the Moon's own axis is within 1.5° of it), and is lit from where the Sun really is.
+    const ecl = new THREE.Vector3(0, -Math.sin(23.44 * DEG), Math.cos(23.44 * DEG)), my = ecl.clone().addScaledVector(mv, -ecl.dot(mv)).normalize(), mz = mv.clone().negate(), mx = new THREE.Vector3().crossVectors(my, mz);
+    this.moon.matrix.makeBasis(mx, my, mz).setPosition(mv.clone().multiplyScalar(R * 0.98)); this.moon.matrixWorldNeedsUpdate = true;
+    this.paintMoon(new THREE.Vector3(sv.dot(mx), sv.dot(my), sv.dot(mz)).normalize());
     for (const d of this.discs) {
       const b = this.bodies.find(x => x.id === d.id); if (!b) continue;
       place(d.mesh, v3(equToVec(b.ra, b.dec)), sv);   // lit side toward the Sun, bands along the plane of the planets
@@ -757,7 +789,8 @@ export class SkyRenderer {
         if (b.id === 'planet:pluto' && this.fov > 30 && this.selected !== b.id) continue;
         if (!vis(v3(equToVec(b.ra, b.dec)))) continue;
         const disc = PLANET_DISC[b.id] && this.discMix > 0 ? PLANET_DISC[b.id] / 2 * (H / this.vfov()) * (b.id === 'planet:saturn' ? 2.3 : 1) * this.discMix + 6 : 0;
-        const name = nameOf(getObj(this.cat, b.id, this.bodies), this.lang), off = b.id === 'sun' ? 22 : b.id === 'moon' ? 20 : Math.max(11, disc);
+        const name = nameOf(getObj(this.cat, b.id, this.bodies), this.lang), moonR = b.id === 'moon' ? 3.2 * 0.42 * (H / this.vfov()) : 0, off = b.id === 'sun' ? 22 : b.id === 'moon' ? Math.max(20, moonR + 8) : Math.max(11, disc);
+        if (moonR > 12) free(p.x - moonR, p.y - moonR, 2 * moonR, 2 * moonR);
         if (disc > 12) free(p.x - disc + 6, p.y - disc + 6, 2 * disc - 12, 2 * disc - 12);   // nothing is written over the planet's picture
         g.font = `600 13px ${this.fontBody}`; const tw = g.measureText(name).width; free(p.x + off, p.y - 9, tw, 18);
         text(name, p.x + off, p.y, `600 13px ${this.fontBody}`, b.id === 'moon' || b.id === 'sun' ? TEXT : GOLD_SOFT);

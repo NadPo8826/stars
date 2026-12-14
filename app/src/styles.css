@@ -718,6 +718,10 @@ img.sunphoto { filter: sepia(1) saturate(3.4) hue-rotate(-14deg) brightness(1.04
 .fl-speeds { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; padding: 4px; border-radius: 20px; background: var(--tile); }
 .fl-speeds button { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; border-radius: 16px; font-size: 13px; font-weight: 500; color: var(--soft); white-space: nowrap; }
 .fl-speeds button.on { background: var(--gold); color: var(--gold-ink); font-weight: 600; }
+.fl-slider { display: flex; align-items: center; gap: 10px; padding: 2px 6px; color: var(--muted); }
+.fl-slider input { flex: 1; min-width: 0; height: 28px; accent-color: var(--gold); }
+.fl-slider b { flex: none; min-width: 84px; text-align: end; font-size: 13px; font-weight: 600; color: var(--gold-soft); font-variant-numeric: tabular-nums; }
+.fl-slider b.off { color: var(--muted); font-weight: 500; }
 .fl-actions { display: flex; gap: 8px; }
 .fl-actions .primary { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fl-actions .primary:disabled { opacity: 0.45; }

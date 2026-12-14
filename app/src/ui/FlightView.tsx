@@ -64,6 +64,11 @@ function solarSystem(date: Date, names: (id: string) => string): Body[] {
     return { id, name: names(id), pos: [v.x / AU_PER_PC, v.y / AU_PER_PC, v.z / AU_PER_PC] as V3, rPc: km / 2 / 1.495978707e8 / AU_PER_PC, rgb, albedo, tex: look.tex!, ...look, orient: orientOf(body, tm) };
   });
 }
+/** The speed slider runs on a log scale from the probe speed to a billion c: 0…1000 steps. */
+const LO = Math.log(SPEEDS[0]), HI = Math.log(SPEEDS[SPEEDS.length - 1]);
+const toSlider = (c: number) => Math.round((Math.log(c) - LO) / (HI - LO) * 1000);
+const fromSlider = (v: number) => { const c = Math.exp(LO + v / 1000 * (HI - LO)); for (const p of SPEEDS) if (Math.abs(Math.log(c / p)) < 0.12) return p; const e = Math.pow(10, Math.floor(Math.log10(c)) - 1); return Math.round(c / e) * e; };   // snaps to the chips and to round numbers
+
 const speedLabel = (c: number) => c < 0.001 ? '' : c === 1 ? 'c' : c === 1e3 ? '1,000c' : c === 1e6 ? '1M c' : '1B c';
 
 export function FlightView() {
@@ -76,7 +81,7 @@ function Flight({ target }: { target: string | null }) {
   const tt = useT(), lang = useApp(s => s.lang), mode = useApp(s => s.mode), catalog = useApp(s => s.catalog)!;
   const glRef = useRef<HTMLCanvasElement>(null), lblRef = useRef<HTMLCanvasElement>(null), box = useRef<HTMLDivElement>(null);
   const fr = useRef<FlightRenderer | null>(null), spRef = useRef<Space | null>(null);
-  const [hud, setHud] = useState<FlightHud | null>(null), [picked, setPicked] = useState<number | null>(null), [cruise, setCruise] = useState(0);
+  const [hud, setHud] = useState<FlightHud | null>(null), [picked, setPicked] = useState<number | null>(null), [cruise, setCruise] = useState(0), [slid, setSlid] = useState(1);
   const [landing, setLanding] = useState(false), [arrival, setArrival] = useState<{ i: number; ph: StarPhysics; facts: boolean } | null>(null), [on, setOn] = useState(false), [hint, setHint] = useState(true);
 
   useEffect(() => {
@@ -235,6 +240,12 @@ function Flight({ target }: { target: string | null }) {
             <div className="fl-speeds" role="group" aria-label={tt('fly.speeds')}>
               <button className={cruise === 0 && !flying ? 'on' : ''} onClick={() => speed(0)}>{tt('fly.stop')}</button>
               {SPEEDS.map(c => <button key={c} className={cruise === c && !flying ? 'on' : ''} aria-label={c < 0.001 ? tt('fly.probe') : undefined} onClick={() => speed(c)}>{c < 0.001 ? <Icon name="rocket" size={17} /> : speedLabel(c)}</button>)}
+            </div>
+            <div className="fl-slider">
+              <Icon name="rocket" size={15} />
+              <input type="range" min={0} max={1000} step={1} value={toSlider(cruise || slid)} aria-label={tt('fly.speed')} aria-valuetext={fmtSpeed(cruise || slid)}
+                onChange={e => { const c = fromSlider(+e.target.value); setSlid(c); speed(c); }} />
+              <b className={cruise ? '' : 'off'}>{fmtSpeed(cruise || slid)}</b>
             </div>
             <div className="fl-actions">
               {flying || hud.phase === 'free'
