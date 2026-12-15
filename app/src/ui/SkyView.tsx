@@ -1,7 +1,7 @@
 // The live sky: mounts the renderer, turns touches into look/zoom/tap, and draws the chrome around it.
 import { useEffect, useRef, useState } from 'react';
 import { SkyRenderer } from '../sky/SkyRenderer';
-import { goSky, isLive, open3d, openTab, push, resetTime, select, setTrim, simNow, stopGuide, toast, useApp } from '../core/store';
+import { goSky, isLive, open3d, openFlight, openTab, push, resetTime, select, setTrim, simNow, stopGuide, toast, useApp } from '../core/store';
 import { has3d } from '../core/model3d';
 import { compassShort, fmtDateShort, fmtTime, isRtl, langDef, t, useT } from '../core/i18n';
 import type { StringKey } from '../core/i18n/en';
@@ -204,6 +204,7 @@ export function Chrome() {
   const onSky = s.stack.length === 0, live = isLive(), now = new Date(simNow());
   const locName = s.location.source === 'default' ? tt('loc.choose') : s.location.source === 'gps' ? tt('loc.current') : s.location.name;
   const touring = useTour(x => x.on) && onSky;
+  if (s.flight) return null;   // the flight fades in over the sky itself at lift-off and back to it on landing: no buttons over it then
   const showDock = (onSky || !!tab) && !s.timePanel && !((s.guide || s.align) && s.mode === 'sensor') && !touring;
   return (
     <>
@@ -220,8 +221,9 @@ export function Chrome() {
             </button>
           </div>
           <div className="row-gap">
-            <button className={'round glass' + (s.night ? ' on' : '')} aria-label={tt('settings.night')} aria-pressed={s.night} onClick={() => withFeature('nightVision', () => useApp.setState({ night: !s.night }))}><Icon name="eye" size={18} /></button>
-            <button className="round glass" aria-label={tt('settings.title')} onClick={() => push({ name: 'settings' })}><Icon name="gear" size={19} /></button>
+            <button className="round glass flybtn" aria-label={tt('fly.open')} onClick={() => openFlight(null)}><Icon name="rocket" size={19} /></button>
+            <div className="row-gap eyegear"><button className={'round glass' + (s.night ? ' on' : '')} aria-label={tt('settings.night')} aria-pressed={s.night} onClick={() => withFeature('nightVision', () => useApp.setState({ night: !s.night }))}><Icon name="eye" size={18} /></button>
+            <button className="round glass" aria-label={tt('settings.title')} onClick={() => push({ name: 'settings' })}><Icon name="gear" size={19} /></button></div>
           </div>
         </div>
         <div className="heading">

@@ -86,8 +86,12 @@ export const imageUrl = (img: ArticleImage) => assetUrl('content/' + img.file);
 
 let factsP: Promise<Record<string, StarFacts>> | null = null;
 export function starFacts(id: ObjId): Promise<StarFacts | null> {
+  return allStarFacts().then(f => f[id] ?? null);
+}
+/** Measured data for the stars that have it, by object id. */
+export function allStarFacts(): Promise<Record<string, StarFacts>> {
   factsP ??= fetch(assetUrl('content/facts.json')).then(r => r.ok ? r.json() : {}).catch(() => ({}));
-  return factsP.then(f => f[id] ?? null);
+  return factsP;
 }
 
 const lessonP = new Map<string, Promise<Lesson[]>>();

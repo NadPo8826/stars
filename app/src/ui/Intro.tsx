@@ -10,7 +10,8 @@ const STEPS: Step[] = [
   { key: 'sky', target: null },
   { key: 'mode', target: '.modebtn', round: true },
   { key: 'top', target: '.topbar > .row-gap:first-child' },
-  { key: 'eye', target: '.topbar > .row-gap:last-child' },
+  { key: 'fly', target: '.flybtn', round: true },
+  { key: 'eye', target: '.eyegear' },
   { key: 'dock', target: '.dock' },
 ];
 type Box = { x: number; y: number; w: number; h: number };

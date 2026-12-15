@@ -19,6 +19,7 @@ import { SavedScreen } from './ui/SavedScreen';
 import { BuyStarScreen, GiftScreen } from './ui/NamingScreens';
 import { Object3DView } from './ui/Object3DView';
 import { WhenScreen } from './ui/WhenScreen';
+import { FlightView } from './ui/FlightView';
 
 function screenFor(s: Screen) {
   switch (s.name) {
@@ -62,6 +63,7 @@ export function App() {
         {onSky && <TimePanel />}
         {top && screenFor(top)}
         <Object3DView />
+        <FlightView />
         <ArrivalWatcher />
         <Celebration />
         <IntroOverlay />

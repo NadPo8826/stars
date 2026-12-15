@@ -46,6 +46,7 @@ export const en = {
   'about.title': 'About and credits', 'about.hint': 'Where the data and photos come from, and their licences', 'about.source': 'Source',
   'about.intro': 'Starloom rests on the work of many people and organisations. Every source, credit and licence for what appears in the app is gathered here.',
   'about.data': 'Data and calculations', 'about.art': 'Maps, drawings and models', 'about.text': 'Texts', 'about.photos': 'Photos', 'about.software': 'Software and fonts',
+  'about.space': 'Star distances and true brightness for the flight to the stars: the HYG database v4.0 by David Nash (CC BY-SA 4.0), from Hipparcos parallaxes.',
   'about.stars': 'Stars, constellation lines, Messier objects and names: the Hipparcos catalogue (ESA), by way of d3-celestial (BSD licence).',
   'about.calc': 'Working out positions in the sky: Astronomy Engine (MIT licence).',
   'about.sats': 'Satellite orbits: CelesTrak. Calculated with satellite.js (MIT licence).',
@@ -313,6 +314,20 @@ export const en = {
   'tour.titleOn': 'Tour of that night’s sky', 'tour.subOn': 'A guided walk through the best sights of that night. At each stop we show you where it is and tell you about it in a few lines.',
   'tour.shiftedOn': 'This is the sky on {date} at {time}', 'wx.titleOn': 'Stargazing that night',
   'alert.markPass': '{name}: pass at {time}', 'alert.markSoon': '{name}: {text}',
+  'fly.unnamed': 'A star with no name',
+  'fly.sunLight': 'Sunlight takes {t} to get here.',
+  'fly.launch': 'Lifting off', 'fly.landing': 'Coming home', 'fly.probe': 'Spacecraft speed (Voyager 1, 17 km/s)',
+  'fly.height': 'Height above Earth',
+  'intro.flyTitle': 'Fly to the stars', 'intro.fly': 'Take off from where you are and fly through the real galaxy: to any star or planet on autopilot, or wherever you point. Real distances and sizes, at up to a billion times the speed of light.',
+  'fly.open': 'Fly to the stars', 'fly.to': 'Fly there', 'fly.toName': 'Fly to {name}', 'fly.flyingTo': 'Flying to {name}', 'fly.turning': 'Turning toward {name}',
+  'fly.free': 'Free flight', 'fly.nearEarth': 'Near Earth', 'fly.deep': 'Between the stars', 'fly.fromSun': '{d} from the Sun',
+  'fly.speed': 'Speed', 'fly.xc': '{n} × light speed', 'fly.pctC': '{n}% of light speed', 'fly.left': 'Still to go', 'fly.lightTakes': 'At light speed this trip takes',
+  'fly.stopped': 'Stopped', 'fly.stop': 'Stop', 'fly.home': 'Back to Earth', 'fly.speeds': 'Fly where you look',
+  'fly.hint': 'Tap a star and press Fly there. Or pick a speed and fly wherever you look.',
+  'fly.arrived': 'You have arrived', 'fly.sunFrom': 'From here our Sun is a star of magnitude {m}, in {con}.', 'fly.sunFromFaint': 'From here our Sun is too faint to see without a telescope (magnitude {m}).',
+  'fly.binary': 'A double star: {name} and this star circle each other every {y} years, on average {au} AU apart.', 'fly.lightAge': 'Its light takes {t} to reach Earth.', 'fly.lum': 'Light output, compared with the Sun', 'fly.estimate': 'Size worked out from its brightness and colour.',
+  'fly.note': 'Star positions and distances from the Hipparcos satellite. Nothing can really fly faster than light: this shows how the trip would look.',
+  'fly.near': 'Nearest star: {name}, {d}', 'fly.failed': 'The flight could not be started.', 'fly.loading': 'Loading 109,000 stars…', 'fly.earth': 'Earth', 'fly.tooFar': 'There is no measured distance for this star, so it can’t be flown to.',
 } as const;
 
 export type StringKey = keyof typeof en;
