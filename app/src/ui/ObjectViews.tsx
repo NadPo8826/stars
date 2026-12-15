@@ -25,6 +25,7 @@ import { NightBar } from './NightBar';
 import { Hero3D, Open3DButton, Open3DChip } from './Object3DView';
 import { GalleryStrip } from './Gallery';
 import { has3d } from '../core/model3d';
+import { guideByPhone } from './SkyView';
 import { nextFact } from '../data/facts';
 
 const LIGHT_MIN_PER_AU = 8.3168;
@@ -131,7 +132,7 @@ export function ObjectSheet() {
         : <div className="times below"><span><Icon name="clock" size={14} /> {tt('obj.belowNow')}{hidden !== tt('obj.belowNow') && <> · {hidden}</>}</span></div>)}
       {!hidden && byDay && hasWhen(obj) && <button className="times below whenlink" onClick={() => push({ name: 'when', id })}><span><Icon name="sun" size={14} /> {tt('obj.dayNow')}{byDay !== tt('obj.belowNow') && <> · {byDay}</>}</span><Icon name="fwd" size={14} flip={document.documentElement.dir === 'rtl'} /></button>}
       <div className={'actions drawer-keep' + (has3d(id) && (!minor || isSat) ? ' three' : '')}>
-        <button className="primary" onClick={() => showInSky(id)}><Icon name="go" size={18} />{tt('obj.guide')}</button>
+        <button className="primary" onClick={() => void guideByPhone(id)}><Icon name="go" size={18} />{tt('obj.guide')}</button>
         {isSat && <button className="secondary" onClick={() => push({ name: 'when', id })}>{tt('when.passesShort')}</button>}
         {!minor && <button className="secondary" onClick={() => push({ name: 'object', id })}>{!has3d(id) && <Icon name="info" size={18} />}{tt('obj.details')}</button>}
         {has3d(id) && <Open3DButton id={id} />}

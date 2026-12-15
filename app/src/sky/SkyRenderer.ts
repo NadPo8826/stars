@@ -51,6 +51,9 @@ interface Highlight { line: LineSegments2; glow: LineSegments2; total: number; t
 const v3 = (a: Vec3, s = 1) => new THREE.Vector3(a[0] * s, a[1] * s, a[2] * s);
 const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
 
+/** How long the ring that shows where a target is takes to swell and fade, in ms. */
+const PULSE_MS = 1100;
+
 export class SkyRenderer {
   readonly gl: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
@@ -90,7 +93,7 @@ export class SkyRenderer {
   az = 180; alt = 35; fov = 65;
   mode: 'touch' | 'sensor' = 'touch';
   private vAz = 0; private vAlt = 0;
-  private fly: { fromAz: number; fromAlt: number; toAz: number; toAlt: number; t: number; dur: number; fromFov: number; toFov: number; bump: number } | null = null;
+  private fly: { fromAz: number; fromAlt: number; toAz: number; toAlt: number; t: number; dur: number; fromFov: number; toFov: number; bump: number; pulse?: ObjId } | null = null;
   private sensorQ = new THREE.Quaternion(); private hasSensorQ = false;
   yawOffset = 0;
 
@@ -551,17 +554,24 @@ export class SkyRenderer {
       const pts = [...new Set(pat.segs.flat())].map(h => this.cat.hipIndex.get(h)).filter((i): i is number => i !== undefined).map(i => v3(equToVec(this.cat.ra[i], this.cat.dec[i])).applyMatrix4(this.skyM));
       const span = Math.max(...pts.map(v => Math.acos(clamp(v.dot(d), -1, 1)) / DEG)); zoomTo = clamp(span * 2.8 * Math.max(this.w, this.h) / Math.min(this.w, this.h), 28, 100);
     }
+    const con = id.startsWith('con:') ? this.cat.conById.get(id.slice(4)) : undefined;
+    if (con?.fr && !zoomTo) zoomTo = clamp(con.fr * 2.6 * Math.max(this.w, this.h) / Math.min(this.w, this.h), 30, 100);   // frame the whole figure
     const toFov = zoomTo ? clamp(zoomTo, MIN_FOV, 110) : this.fov;
     if (lift) toAlt = clamp(toAlt - lift * this.vfov(toFov), -89, 89);
     // A long way to go reads as a story: the view draws back a little, glides across, and closes in on the new object.
     const here = this.forward(), dist = Math.acos(clamp(here.dot(d), -1, 1)) / DEG;
     const bump = dist > 12 ? Math.min(45, dist * 0.45, 110 - Math.max(this.fov, toFov)) : 0;
-    this.fly = { fromAz: this.az, fromAlt: this.alt, toAz, toAlt, t: 0, dur: 1300 + Math.min(2300, dist * 22), fromFov: this.fov, toFov, bump: Math.max(0, bump) };
+    // Already there (pressed again, or the view arrived a moment ago): nothing to move, so the target just pulses to show where it is.
+    const turn = Math.hypot(((toAz - this.az + 540) % 360 - 180) * Math.cos(toAlt * DEG), toAlt - this.alt);
     this.vAz = this.vAlt = 0;
+    if (turn < 0.3 && Math.abs(toFov - this.fov) < 0.5) { this.fly = null; this.pulse = { id, t: 0 }; return; }
+    this.fly = { fromAz: this.az, fromAlt: this.alt, toAz, toAlt, t: 0, dur: 1300 + Math.min(2300, dist * 22), fromFov: this.fov, toFov, bump: Math.max(0, bump), pulse: id };
   }
+  /** A ring that swells out of an object and fades, to show where it is. Plays when a flight ends. */
+  private pulse: { id: ObjId; t: number } | null = null;
 
   /** True while the view is moving by itself (fly-to or a flick still coasting). */
-  isAnimating() { return !!this.fly || Math.abs(this.vAz) + Math.abs(this.vAlt) > 0.002; }
+  isAnimating() { return !!this.fly || !!this.pulse || Math.abs(this.vAz) + Math.abs(this.vAlt) > 0.002; }
 
   private updateCamera(dt: number) {
     if (this.mode === 'sensor' && this.hasSensorQ) {
@@ -579,7 +589,7 @@ export class SkyRenderer {
         if (!this.ar) this.fov = clamp(f.fromFov + (f.toFov - f.fromFov) * e + f.bump * Math.sin(Math.PI * f.t), MIN_FOV, 110);
         const dAz = ((f.toAz - f.fromAz + 540) % 360) - 180;
         this.az = (f.fromAz + dAz * e + 360) % 360; this.alt = f.fromAlt + (f.toAlt - f.fromAlt) * e;
-        if (f.t >= 1) this.fly = null;
+        if (f.t >= 1) { this.fly = null; if (f.pulse) this.pulse = { id: f.pulse, t: 0 }; }
       } else if (Math.abs(this.vAz) + Math.abs(this.vAlt) > 0.002) {
         this.az = (this.az + this.vAz * dt + 360) % 360; this.alt = clamp(this.alt + this.vAlt * dt, -89.5, 89.5);
         const k = Math.exp(-dt / 320); this.vAz *= k; this.vAlt *= k;
@@ -602,6 +612,7 @@ export class SkyRenderer {
   frame(dt: number) {
     this.frameNo++;
     this.updateCamera(dt);
+    if (this.pulse && (this.pulse.t += dt / PULSE_MS) >= 1) this.pulse = null;
     const zoom = 65 / this.fov, L = this.layers, u = this.starMat.uniforms;
     u.uPx.value = this.dpr; u.uZoom.value = clamp(zoom, 0.7, 3); u.uTime.value = performance.now() / 1000;
     const lim = clamp(5.6 + Math.log2(zoom) * 1.3, 4.6, this.deep ? DEEP_LIMIT : 6.6); u.uLimMag.value = lim;
@@ -931,6 +942,13 @@ export class SkyRenderer {
       const r = id === 'sun' || id === 'moon' ? 26 : 17;
       g.strokeStyle = color; g.lineWidth = 1.5; g.beginPath(); g.arc(p.x, p.y, r, 0, 7); g.stroke();
       g.beginPath(); for (const a of [0, 1, 2, 3]) { const c = Math.cos(a * Math.PI / 2), s = Math.sin(a * Math.PI / 2); g.moveTo(p.x + c * (r + 4), p.y + s * (r + 4)); g.lineTo(p.x + c * (r + 11), p.y + s * (r + 11)); } g.stroke();
+    }
+    if (this.pulse) {   // two rings swell out of the target and fade
+      const d = this.dirOf(this.pulse.id); if (d) { this.toScreen(d, p); if (p.front) {
+        const big = this.pulse.id.startsWith('con:') ? 90 : 46;
+        for (const lag of [0, 0.28]) { const k = clamp((this.pulse.t - lag) / (1 - 0.28), 0, 1); if (k <= 0 || k >= 1) continue; const e = 1 - (1 - k) ** 2;
+          g.strokeStyle = `rgba(246,214,150,${(0.9 * (1 - k)).toFixed(3)})`; g.lineWidth = 2; g.beginPath(); g.arc(p.x, p.y, 18 + e * big, 0, 7); g.stroke(); }
+      } }
     }
     // Grid numbers, last so that names come first: each grid line is tagged where it leaves the visible sky, at the edge of
     // the screen, so the numbers slide along the edges as the view moves.

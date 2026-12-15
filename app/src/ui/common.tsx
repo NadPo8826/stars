@@ -150,6 +150,9 @@ export function LegalAgree({ part }: { part?: string }) {
     : w === '{privacy}' ? <a key={i} href={legalUrl('privacy')} target="_blank" rel="noopener">{tt('legal.agreePrivacy')}</a> : w)}</>;
 }
 
+/** How far above the middle of the screen a target is placed when the object card is open, as a share of the view's height. */
+const CARD_LIFT = 0.15;
+
 /** Brings an object into view: flies there when dragging, or starts the guiding arrow when the phone is the pointer. */
 export function showInSky(id: ObjId) {
   const s = useApp.getState();
@@ -157,7 +160,13 @@ export function showInSky(id: ObjId) {
   const say = () => { const info = objInfo(id), hint = info ? hiddenHint(info) : null, below = t('obj.belowNow'); if (info && hint) toast(`${info.name}: ${hint === below ? below : `${below} · ${hint}`}`, 5200); };
   // Guiding with the arrow counts against the free tier's daily allowance.
   if (s.mode === 'sensor') withQuota('guide', () => { say(); startGuide(id); });
-  else { say(); select(id); goSky(); useApp.setState({ timePanel: false }); window.setTimeout(() => skyRef.current?.flyTo(id), 60); window.setTimeout(() => celebrateArrival(id), 1150); }
+  else {
+    // Dragging: the view glides to the object and frames it, a little above the middle so the card below does not cover it.
+    // Pressed again once there, the object pulses instead. From another screen, the glide waits until the sky is showing again.
+    const fromScreen = s.stack.length > 0;
+    say(); select(id); goSky(); useApp.setState({ timePanel: false });
+    window.setTimeout(() => skyRef.current?.flyTo(id, undefined, CARD_LIFT), fromScreen ? 160 : 0); window.setTimeout(() => celebrateArrival(id), 1150);
+  }
 }
 
 /** For an object that is above the horizon while the Sun is up: when it can next be seen. Null when the sky is dark enough

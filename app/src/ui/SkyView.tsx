@@ -7,10 +7,11 @@ import { compassShort, fmtDateShort, fmtTime, isRtl, langDef, t, useT } from '..
 import type { StringKey } from '../core/i18n/en';
 import { assetUrl } from '../core/catalog';
 import { satellitesNow } from '../core/satellites';
-import { headingIsAbsolute, startSensors, stopSensors } from '../core/sensors';
+import { headingIsAbsolute, nativeMotion, startSensors, stopSensors } from '../core/sensors';
 import { can, withFeature } from '../core/entitlements';
 import { useTour } from './Tour';
-import { satLabel, skyPause, skyRef, useHud, useTick } from './common';
+import type { ObjId } from '../core/types';
+import { satLabel, showInSky, skyPause, skyRef, useHud, useTick } from './common';
 import { Icon } from './icons';
 
 const DIRS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
@@ -84,7 +85,7 @@ export function SkyView() {
       // Otherwise a real drag with one finger means "let me steer": hand over to dragging, from where the view is now. Not while being guided.
       if (s.mode === 'sensor' && !s.guide && !useTour.getState().on) {
         if (g.moved < 18 || g.t0 < useTour.getState().endedAt) return;   // a finger already down when the tour ended is not a choice
-        stopSensors(); useApp.setState({ mode: 'touch' }); rememberMode('touch'); tipOnce('sky.manualOn', 3600);
+        stopSensors(); useApp.setState({ mode: 'touch' }); tipOnce('sky.manualOn', 3600);
       } else if (s.mode === 'sensor') return;
       r.drag(dx, dy); const now = performance.now(), dt = Math.max(1, now - g.lt); g.lt = now; g.vx = g.vx * 0.6 + (dx / dt) * 0.4; g.vy = g.vy * 0.6 + (dy / dt) * 0.4;
     } else if (ptrs.current.size === 2) {
@@ -119,10 +120,19 @@ export function SkyView() {
 /** Switches between dragging and pointing the phone. Must run from a tap so iOS can show its permission prompt. */
 export async function toggleSensors() {
   const s = useApp.getState();
-  if (s.mode === 'sensor') { stopSensors(); useApp.setState({ mode: 'touch', ar: false, guide: null, align: false }); rememberMode('touch'); tipOnce('sky.manualOn', 3600); return; }
+  if (s.mode === 'sensor') { stopSensors(); useApp.setState({ mode: 'touch', ar: false, guide: null, align: false }); tipOnce('sky.manualOn', 3600); return; }
   const status = await startSensors(q => skyRef.current?.setSensorQuaternion(q));
-  if (status === 'granted') { useApp.setState({ mode: 'sensor', sensor: 'granted' }); rememberMode('sensor'); if (!useApp.getState().stack.length) tipOnce(headingIsAbsolute ? 'sky.sensorOn' : 'sky.calibrate', 4200); }
+  if (status === 'granted') { useApp.setState({ mode: 'sensor', sensor: 'granted' }); if (!useApp.getState().stack.length) tipOnce(headingIsAbsolute ? 'sky.sensorOn' : 'sky.calibrate', 4200); }
   else { useApp.setState({ sensor: status, mode: 'touch' }); toast(t('sky.sensorDenied'), 4200); }
+}
+
+/** "Guide me there" on the object card: guiding means pointing the phone, so in drag mode it first switches to following the
+ *  phone (from this tap, so iPhone can ask) and then shows the guiding arrow. Where the phone has no motion sensors, or
+ *  access was refused, it glides the map to the object instead, without asking again. */
+export async function guideByPhone(id: ObjId) {
+  const s = useApp.getState();
+  if (s.mode !== 'sensor' && s.sensor !== 'denied' && s.sensor !== 'unavailable') await toggleSensors();
+  showInSky(id);
 }
 
 /** A how-to for a mode, shown only the first time the user turns that mode on. */
@@ -132,16 +142,14 @@ function tipOnce(key: 'sky.manualOn' | 'sky.sensorOn' | 'sky.calibrate', ms: num
   toast(t(key), ms);
 }
 
-/** How the user last chose to look around, so the next opening can start the same way. */
-const MODE_KEY = 'starloom.mode';
-function rememberMode(m: 'touch' | 'sensor') { try { localStorage.setItem(MODE_KEY, m); } catch { /* private mode */ } }
-
-/** A returning user goes straight to the sky. If they last followed the phone, it follows again: at once where no permission
- *  is needed, and on iPhone (which asks only after a touch) at the first touch of the screen. */
+/** Every opening starts by following the phone, whichever mode the user left it in last time: pointing the phone is
+ *  what the app is for, and drag mode is a choice for the moment. It starts at once where no permission is needed, and
+ *  on iPhone (which asks only after a touch) at the first touch of the screen. */
 export async function resumeLookingAround() {
-  let last: string | null = null; try { last = localStorage.getItem(MODE_KEY); } catch { /* ignore */ }
-  if (last === 'touch' || typeof DeviceOrientationEvent === 'undefined') return;
-  const askFirst = typeof (DeviceOrientationEvent as unknown as { requestPermission?: unknown }).requestPermission === 'function';
+  try { localStorage.removeItem('starloom.mode'); } catch { /* the last mode is no longer kept */ }
+  if (typeof DeviceOrientationEvent === 'undefined' && !nativeMotion()) return;
+  // Inside the iPhone app the motion sensors are read natively and need no tap; in Safari a page must ask from a tap.
+  const askFirst = !nativeMotion() && typeof (DeviceOrientationEvent as unknown as { requestPermission?: unknown }).requestPermission === 'function';
   if (!askFirst) {
     const status = await startSensors(q => skyRef.current?.setSensorQuaternion(q));
     if (status === 'granted') useApp.setState({ mode: 'sensor', sensor: 'granted' });
