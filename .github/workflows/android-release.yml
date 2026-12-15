@@ -48,12 +48,22 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
         run: |
           if [ -z "$KEYSTORE_B64" ]; then
             echo "::error::The ANDROID_UPLOAD_KEYSTORE secret is missing, so the bundle cannot be signed for Google Play."
             exit 1
           fi
-          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          # Copying from a text file or a phone can add line breaks or spaces: drop them before decoding.
+          if ! printf '%s' "$KEYSTORE_B64" | tr -d ' \t\r\n' | base64 -d > "$RUNNER_TEMP/upload.jks" 2>/dev/null; then
+            echo "::error::The ANDROID_UPLOAD_KEYSTORE secret is not the key file's text. Paste again the whole long line from upload-key-secrets.txt, and nothing else."
+            exit 1
+          fi
+          if ! keytool -list -keystore "$RUNNER_TEMP/upload.jks" -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null 2>&1; then
+            echo "::error::The upload key could not be opened: check that ANDROID_UPLOAD_KEYSTORE is the whole long line, ANDROID_UPLOAD_KEYSTORE_PASSWORD is the password and ANDROID_UPLOAD_KEY_ALIAS is upload."
+            exit 1
+          fi
           echo "UPLOAD_KEYSTORE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
       - name: Build the release bundle
         working-directory: app/android
