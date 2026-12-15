@@ -23,7 +23,10 @@ export interface Mark {
   alt?: number; sky?: 'dark' | 'dusk' | 'dawn' | 'day'; evening?: boolean;
   /** Event: its key in the list of coming events, what kind it is, and its texts as they were when marked. */
   key?: string; evKind?: string; title?: string; detail?: string;
+  /** When to be reminded, if the user picked it (see core/alerts.ts). Missing means the usual time for its kind. */
+  remind?: RemindChoice;
 }
+export type RemindChoice = 'm15' | 'm30' | 'h1' | 'eve' | 'day' | 'off';
 /** How far apart two readings of the same thing may be: orbits and searches give slightly different times from day to day. */
 const MARK_SLACK: Record<Mark['kind'], number> = { pass: 4 * 60e3, window: 6 * 3600e3, back: 3 * 86400e3, event: 2 * 86400e3 };
 export const markOf = (marks: Mark[], m: Mark) => marks.find(x => x.kind === m.kind && x.obj === m.obj && x.key === m.key && Math.abs(x.at - m.at) < MARK_SLACK[m.kind]) ?? null;
@@ -131,6 +134,11 @@ export function toggleMark(m: Mark): boolean {
   const hit = markOf(get().marks, m);
   set(s => ({ marks: hit ? s.marks.filter(x => x !== hit) : [...s.marks, m].sort((a, b) => a.at - b.at) }));
   return !hit;
+}
+/** Sets when one marked thing is reminded. */
+export function setMarkRemind(m: Mark, remind: RemindChoice | undefined) {
+  const hit = markOf(get().marks, m); if (!hit) return;
+  set(s => ({ marks: s.marks.map(x => x === hit ? { ...x, remind } : x) }));
 }
 export const toggleFav = (id: ObjId) => set(s => ({ favs: s.favs.includes(id) ? s.favs.filter(x => x !== id) : [id, ...s.favs] }));
 export const addGift = (g: StarGift) => set(s => ({ gifts: [g, ...s.gifts.filter(x => x.gid !== g.gid)] }));
