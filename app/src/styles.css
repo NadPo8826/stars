@@ -729,3 +729,15 @@ img.sunphoto { filter: sepia(1) saturate(3.4) hue-rotate(-14deg) brightness(1.04
 .fl-actions .secondary { flex: none; padding: 0 14px; }
 .fl-note { font-size: 10.5px; line-height: 1.35; color: var(--muted); text-align: center; padding: 0 10px; opacity: 0.8; }
 .secondary.fl-btn { color: var(--gold-soft); }
+
+/* Saved › Events: when the phone will remind of each thing, and the choice of when */
+.remtag { align-self: flex-start; margin-top: 4px; display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 12px; font-size: 12px; color: var(--gold); background: rgba(242, 200, 121, 0.1); border: 1px solid rgba(242, 200, 121, 0.28); cursor: pointer; }
+.remtag.off { color: var(--muted); background: var(--tile); border-color: var(--line); }
+.modal > .remsheet { gap: 8px; }
+.remsheet h2 { font-size: 19px; font-weight: 600; }
+.remsheet p { font-size: 13px; margin-bottom: 6px; }
+.remopt { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 50px; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--line); text-align: start; }
+.remopt b { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.remopt > span { font-size: 13px; text-align: end; }
+.remopt.on { border-color: var(--gold); background: rgba(242, 200, 121, 0.1); }
+.remopt.on b { color: var(--gold); }
