@@ -45,4 +45,15 @@ for (const s of await all(`/v1/apps/${app.id}/subscriptionGroups`)) for (const x
 for (const x of await all(`/v1/apps/${app.id}/inAppPurchasesV2?limit=50`)) console.log('  purchase', x.attributes.productId, x.attributes.state);
 const builds = await all(`/v1/builds?filter[app]=${app.id}&sort=-uploadedDate&limit=3`);
 for (const b of builds) console.log('  build', b.attributes.version, b.attributes.processingState, b.attributes.expired ? 'expired' : '');
+// Signing: the app and its home screen widget each need an App ID with App Groups switched on. Apple's API does not show
+// which group is assigned, only that the capability is on.
+for (const id of [BUNDLE, BUNDLE + '.Night']) {
+  try {
+    const b = (await all(`/v1/bundleIds?filter[identifier]=${id}&limit=200`)).find(x => x.attributes.identifier === id);
+    if (!b) { miss(`App ID ${id} does not exist`); continue; }
+    const caps = (await all(`/v1/bundleIds/${b.id}/bundleIdCapabilities`)).map(c => c.attributes.capabilityType);
+    console.log(`  App ID ${id} (${b.attributes.platform}) capabilities: ${caps.join(', ') || 'none'}`);
+    caps.includes('APP_GROUPS') ? ok(`${id}: App Groups on`) : miss(`${id}: App Groups off`);
+  } catch (e) { miss(`App ID ${id}: ${e.message}`); }
+}
 console.log(missing.length ? `\nStill missing (${missing.length}): ${missing.join(' ; ')}` : '\nNothing missing.');
