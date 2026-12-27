@@ -6,8 +6,8 @@ import type { GeoLocation, Layers, ObjId, PublicName, StarGift } from './types';
 import { nameRegistry, publicNamesOn } from './registry';
 
 export type Screen =
-  | { name: 'find' } | { name: 'tonight' } | { name: 'learn' } | { name: 'lesson'; id: string }
-  | { name: 'object'; id: ObjId } | { name: 'settings' } | { name: 'about' } | { name: 'location' } | { name: 'calibrate' } | { name: 'gallery'; kind?: 'stars' | 'constellations' | 'deepsky' | 'myths' } | { name: 'myth'; id: string } | { name: 'saved' }
+  | { name:'lab'; compare:boolean } | { name: 'find' } | { name: 'tonight' } | { name: 'learn' } | { name: 'lesson'; id: string }
+  | { name: 'object'; id: ObjId } | { name: 'settings' } | { name: 'profile' } | { name: 'calendar'; at: number } | { name: 'about' } | { name: 'location' } | { name: 'calibrate' } | { name: 'gallery'; kind?: 'stars' | 'constellations' | 'deepsky' | 'myths' } | { name: 'myth'; id: string } | { name: 'saved' }
   | { name: 'buy'; id: ObjId } | { name: 'gift'; gid: string } | { name: 'when'; id: ObjId };
 
 interface Clock { real: number; sim: number; rate: number; }
@@ -23,7 +23,10 @@ export interface Mark {
   alt?: number; sky?: 'dark' | 'dusk' | 'dawn' | 'day'; evening?: boolean;
   /** Event: its key in the list of coming events, what kind it is, and its texts as they were when marked. */
   key?: string; evKind?: string; title?: string; detail?: string;
+  /** When to be reminded, if the user picked it (see core/alerts.ts). Missing means the usual time for its kind. */
+  remind?: RemindChoice;
 }
+export type RemindChoice = 'm15' | 'm30' | 'h1' | 'eve' | 'day' | 'off';
 /** How far apart two readings of the same thing may be: orbits and searches give slightly different times from day to day. */
 const MARK_SLACK: Record<Mark['kind'], number> = { pass: 4 * 60e3, window: 6 * 3600e3, back: 3 * 86400e3, event: 2 * 86400e3 };
 export const markOf = (marks: Mark[], m: Mark) => marks.find(x => x.kind === m.kind && x.obj === m.obj && x.key === m.key && Math.abs(x.at - m.at) < MARK_SLACK[m.kind]) ?? null;
@@ -34,7 +37,7 @@ export interface AppState {
   /** True once the user has picked a language in Settings. Until then the app follows the phone's language each time it opens. */
   langChosen: boolean;
   /** Which sky alerts the person switched on (store apps only). */
-  alerts: AlertPrefs;
+  alerts: AlertPrefs; cloudLimit: number;
   location: GeoLocation;
   clock: Clock;
   mode: 'touch' | 'sensor';
@@ -70,6 +73,8 @@ export interface AppState {
   marks: Mark[];
   /** The object shown in the 3D close-up, the spot on the screen it grew out of (CSS pixels), and whether it is on its way out. */
   view3d: { id: ObjId; from: { x: number; y: number; r: number } | null; closing?: boolean } | null;
+  /** The flight to the stars, while it is open: the star it set off for (null: free flight from Earth). */
+  flight: { target: ObjId | null } | null;
   /** Bumped when satellite data arrives so views re-read it. */
   satVersion: number;
   /** Look of the ground: changes with the place, or always the countryside or the lake. */
@@ -80,10 +85,10 @@ const DEFAULT_LOCATION: GeoLocation = { lat: 31.78, lon: 35.22, name: '', source
 const DEFAULT_LAYERS: Layers = { lines: true, art: true, labels: true, ground: true, milkyway: true, planets: true, dsos: true, satellites: true, paths: true, gridAlt: false, gridEq: false };
 
 const PKEY = 'starloom.prefs';
-export interface AlertPrefs { iss: boolean; showers: boolean; events: boolean; }
-type Prefs = Pick<AppState, 'lang' | 'langChosen' | 'alerts' | 'location' | 'night' | 'land' | 'layers' | 'favs' | 'recent' | 'marks' | 'compassTrim'>;
+export interface AlertPrefs { clear:boolean; iss: boolean; showers: boolean; events: boolean; }
+type Prefs = Pick<AppState, 'lang' | 'langChosen' | 'alerts' | 'cloudLimit' | 'location' | 'night' | 'land' | 'layers' | 'favs' | 'recent' | 'marks' | 'compassTrim'>;
 function loadPrefs(): Partial<Prefs> { try { return JSON.parse(localStorage.getItem(PKEY) || '{}'); } catch { return {}; } }
-function savePrefs(s: AppState) { try { localStorage.setItem(PKEY, JSON.stringify({ lang: s.lang, langChosen: s.langChosen, alerts: s.alerts, location: s.location, night: s.night, land: s.land, layers: s.layers, favs: s.favs, recent: s.recent, marks: s.marks, compassTrim: s.compassTrim } satisfies Prefs)); } catch { /* storage may be blocked */ } }
+function savePrefs(s: AppState) { try { localStorage.setItem(PKEY, JSON.stringify({ lang: s.lang, langChosen: s.langChosen, alerts: s.alerts, cloudLimit:s.cloudLimit, location: s.location, night: s.night, land: s.land, layers: s.layers, favs: s.favs, recent: s.recent, marks: s.marks, compassTrim: s.compassTrim } satisfies Prefs)); } catch { /* storage may be blocked */ } }
 
 const GKEY = 'starloom.gifts';
 function loadGifts(): StarGift[] { try { return JSON.parse(localStorage.getItem(GKEY) || '[]'); } catch { return []; } }
@@ -93,14 +98,14 @@ const browserLang = () => (typeof navigator !== 'undefined' ? navigator.language
 export const useApp = create<AppState>(() => ({
   catalog: null,
   lang: prefs.langChosen && prefs.lang ? prefs.lang : browserLang(), langChosen: !!prefs.langChosen,
-  alerts: { iss: false, showers: false, events: false, ...(prefs.alerts || {}) },
+  cloudLimit:prefs.cloudLimit??20, alerts: { clear:false, iss: false, showers: false, events: false, ...(prefs.alerts || {}) },
   location: prefs.location || DEFAULT_LOCATION,
   clock: { real: Date.now(), sim: Date.now(), rate: 1 },
   mode: 'touch', sensor: 'unknown', ar: false, arMix: 0.6,
   night: !!prefs.night,
   land: prefs.land === 'country' || prefs.land === 'lake' || prefs.land === 'flat' ? prefs.land : 'auto',
   layers: { ...DEFAULT_LAYERS, ...(prefs.layers || {}) },
-  selected: null, guide: null, align: false, intro: false, compassTrim: Number.isFinite(prefs.compassTrim) ? prefs.compassTrim! : 0, timePanel: false, stack: [], bodies: [], toast: null, toastAction: null, celebrate: null, satVersion: 0, view3d: null,
+  selected: null, guide: null, align: false, intro: false, compassTrim: Number.isFinite(prefs.compassTrim) ? prefs.compassTrim! : 0, timePanel: false, stack: [], bodies: [], toast: null, toastAction: null, celebrate: null, satVersion: 0, view3d: null, flight: null,
   favs: prefs.favs || [], recent: prefs.recent || [], gifts: loadGifts(), publicNames: {},
   // Marks whose moment has passed are dropped when the app opens.
   marks: (prefs.marks || []).filter(m => (m.end ?? m.at) > Date.now() - 2 * 3600e3),
@@ -129,6 +134,11 @@ export function toggleMark(m: Mark): boolean {
   const hit = markOf(get().marks, m);
   set(s => ({ marks: hit ? s.marks.filter(x => x !== hit) : [...s.marks, m].sort((a, b) => a.at - b.at) }));
   return !hit;
+}
+/** Sets when one marked thing is reminded. */
+export function setMarkRemind(m: Mark, remind: RemindChoice | undefined) {
+  const hit = markOf(get().marks, m); if (!hit) return;
+  set(s => ({ marks: s.marks.map(x => x === hit ? { ...x, remind } : x) }));
 }
 export const toggleFav = (id: ObjId) => set(s => ({ favs: s.favs.includes(id) ? s.favs.filter(x => x !== id) : [id, ...s.favs] }));
 export const addGift = (g: StarGift) => set(s => ({ gifts: [g, ...s.gifts.filter(x => x.gid !== g.gid)] }));
@@ -170,6 +180,10 @@ export const addRecent = (id: ObjId) => set(s => s.recent[0] === id ? s : { rece
 export const open3d = (id: ObjId, from: { x: number; y: number; r: number } | null = null) => set({ view3d: { id, from } });
 /** Asks the close-up to leave: it plays its way out and then clears itself. */
 export const close3d = () => set(s => s.view3d && !s.view3d.closing ? { view3d: { ...s.view3d, closing: true } } : s);
+
+/** Opens the flight to the stars, setting off for `target` straight away when one is given. */
+export const openFlight = (target: ObjId | null = null) => set({ flight: { target }, view3d: null, guide: null, align: false, timePanel: false });
+export const closeFlight = () => set({ flight: null });
 
 // ---- misc actions ---------------------------------------------------------
 export const select = (id: ObjId | null) => set({ selected: id });

@@ -5,3 +5,7 @@ dist/
 *.raw
 *.raw.dim
 .DS_Store
+
+# Google Play upload key: kept only in GitHub secrets, never in the repository
+*.jks
+upload-key*

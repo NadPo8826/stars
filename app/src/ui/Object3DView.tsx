@@ -160,7 +160,7 @@ export function Hero3D({ id, fallback, onFail }: { id: ObjId; fallback: ReactNod
       stage.current = st; st.ready.then(() => { if (live && spec.kind === 'body') st.setFullLight(true); }, fail);
       const q = starRadius(f), fit = () => {
         const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return;
-        const r = spec.kind === 'star' ? Math.min(q ? Math.max(30, 54 + 36 * Math.log10(q)) : 58, h * 0.33, w * 0.4) : spec.kind === 'sat' ? Math.min(h * 0.23, w * 0.3) : Math.min(h * 0.3, w * 0.34), s = { x: w / 2, y: h * (spec.kind === 'star' ? 0.43 : spec.kind === 'sat' ? 0.34 : 0.4), r };
+        const r = spec.kind === 'star' ? Math.min(q ? Math.max(30, 54 + 36 * Math.log10(q)) : 58, h * 0.33, w * 0.4) : spec.kind === 'sat' ? Math.min(h * 0.23, w * 0.3) : id === 'planet:saturn' ? Math.min(h * 0.4, w * 0.43) : Math.min(h * 0.3, w * 0.34), s = { x: w / 2, y: h * (spec.kind === 'star' ? 0.43 : spec.kind === 'sat' ? 0.34 : 0.4), r };
         st.resize(w, h); st.layout(s); st.show(); spot.current = s;
       };
       fit(); ro = new ResizeObserver(fit); ro.observe(el);

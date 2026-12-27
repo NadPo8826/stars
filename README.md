@@ -55,14 +55,24 @@ Star, constellation and planet names for about twenty languages already ship in 
 
 ## Paid tiers
 
-The free tier has the sky map, search and guided finding with a daily allowance, the first lessons and the first tour stops. Starloom Plus opens the rest, and names for stars are sold one at a time. Every sellable feature is named in `app/src/core/entitlements.ts` and checked through `can()` / `withFeature()`; naming products are in `app/src/core/naming.ts`. Until a `PurchaseProvider` for the stores is plugged in, the built-in stand-in unlocks purchases on the device without taking payment, and the purchase screens say so. Product ids, prices and store texts are listed in `store/listing.md`. A second kind of name, public and one per star, is built behind a switch that is off (`app/src/core/registry.ts`, `store/public-names.md`).
+The free tier includes unlimited search and guidance, the nightly tour, the first two stops of themed tours, seven lessons and a seven-day practice path, weekly challenges, the nightly widget, current planetary positions and size comparisons. Starloom Plus opens the rest, and names for stars are sold one at a time. Every sellable feature is named in `app/src/core/entitlements.ts` and checked through `can()` / `withFeature()`; naming products are in `app/src/core/naming.ts`. Native builds connect to RevenueCat. Only the development server uses the local purchase simulator. Product ids, prices and store texts are listed in `store/listing.md`. A second kind of name, public and one per star, is built behind a switch that is off (`app/src/core/registry.ts`, `store/public-names.md`).
 
 ## Data and licences
 
 - Stars, constellation lines, Messier objects, names: Hipparcos via [d3-celestial](https://github.com/ofrohn/d3-celestial) (BSD-3-Clause).
+- Star distances and absolute magnitudes for the flight to the stars (`app/public/data/space.bin`, built by `app/scripts/build-space.mjs`): the [HYG database](https://github.com/astronexus/HYG-Database) v4.0 by David Nash (CC BY-SA 4.0; the derived file stays under the same licence), from Hipparcos parallaxes.
+- Earth day and night maps for the flight (`app/public/data/3d/earth*.jpg`): Solar System Scope (CC BY 4.0), as resized in the three.js examples.
 - Constellation figures: Johan Meuris, from [Stellarium](https://stellarium.org) (Free Art License). Credit is required, and modified versions stay under the same licence.
 - Milky Way panorama: NASA Scientific Visualization Studio, Deep Star Maps 2020.
 - Articles and photos: Wikipedia and Wikimedia Commons contributors (CC BY-SA 4.0 for text; each photo's licence is in `app/public/content/credits.json`).
 - Satellite orbits: [CelesTrak](https://celestrak.org). Calculations: [Astronomy Engine](https://github.com/cosinekitty/astronomy) and satellite.js (MIT).
 
 The in-app credits live on one screen, About and credits (`app/src/ui/AboutScreen.tsx`, the `about.*` strings and `credits.json`).
+
+### First-sighting usability tests
+
+Start a fresh browser profile on the Vite development server with `/?pilot`. This starts a local test session, including startup time. Choose a visible target with the live clock and confirm the sighting on the object sheet or after sensor alignment. Settings shows the elapsed time for each milestone. Automatic alignment never confirms a sighting. Use `/?pilot=off` to clear the test. Production builds disable this mode. The test uses session storage only and sends no telemetry. For a moderated study count confirmed first sightings within 120 seconds over all fresh starts, including people who stopped early.
+
+### Home screen widgets
+
+The native apps generate recommendations on foreground use and share only rendered text, object IDs, images and validity windows with their widgets. The Android receiver reads this cache on system refresh. The iOS Night extension reads the same format through the App Group `group.app.starloom.skymap`. Enable that group for both `app.starloom.skymap` and `app.starloom.skymap.Night` in the Apple developer team before distribution. Check small and medium sizes, both languages, opening the featured object, and a Plus downgrade on devices. A weather update needs a foreground visit. Network access is unnecessary for the default weekly batch.

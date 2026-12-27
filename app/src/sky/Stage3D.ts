@@ -34,7 +34,7 @@ const NOISE = `
   float fbm(vec3 x){ float a = 0.5, s = 0.0; for (int i = 0; i < 5; i++) { s += a * vn(x); x *= 2.07; a *= 0.5; } return s; }`;
 
 /** A star's surface: slowly boiling cells in its own colour, darker toward the edge as real stars are. */
-function starMaterial(tempK: number, radiusSun: number | null): THREE.ShaderMaterial {
+export function starMaterial(tempK: number, radiusSun: number | null): THREE.ShaderMaterial {
   const base = starColour(tempK), hot = tempK > 7000, warm = THREE.MathUtils.clamp((tempK - 4000) / 1800, 0, 1);
   // The darker lanes between the cells: redder on a cool star, a little bluer on a hot one.
   const bright = base.clone().lerp(new THREE.Color('#ffffff'), 0.6), dark = base.clone().multiply(hot ? new THREE.Color(0.78, 0.85, 0.98) : new THREE.Color(lerp(0.93, 0.96, warm), lerp(0.6, 0.8, warm), lerp(0.36, 0.58, warm)));

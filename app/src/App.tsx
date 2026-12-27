@@ -1,3 +1,4 @@
+import { PlanetLab } from './ui/PlanetLab';
 import { AboutScreen } from './ui/AboutScreen';
 import { useEffect, useState } from 'react';
 import { boot } from './boot';
@@ -8,7 +9,8 @@ import { ObjectPage, ObjectSheet } from './ui/ObjectViews';
 import { FindScreen } from './ui/FindScreen';
 import { TonightScreen } from './ui/TonightScreen';
 import { GalleryScreen, MythPage, LearnScreen, LessonPage } from './ui/LearnScreens';
-import { LocationScreen, SettingsScreen } from './ui/SettingsScreens';
+import { EventCalendar } from './ui/EventCalendar';
+import { LocationScreen, SettingsScreen, ProfileScreen } from './ui/SettingsScreens';
 import { TourOverlay, useTour } from './ui/Tour';
 import { ARLayer, GuideOverlay, Paywall, TimePanel, Toast } from './ui/Overlays';
 import { Splash } from './ui/Splash';
@@ -19,9 +21,11 @@ import { SavedScreen } from './ui/SavedScreen';
 import { BuyStarScreen, GiftScreen } from './ui/NamingScreens';
 import { Object3DView } from './ui/Object3DView';
 import { WhenScreen } from './ui/WhenScreen';
+import { FlightView } from './ui/FlightView';
 
 function screenFor(s: Screen) {
   switch (s.name) {
+    case 'lab': return <PlanetLab compare={s.compare} />;
     case 'find': return <FindScreen />;
     case 'tonight': return <TonightScreen />;
     case 'learn': return <LearnScreen />;
@@ -29,6 +33,8 @@ function screenFor(s: Screen) {
     case 'gallery': return <GalleryScreen kind={s.kind ?? 'stars'} key={s.kind ?? 'stars'} />;
     case 'myth': return <MythPage id={s.id} key={s.id} />;
     case 'object': return <ObjectPage id={s.id} key={s.id} />;
+    case 'calendar': return <EventCalendar at={s.at} />;
+    case 'profile': return <ProfileScreen />;
     case 'settings': return <SettingsScreen />;
     case 'about': return <AboutScreen />;
     case 'location': return <LocationScreen />;
@@ -62,6 +68,7 @@ export function App() {
         {onSky && <TimePanel />}
         {top && screenFor(top)}
         <Object3DView />
+        <FlightView />
         <ArrivalWatcher />
         <Celebration />
         <IntroOverlay />

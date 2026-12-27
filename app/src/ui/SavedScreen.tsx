@@ -4,11 +4,15 @@ import { can, openPaywall, useEntitlements, withFeature } from '../core/entitlem
 import { isNative } from '../core/native';
 import { openTab, push, useApp, type Mark } from '../core/store';
 import { compassShort, t, useT } from '../core/i18n';
+import type { StringKey } from '../core/i18n/en';
 import type { ObjId } from '../core/types';
 import { Chevron, hiddenHint, objInfo, orbStyle, useTick, type ObjInfo } from './common';
 import { jumpTo } from './ComingUp';
 import { Icon } from './icons';
-import { Bell, markLines, SkyIcon } from './marks';
+import { Bell, dayTime, markLines, SkyIcon } from './marks';
+import { createPortal } from 'react-dom';
+import { defaultRemind, openNotificationSettings, remindAt, remindChoices, useAlertStatus } from '../core/alerts';
+import { setMarkRemind, type RemindChoice } from '../core/store';
 
 function Rows({ ids }: { ids: ObjId[] }) {
   const infos = ids.map(id => objInfo(id)).filter((x): x is ObjInfo => !!x);
@@ -26,9 +30,41 @@ function Rows({ ids }: { ids: ObjId[] }) {
   );
 }
 
+/** Under a marked thing: when the phone will remind of it. Tapping it opens the choice of when. */
+function RemindTag({ m, now, pick }: { m: Mark; now: number; pick: () => void }) {
+  const tt = useT(), at = remindAt(m);
+  if (at && at.getTime() <= now) return null;   // its moment has passed (a late one comes by itself)
+  const go = (e: React.SyntheticEvent) => { e.stopPropagation(); e.preventDefault(); pick(); };
+  return (
+    <span role="button" tabIndex={0} className={'remtag' + (at ? '' : ' off')} onClick={go} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') go(e); }}>
+      <Icon name="bell" size={12} />{at ? tt('remind.tag', { when: dayTime(at) }) : tt('remind.off')}
+    </span>
+  );
+}
+
+/** The choice of when to be reminded of one marked thing. */
+function RemindSheet({ m, close }: { m: Mark; close: () => void }) {
+  const tt = useT(), live = useApp(s => s.marks.find(x => x.kind === m.kind && x.obj === m.obj && x.key === m.key && x.at === m.at)) ?? m;
+  const cur = live.remind ?? defaultRemind(live), best = defaultRemind(live), l = markLines(live);
+  const choose = (c: RemindChoice) => { setMarkRemind(live, c === best ? undefined : c); close(); };
+  return (
+    <div className="modal" onClick={e => { if (e.target === e.currentTarget) close(); }}>
+      <div className="remsheet" role="dialog" aria-label={tt('remind.title')}>
+        <div><h2>{tt('remind.title')}</h2><p className="muted">{l.title} · {dayTime(new Date(live.at))}</p></div>
+        {remindChoices(live).map(c => { const at = remindAt(live, c); return (
+          <button key={c} className={'remopt' + (c === cur ? ' on' : '')} aria-pressed={c === cur} onClick={() => choose(c)}>
+            <b>{tt(`remind.${c}` as StringKey)}{c === cur && <Icon name="check" size={16} />}</b>
+            <span className="muted">{at ? dayTime(at) : tt('remind.offHint')}{c === best && at ? ` · ${tt('remind.best')}` : ''}</span>
+          </button>); })}
+      </div>
+    </div>
+  );
+}
+
 /** What the user marked with the bell: this week's first, then the rest. */
 function Events() {
-  const tt = useT(), marks = useApp(s => s.marks), plus = can('alerts', useEntitlements(s => s.tier)), now = Date.now();
+  const tt = useT(), marks = useApp(s => s.marks), plus = can('alerts', useEntitlements(s => s.tier)), now = Date.now(), alerts = useAlertStatus();
+  const [picking, setPicking] = useState<Mark | null>(null), reminders = isNative && plus && alerts.state !== 'off';
   const live = marks.filter(m => (m.end ?? m.at) > now - 30 * 60e3), week = live.filter(m => m.at < now + 7 * 86400e3), later = live.filter(m => m.at >= now + 7 * 86400e3);
   // A dated event opens the sky of that moment. Anything else opens the object's own list of times.
   const open = (m: Mark) => { if (m.kind === 'event') withFeature('timeTravel', () => jumpTo(new Date(m.at), m.obj)); else if (m.obj) push({ name: 'when', id: m.obj }); };
@@ -37,7 +73,8 @@ function Events() {
       <div className="item split" key={`${m.kind}|${m.obj}|${m.key}|${m.at}`}>
         <button className="rowhit" onClick={() => open(m)}>
           <SkyIcon sky={l.sky} />
-          <span className="grow"><span className="t">{l.title}{l.tag && <span className="tag">{l.tag}</span>}</span><span className="s num">{l.sub}</span></span>
+          <span className="grow"><span className="t">{l.title}{l.tag && <span className="tag">{l.tag}</span>}</span><span className="s num">{l.sub}</span>
+            {reminders && <RemindTag m={m} now={now} pick={() => setPicking(m)} />}</span>
         </button>
         <Bell m={m} />
       </div>); })}</div>
@@ -53,8 +90,10 @@ function Events() {
       {week.length > 0 && <><div className="label">{tt('saved.week')}</div>{rows(week)}</>}
       {later.length > 0 && <><div className="label">{tt('saved.later')}</div>{rows(later)}</>}
       {!isNative ? <div className="note quiet">{tt('saved.alertsSoon')}</div>
-        : plus ? <div className="note quiet">{tt('saved.alertsOn')}</div>
+        : plus ? (alerts.state === 'off' ? <button className="quota" onClick={() => void openNotificationSettings()}><Icon name="bell" size={14} /> {tt('saved.alertsOff')} {tt('alert.openSettings')}</button>
+          : null)
         : <button className="quota" onClick={() => openPaywall('alerts')}><Icon name="lock" size={14} /> {tt('saved.alertsPlus')}</button>}
+      {picking && createPortal(<RemindSheet m={picking} close={() => setPicking(null)} />, document.querySelector('.app') ?? document.body)}
     </>
   );
 }

@@ -1,3 +1,4 @@
+import { recordStep } from '../core/pilot';
 // Shared hooks and helpers for the screens.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { create } from 'zustand';
@@ -12,7 +13,7 @@ import type { ObjId, SkyObj } from '../core/types';
 import { nextVisiblePass, satInfo, satName, ISS_ID } from '../core/satellites';
 import { nearestPeak, showerById } from '../core/events';
 import { isSmallBody, smallInfo } from '../core/smallbodies';
-import { can, withQuota } from '../core/entitlements';
+import { can } from '../core/entitlements';
 import { isNative, PUBLIC_SITE } from '../core/native';
 import { Icon } from './icons';
 
@@ -155,11 +156,11 @@ const CARD_LIFT = 0.15;
 
 /** Brings an object into view: flies there when dragging, or starts the guiding arrow when the phone is the pointer. */
 export function showInSky(id: ObjId) {
+  recordStep('first_target_selected');
   const s = useApp.getState();
   // Something below the horizon can still be pointed at (it is under your feet): go there, and say that it cannot be seen now and when it will be.
   const say = () => { const info = objInfo(id), hint = info ? hiddenHint(info) : null, below = t('obj.belowNow'); if (info && hint) toast(`${info.name}: ${hint === below ? below : `${below} · ${hint}`}`, 5200); };
-  // Guiding with the arrow counts against the free tier's daily allowance.
-  if (s.mode === 'sensor') withQuota('guide', () => { say(); startGuide(id); });
+  if (s.mode === 'sensor') { say(); startGuide(id); }
   else {
     // Dragging: the view glides to the object and frames it, a little above the middle so the card below does not cover it.
     // Pressed again once there, the object pulses instead. From another screen, the glide waits until the sky is showing again.

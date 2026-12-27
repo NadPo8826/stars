@@ -47,3 +47,34 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 
 }
+
+import WidgetKit
+
+final class SkyBridgeController: CAPBridgeViewController {
+    override func capacitorDidLoad() {
+        bridge?.registerPluginInstance(SkyWidgetPlugin())
+        bridge?.registerPluginInstance(MotionPlugin())
+    }
+}
+
+@objc(SkyWidgetPlugin)
+final class SkyWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
+    let identifier = "SkyWidgetPlugin"
+    let jsName = "SkyWidget"
+    let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "publish", returnType: CAPPluginReturnPromise)
+    ]
+
+    @objc func publish(_ call: CAPPluginCall) {
+        guard let data = call.getString("data"),
+              let group = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.app.starloom.skymap") else {
+            call.reject("Widget app group unavailable")
+            return
+        }
+        do {
+            try Data(data.utf8).write(to: group.appendingPathComponent("night.json"), options: .atomic)
+            WidgetCenter.shared.reloadTimelines(ofKind: "StarloomNight")
+            call.resolve()
+        } catch { call.reject(error.localizedDescription) }
+    }
+}

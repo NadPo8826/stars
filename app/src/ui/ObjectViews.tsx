@@ -1,10 +1,11 @@
+import { Sighting } from './Sighting';
 // What you see when you tap something: a compact card over the sky, and the full encyclopedia page.
 import { asterismOf } from '../core/asterisms';
 import { useEffect, useMemo, useState } from 'react';
 import { getArticle, imageUrl, starFacts, type ArticleResult, type StarFacts } from '../core/content';
 import { assetUrl, getObj, nameOf } from '../core/catalog';
 import { bvToClass, moonPhaseAngle, jupiterMoons } from '../core/astro';
-import { addRecent, pop, push, select, simNow, toast, toggleFav, useApp } from '../core/store';
+import { addRecent, openFlight, pop, push, select, simNow, toast, toggleFav, useApp } from '../core/store';
 import { fmtNum, fmtSmart, fmtTime, t, useT } from '../core/i18n';
 import type { StringKey } from '../core/i18n/en';
 import { PLANETS, SUN } from '../data/planets';
@@ -22,7 +23,7 @@ import { saturnMoons, type PlanetMoon } from '../core/moons';
 import { getAbout, type About } from '../core/content';
 import { mythsFor, useMyths } from './LearnScreens';
 import { NightBar } from './NightBar';
-import { Hero3D, Open3DButton, Open3DChip } from './Object3DView';
+import { Hero3D, Open3DButton } from './Object3DView';
 import { GalleryStrip } from './Gallery';
 import { has3d } from '../core/model3d';
 import { guideByPhone } from './SkyView';
@@ -41,9 +42,10 @@ function useStarFacts(id: ObjId | null) {
 }
 
 /** The fourth tile: how far away the object is, in the most natural unit. */
-function distanceTile(obj: SkyObj, facts: StarFacts | null): { v: string; k: string } | null {
+function distanceTile(obj: SkyObj, facts: StarFacts | null, inAu = false): { v: string; k: string } | null {
   const b = useApp.getState().bodies.find(x => x.id === obj.id);
   if (obj.kind === 'moon' && b) return { v: t('u.km', { n: fmtNum(Math.round(b.distAu * 149597870.7 / 1000) * 1000) }), k: t('obj.distance') };
+  if (b && inAu) return { v: t('u.au', { n: fmtNum(b.distAu, 2) }), k: t('obj.distance') };
   if (b) { const m = b.distAu * LIGHT_MIN_PER_AU; return { v: t('u.min', { n: fmtNum(m, m < 10 ? 1 : 0) }), k: t('obj.lightTime') }; }
   if (facts?.distLy) return { v: fmtSmart(facts.distLy), k: t('u.ly', { n: '' }).trim() };
   return null;
@@ -89,6 +91,7 @@ export function ObjectSheet() {
   return (
     <section className={'sheet glass' + drawerClass(d)} aria-label={info.name}>
       <DrawerGrip d={d} />
+      {!hidden && id!=="sun" && <Sighting key={id}/>}
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
         <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 5 }}>
           <div className="eyebrow plain">{info.kindLine}</div>
@@ -136,6 +139,7 @@ export function ObjectSheet() {
         {isSat && <button className="secondary" onClick={() => push({ name: 'when', id })}>{tt('when.passesShort')}</button>}
         {!minor && <button className="secondary" onClick={() => push({ name: 'object', id })}>{!has3d(id) && <Icon name="info" size={18} />}{tt('obj.details')}</button>}
         {has3d(id) && <Open3DButton id={id} />}
+        {(id === 'sun' || id === 'moon' || id.startsWith('star:') || (id.startsWith('planet:') && id !== 'planet:pluto')) && <button className="secondary d3-btn fl-btn" aria-label={tt('fly.toName', { name: info.name })} onClick={() => openFlight(id)}><Icon name="rocket" size={20} /></button>}
       </div>
     </section>
   );
@@ -232,6 +236,7 @@ export function ObjectPage({ id }: { id: ObjId }) {
   const [aboutAll, setAboutAll] = useState<Record<string, About> | null>(null), about = aboutAll?.[id] ?? null, photos = usePhotos();
   useEffect(() => { let live = true; setAboutAll(null); void getAbout(lang).then(a => live && setAboutAll(a)); return () => { live = false; }; }, [lang]);
   useEffect(() => { let live = true; setRes(null); setOpen(false); setTab(0); if (!aboutAll || aboutAll[id]) return; void getArticle(id, lang).then(r => live && setRes(r)); return () => { live = false; }; }, [id, lang, aboutAll]);
+  const advanced = useApp(s=>s.layers.advanced);
   const tabs = useMemo(() => planetTabs(id), [id, lang]);
   const conStars = useMemo(() => {
     if (!id.startsWith('con:')) return []; const abbr = id.slice(4);
@@ -241,7 +246,7 @@ export function ObjectPage({ id }: { id: ObjId }) {
   if (!info) return null;
   const hidden = hiddenHint(info, rs);
   const conFig = id.startsWith('con:') ? cat.conById.get(id.slice(4))?.art ?? null : null, conArt = conFig ? conFig.p ?? conFig.f : null;
-  const { obj } = info, art = res?.article ?? null, st = statusText(info, rs), dist = distanceTile(obj, facts), rows = simpleRows(obj, facts), isCon = obj.kind === 'constellation', isPat = obj.kind === 'asterism';
+  const { obj } = info, art = res?.article ?? null, st = statusText(info, rs), dist = distanceTile(obj, facts, true), rows = simpleRows(obj, facts), isCon = obj.kind === 'constellation', isPat = obj.kind === 'asterism';
   const ownPhoto = !id.startsWith('con:') && !id.startsWith('star:') ? photos[id] : undefined;
   const dirAttr = art && art.lang !== lang ? (art.lang === 'he' ? 'rtl' : 'ltr') : undefined;
   // The picture at the top: the 3D model where there is one, otherwise (or when 3D graphics fail) a photo or a drawing.
@@ -254,16 +259,18 @@ export function ObjectPage({ id }: { id: ObjId }) {
   return (
     <div className="screen solid">
       <div className="screen-in flush">
-        <div className={'hero' + (has3d(id) ? ' with3d' : '')}>
+        <div className={'hero object-hero' + (has3d(id) ? ' with3d' : '')}>
           {live3d ? <Hero3D id={id} key={id} fallback={still} onFail={() => setNo3d(id)} /> : still}
-          {has3d(id) && <Open3DChip id={id} />}
+
           <div className="back"><BackButton onClick={pop} /></div>
           <div className="back end"><FavButton id={id} glass /></div>
           <div className="title"><div className="eyebrow plain">{info.kindLine}</div><h1 className="display">{info.name}</h1></div>
         </div>
         <div className="pad" style={{ flex: 1, paddingBottom: 'calc(16px + var(--sb))' }}>
-          {fact && <p className="fact">{fact}</p>}
-          <div className="status"><b>{st.main}</b>{st.sub && <span className="num">{st.sub}</span>}</div>
+
+          {advanced && ['star','planet','moon','dso','constellation'].includes(obj.kind) && <p className="muted">
+            J2000 · {tt('cert.f.ra')} <bdi>{(obj.ra/15).toFixed(3)} h</bdi> · {tt('cert.f.dec')} <bdi>{obj.dec.toFixed(2)}°</bdi>
+          </p>}
           <div className={'tiles' + (dist && !isCon ? '' : ' three')}>
             {!isCon && !isSat && !isPat && <div className="tile"><Fit>{fmtMag(obj.mag)}</Fit><span>{tt('obj.magnitude')}</span></div>}
             <div className="tile"><Fit>{fmtAlt(info.alt)}</Fit><span>{tt('obj.altitude')}</span></div>
@@ -276,6 +283,8 @@ export function ObjectPage({ id }: { id: ObjId }) {
           {obj.kind === 'moon' && <div className="note">{moonPhaseName(new Date(simNow()))} · {tt('obj.lit', { pct: Math.round((useApp.getState().bodies.find(b => b.id === 'moon')?.phase ?? 0) * 100) })}</div>}
           {!rs?.neverUp && <NightBar obj={obj} fallback={rs && !rs.alwaysUp ? <div className="times num"><span>{tt('obj.rises')} <b>{fmtTime(rs.rise)}</b></span><span>{tt('obj.highest')} <b>{fmtTime(rs.transit)}</b></span><span>{tt('obj.sets')} <b>{fmtTime(rs.set)}</b></span></div> : null} />}
 
+          <div className="status"><b>{st.main}</b>{st.sub && <span className="num">{st.sub}</span>}</div>
+          {fact && <p className="fact">{fact}</p>}
           {hasWhen(obj) && <button className="mythlink" onClick={() => push({ name: 'when', id })}><Icon name="clock" size={16} /><span>{tt('when.title')}</span><Icon name="fwd" size={16} flip={document.documentElement.dir === 'rtl'} /></button>}
           {id === 'planet:jupiter' && <MoonsStrip planet="jupiter" />}
           {id === 'planet:saturn' && <MoonsStrip planet="saturn" />}
@@ -320,7 +329,7 @@ export function ObjectPage({ id }: { id: ObjId }) {
               : <button className="secondary" onClick={() => withFeature('fullArticles', () => setOpen(true))}>{tt('art.expand')}<Icon name="arrow" size={16} flip={document.documentElement.dir === 'rtl'} /></button>}
           </>}
           {!about && art && <p className="credit"><a href={art.url} target="_blank" rel="noreferrer">{tt('art.readOn')}</a></p>}
-          <div className="bar"><button className="primary" onClick={() => showInSky(id)}><Icon name="go" size={18} />{tt('obj.show')}</button></div>
+          <div className="bar"><button className="primary" onClick={() => showInSky(id)}><Icon name="go" size={18} />{tt('obj.guide')}</button>{has3d(id) && <Open3DButton id={id} />}</div>
         </div>
       </div>
     </div>

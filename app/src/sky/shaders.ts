@@ -20,13 +20,13 @@ void main() {
   vec3 wd = normalize((modelMatrix * vec4(position, 0.0)).xyz);
   float m = max(aMag, -2.6);
   float size = max(1.5, 8.5 * pow(0.70, m + 1.5)) * (0.8 + 0.2 * uZoom);
-  float tw = 1.0 + aTw * 0.2 * sin(uTime * (2.0 + aSeed * 4.0) + aSeed * 40.0) * smoothstep(0.9, 0.0, wd.y);
+  float tw = 1.0 + aTw * 0.2 * sin(uTime * (2.0 + aSeed * 4.0) + aSeed * 40.0) * (1.0 - smoothstep(0.0, 0.9, wd.y));
   float fade = 1.0 - smoothstep(uLimMag - 1.2, uLimMag, aMag);
   float horizon = mix(1.0, smoothstep(-0.03, 0.05, wd.y), uGround);
   vAlpha = fade * horizon * tw * clamp(1.15 - aMag * 0.11, 0.3, 1.0) * uDim;
-  vGlow = smoothstep(3.5, -0.5, aMag);
+  vGlow = 1.0 - smoothstep(-0.5, 3.5, aMag);
   vColor = aColor;
-  gl_PointSize = size * 3.4 * uPx;
+  gl_PointSize = size * 3.4 * (1.0 + vGlow) * uPx;
 }`;
 
 export const STAR_FRAG = /* glsl */ `
@@ -38,9 +38,10 @@ void main() {
   vec2 p = gl_PointCoord - 0.5;
   float r = length(p) * 2.0;
   if (r > 1.0) discard;
-  float core = smoothstep(0.34, 0.10, r);
-  float halo = pow(1.0 - r, 2.6) * (0.22 + 0.5 * vGlow);
-  float spike = (exp(-abs(p.x) * 70.0) + exp(-abs(p.y) * 70.0)) * pow(1.0 - r, 1.5) * vGlow * vGlow * 0.6;
+  // Expand the halo of bright stars without enlarging their white cores.
+  float core = 1.0 - smoothstep(0.10, 0.34, r * (1.0 + vGlow));
+  float halo = pow(1.0 - r, 2.6) * (0.22 + 0.25 * vGlow);
+  float spike = (exp(-abs(p.x) * 100.0) + exp(-abs(p.y) * 100.0)) * pow(1.0 - r, 1.5) * vGlow * vGlow * 0.28;
   float a = (core + halo + spike) * vAlpha;
   gl_FragColor = vec4(mix(vColor, vec3(1.0), core * 0.75), a);
 }`;

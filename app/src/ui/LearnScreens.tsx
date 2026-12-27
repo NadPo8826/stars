@@ -1,15 +1,23 @@
+import { recordStep } from '../core/pilot';
+import { Study, FieldTask } from './Practice';
 // The Learn tab, a single lesson, the galleries (stars, constellations, deep sky, myths) and a myth's page.
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
 import { useEffect, useState } from 'react';
 import { getLessons, getMyths, type Lesson, type Myth } from '../core/content';
 import { assetUrl, getObj, nameOf } from '../core/catalog';
 import { pop, push, useApp } from '../core/store';
-import { fmtNum, isRtl, useT } from '../core/i18n';
+import { fmtNum, useT } from '../core/i18n';
 import { FREE_LESSONS, can, openPaywall, useEntitlements } from '../core/entitlements';
 import type { StringKey } from '../core/i18n/en';
 import type { ObjId, SkyObj } from '../core/types';
 import { BackButton, Chevron, fmtAlt, objInfo, showInSky, useTick } from './common';
 import { Icon } from './icons';
 import { ObjPicture } from './Pictures';
+
+// Lesson IDs are shared across translations. Never count a preview as a completed lesson.
+interface Progress { last: string; done: string[] }
+const useProgress = create<Progress>()(persist(() => ({ last: '', done: [] as string[] }), { name: 'starloom.lessons' }));
 
 type Filter = Lesson['cat'] | 'all';
 const FILTERS: Filter[] = ['all', 'basics', 'stars', 'constellations', 'planets', 'myths'];
@@ -60,7 +68,7 @@ const Paras = ({ text }: { text: string }) => <>{text.split(/\n\s*\n/).filter(p 
 const DIPPER = [[79, 25, 2.4], [108, 41, 2.3], [116, 60, 2.5], [129, 83, 1.7], [120, 103, 2.2], [151, 126, 2.2], [170, 109, 2.5]];
 const DUST = [[22, 38, 1], [44, 104, 0.8], [60, 70, 0.7], [96, 132, 0.7], [188, 20, 0.7], [205, 62, 0.8], [232, 118, 1], [252, 78, 0.6], [300, 92, 0.9], [316, 14, 0.6], [326, 46, 0.8], [338, 128, 0.7], [30, 134, 0.6]];
 const Band = () => (
-  <svg className="band" viewBox="0 0 358 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <svg className="band" viewBox="0 0 358 150" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
     <g className="dust">{DUST.map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r} />)}</g>
     <path className="fig" d="M79 25L108 41L116 60L129 83L120 103L151 126L170 109L129 83" />
     <path className="ptr" d="M175.5 104.7L271 30.2" />
@@ -100,6 +108,10 @@ export function LearnScreen() {
   // Myths have their own section, so the lesson list leaves them out once the stories have loaded.
   const pool = (lessons ?? []).filter(l => !(myths?.length && l.cat === 'myths'));
   const shown = pool.filter(l => filter === 'all' || l.cat === filter), first = shown[0], on = (f: Filter) => filter === 'all' || filter === f;
+  const { last, done } = useProgress();
+  const next = shown.find(l => l.id === last && !done.includes(l.id) && !locked(l.id))
+    ?? shown.find(l => !done.includes(l.id) && !locked(l.id)) ?? shown.find(l => !done.includes(l.id)) ?? first;
+  const count = shown.filter(l => done.includes(l.id)).length;
   const open = (id: string) => push({ name: 'lesson', id });
   const mins = (l: Lesson) => <bdi className="num nb">{tt('learn.minutes', { n: fmtNum(l.minutes) })}</bdi>;
   return (
@@ -109,19 +121,33 @@ export function LearnScreen() {
         <div className="chips scroll">
           {FILTERS.map(c => <button key={c} className={'chip ' + (c === filter ? 'on' : 'plain')} aria-pressed={c === filter} onClick={() => setFilter(c)}>{tt(`learn.cat.${c}` as StringKey)}</button>)}
         </div>
-        {first && (
-          <button className="featured" onClick={() => open(first.id)}>
-            <LessonArt l={first} wide />
-            <span className="foot">
-              <span className="in"><span className="display">{first.title}</span><span className="muted">{mins(first)} · {first.subtitle}</span></span>
-              <span className="go"><Icon name="fwd" size={18} flip={isRtl()} /></span>
-            </span>
-          </button>
-        )}
-        {shown.length > 1 && <div className="card list">{shown.slice(1, filter === 'all' && !allLessons ? 5 : undefined).map(l => (
+        {on("planets") && <div className="lab-pair">{[false,true].map(compare=><button key={String(compare)} className="card" onClick={()=>push({name:"lab",compare})}>{tt(compare?"orbit.compare":"orbit.title")}</button>)}</div>}
+        {next && <button className="course-card card" onClick={() => open(next.id)}>
+          <span className="course-art"><LessonArt l={next} /></span>
+          <span className="course-text">
+            <strong>{filter === 'all' ? tt('course.title') : tt(`learn.cat.${filter}`)}</strong>
+            <span>{next.title}</span>
+            <bdi>{count} / {shown.length}</bdi>
+            <progress value={count} max={shown.length} aria-label={tt('course.title')} />
+            <span className="course-action">{locked(next.id) && <Icon name="lock" size={15} />}
+              {tt(count === shown.length ? 'course.review' : count || last ? 'course.resume' : 'course.start')}</span>
+          </span>
+        </button>}
+        {filter === 'all' && pool.length > 0 && <>
+          <h2>{tt('course.tracks')}</h2>
+          <Study lessons={pool.filter(l=>l.cat!=="myths")} done={done} />
+          <div className="paths">{(['planets','basics','stars','constellations'] as const).map(k => {
+            const track = pool.filter(l => l.cat === k);
+            return track.length > 0 && <button key={k} className="card" onClick={() => setFilter(k)}>
+              <LessonArt l={track[0]} /><b>{tt(`learn.cat.${k}`)}</b>
+              <bdi>{track.filter(l => done.includes(l.id)).length} / {track.length}</bdi>
+            </button>;
+          })}</div>
+        </>}
+        {shown.length > 0 && <div className="card list">{shown.slice(0, filter === 'all' && !allLessons ? 5 : undefined).map(l => (
           <button className="item tall" key={l.id} onClick={() => open(l.id)}>
             <LessonArt l={l} />
-            <span className="grow"><span className="t">{l.title}</span><span className="s">{l.subtitle} · {mins(l)}</span></span>{locked(l.id) ? <span className="lockmark"><Icon name="lock" size={16} /><span className="vh">{tt('pay.title')}</span></span> : <Chevron />}
+            <span className="grow"><span className="t">{l.title}</span><span className="s">{l.subtitle} · {mins(l)}</span></span>{done.includes(l.id) && <Icon name="check" size={18} />}{locked(l.id) ? <span className="lockmark"><Icon name="lock" size={16} /><span className="vh">{tt('pay.title')}</span></span> : <Chevron />}
           </button>))}</div>}
         {filter === 'all' && !allLessons && shown.length > 5 && <button className="more" onClick={() => setAllLessons(true)}>{tt('learn.allLessons', { n: fmtNum(shown.length) })}</button>}
         {on('planets') && <Section title={tt('learn.solar')}><Strip ids={SOLAR} round /></Section>}
@@ -139,6 +165,8 @@ export function LearnScreen() {
 /** One lesson: short intro, numbered steps, a few sections, a tip, and a button that shows the subject in the sky. */
 export function LessonPage({ id }: { id: string }) {
   const tt = useT(), lang = useApp(s => s.lang), cat = useApp(s => s.catalog), all = useLessons(lang), l = all?.find(x => x.id === id), locked = useLessonLock(all)(id);
+  const complete = useProgress(s => s.done.includes(id));
+  useEffect(() => { if (l && !locked) useProgress.setState({ last: id }); }, [l, locked, id]);
   const related = l && cat ? l.related.map(r => getObj(cat, r)).filter((o): o is SkyObj => !!o) : [], target = l?.target;
   return (
     <div className="screen solid">
@@ -165,6 +193,12 @@ export function LessonPage({ id }: { id: string }) {
             <div className="label">{tt('learn.related')}</div>
             <div className="chips">{related.map(o => <button className="chip plain" key={o.id} onClick={() => push({ name: 'object', id: o.id })}>{nameOf(o, lang)}</button>)}</div>
           </>}
+          <FieldTask lesson={l}/>
+          <button className="secondary" disabled={complete} onClick={() => {
+            recordStep('lesson_completed');
+            useProgress.setState(s => ({ done: [...new Set([...s.done, id])] }));
+            pop();
+          }}><Icon name="check" size={18} />{tt(complete ? 'course.finished' : 'course.done')}</button>
           {target && <div className="bar"><button className="primary" onClick={() => showInSky(target)}><Icon name="go" size={18} />{tt('learn.try')}</button></div>}
           </>}
         </>}

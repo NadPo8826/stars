@@ -93,7 +93,8 @@ export class SkyRenderer {
   az = 180; alt = 35; fov = 65;
   mode: 'touch' | 'sensor' = 'touch';
   private vAz = 0; private vAlt = 0;
-  private fly: { fromAz: number; fromAlt: number; toAz: number; toAlt: number; t: number; dur: number; fromFov: number; toFov: number; bump: number; pulse?: ObjId } | null = null;
+  private readonly reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  private fly: { tapTarget?: ObjId; fromAz: number; fromAlt: number; toAz: number; toAlt: number; t: number; dur: number; fromFov: number; toFov: number; bump: number; pulse?: ObjId } | null = null;
   private sensorQ = new THREE.Quaternion(); private hasSensorQ = false;
   yawOffset = 0;
 
@@ -227,7 +228,8 @@ export class SkyRenderer {
       m.renderOrder = 7; m.frustumCulled = false; m.matrixAutoUpdate = false; this.sky.add(m); return m;
     };
     this.sun = plane(sunTex, 16, THREE.AdditiveBlending);
-    this.moonCanvas.width = this.moonCanvas.height = 192;
+    this.moonCanvas.width = this.moonCanvas.height = 256;
+    this.loadMoonMap();
     this.moonTex = new THREE.CanvasTexture(this.moonCanvas);
     this.moon = plane(this.moonTex, 3.2, THREE.NormalBlending);   // drawn about 6× its real size so the phase is visible
     for (const [id, deg] of Object.entries(PLANET_DISC)) {
@@ -279,18 +281,46 @@ export class SkyRenderer {
     if (sat) rings(true);
   }
 
-  private paintMoon(phaseFraction: number) {
+  /** The Moon's near side, cut once from the real map (lon 0 in the middle, east to the right): its brightness per canvas pixel, or -1 off the disc. */
+  private moonAlbedo: Float32Array | null = null; private moonSun: THREE.Vector3 | null = null; private moonKey = '';
+  private loadMoonMap() {
+    const img = new Image(); img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      const W = 1024, Hh = 512, cv = document.createElement('canvas'); cv.width = W; cv.height = Hh;
+      const g = cv.getContext('2d', { willReadFrequently: true })!; g.drawImage(img, 0, 0, W, Hh);
+      const src = g.getImageData(0, 0, W, Hh).data, s = this.moonCanvas.width, c = s / 2, r = s * 0.42, out = new Float32Array(s * s).fill(-1);
+      for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) {
+        const x = (i + 0.5 - c) / r, y = (c - j - 0.5) / r, q = x * x + y * y; if (q > 1) continue;
+        const z = Math.sqrt(1 - q), lat = Math.asin(y), lon = Math.atan2(x, z);
+        const u = Math.min(W - 1, Math.floor((lon / (2 * Math.PI) + 0.5) * W)), v = Math.min(Hh - 1, Math.floor((0.5 - lat / Math.PI) * Hh)), k = (v * W + u) * 4;
+        out[j * s + i] = (src[k] * 0.3 + src[k + 1] * 0.59 + src[k + 2] * 0.11) / 255;
+      }
+      this.moonAlbedo = out; this.moonKey = ''; if (this.moonSun) this.paintMoon(this.moonSun);
+    };
+    img.src = assetUrl('data/3d/moon.jpg');
+  }
+
+  /** The Moon as it looks now: the real map, north up, lit from the Sun's true direction (sun = the Sun seen from the Moon, in the
+   *  picture's frame: x right, y up, z toward us), so the phase and the tilt of the terminator are both right. */
+  private paintMoon(sun: THREE.Vector3) {
+    this.moonSun = sun.clone();
+    const key = `${Math.round(sun.x * 200)},${Math.round(sun.y * 200)},${Math.round(sun.z * 200)},${!!this.moonAlbedo}`; if (key === this.moonKey) return; this.moonKey = key;
     const s = this.moonCanvas.width, g = this.moonCanvas.getContext('2d')!, c = s / 2, r = s * 0.42;
     g.clearRect(0, 0, s, s);
-    const halo = g.createRadialGradient(c, c, r * 0.9, c, c, s / 2); halo.addColorStop(0, 'rgba(210,220,255,0.28)'); halo.addColorStop(1, 'rgba(210,220,255,0)');
-    g.fillStyle = halo; g.fillRect(0, 0, s, s);
-    g.fillStyle = '#141a33'; g.beginPath(); g.arc(c, c, r, 0, Math.PI * 2); g.fill();
-    // Lit part: the half facing +X (toward the Sun) plus/minus a terminator ellipse.
-    const k = 1 - 2 * phaseFraction;   // 1 new … −1 full
-    g.fillStyle = '#e6e9f2'; g.beginPath(); g.arc(c, c, r, -Math.PI / 2, Math.PI / 2); g.ellipse(c, c, Math.abs(k) * r, r, 0, Math.PI / 2, -Math.PI / 2, k > 0); g.fill();
-    g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(150,158,182,0.55)';
-    for (const [x, y, q] of [[0.25, -0.3, 0.2], [-0.2, 0.2, 0.26], [0.35, 0.3, 0.14], [-0.35, -0.3, 0.16], [0.05, -0.05, 0.12]]) { g.beginPath(); g.arc(c + x * r, c + y * r, q * r, 0, 7); g.fill(); }
-    g.restore();
+    const halo = g.createRadialGradient(c, c, r * 0.96, c, c, s / 2), lit = Math.max(0.15, (1 + sun.z) / 2);
+    halo.addColorStop(0, `rgba(215,225,255,${0.3 * lit})`); halo.addColorStop(1, 'rgba(215,225,255,0)'); g.fillStyle = halo; g.fillRect(0, 0, s, s);
+    const im = g.getImageData(0, 0, s, s), d = im.data, alb = this.moonAlbedo;
+    for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) {
+      const x = (i + 0.5 - c) / r, y = (c - j - 0.5) / r, q = x * x + y * y; if (q > 1) continue;
+      const z = Math.sqrt(1 - q), n = x * sun.x + y * sun.y + z * sun.z;
+      const t = Math.min(1, Math.max(0, (n + 0.04) / 0.12)), l = t * t * (3 - 2 * t);   // a soft terminator
+      const a = alb ? alb[j * s + i] : 0.55, edge = Math.min(1, (1 - Math.sqrt(q)) * r);   // anti-aliased rim
+      const v = a * (0.035 + 1.25 * l);   // the dark side keeps a faint earthshine
+      const k = (j * s + i) * 4;
+      d[k] = Math.min(255, v * 238 + 9 * (1 - l)); d[k + 1] = Math.min(255, v * 238 + 12 * (1 - l)); d[k + 2] = Math.min(255, v * 230 + 26 * (1 - l));
+      d[k + 3] = Math.round(255 * edge + d[k + 3] * (1 - edge));
+    }
+    g.putImageData(im, 0, 0);
     this.moonTex.needsUpdate = true;
   }
 
@@ -349,12 +379,17 @@ export class SkyRenderer {
       line.computeLineDistances(); const m = line.material as LineMaterial; m.dashed = true; m.dashSize = 0.001; m.gapSize = total * 3;
       this.hl.set(id, { line, glow, total, t: 0 });
     }
-    for (const h of this.hl.values()) {
+    for (const [id, h] of this.hl) {
       if (h.t < 1) {   // the lines draw themselves from star to star
-        h.t = Math.min(1, h.t + dt / 800); const e = 1 - Math.pow(1 - h.t, 2), m = h.line.material as LineMaterial;
-        m.dashSize = Math.max(0.001, h.total * e); (h.glow.material as LineMaterial).opacity = 0.15 * e;
+        h.t = this.reducedMotion.matches ? 1 : Math.min(1, h.t + dt / 800); const e = 1 - Math.pow(1 - h.t, 2), m = h.line.material as LineMaterial;
+        m.dashSize = Math.max(0.001, h.total * e);
         if (h.t >= 1) m.dashed = false;
       }
+      // Keep a faint skeleton visible through the artwork, even at full reveal.
+      const reveal = this.arts.get(id)?.reveal ?? 0;
+      const fade = reveal * reveal * (3 - 2 * reveal);
+      (h.line.material as LineMaterial).opacity = 0.95 - 0.68 * fade;
+      (h.glow.material as LineMaterial).opacity = 0.15 * h.t * (1 - fade);
       h.line.visible = h.glow.visible = this.layers.lines;
     }
   }
@@ -412,7 +447,7 @@ export class SkyRenderer {
     this.starLabels = Object.entries(c.starNames).filter(([, s]) => s.n).map(([hip]) => { const i = c.hipIndex.get(+hip)!; return { id: 'star:' + hip, v: v3(equToVec(c.ra[i], c.dec[i])), mag: c.mag[i], text: nameOf(getObj(c, 'star:' + hip), lang) }; }).sort((a, b) => a.mag - b.mag);
     // The stars of a star pattern are named when the pattern is picked.
     for (const a of ASTERISMS) for (const h of new Set(a.segs.flat())) { const st = this.starLabels.find(l => l.id === 'star:' + h); if (st) (st.cons ??= []).push('pat:' + a.key); }
-    // Which figure each named star belongs to, so the stars of the constellation in focus are always named.
+    // Which figure each named star belongs to, so names in the focused constellation take priority.
     for (const k of c.constellations) for (const line of k.lines) for (let j = 0; j < line.length; j += 2) {
       const v = v3(equToVec(line[j], line[j + 1]));
       for (const st of this.starLabels) if (st.v.dot(v) > 0.99998) { (st.cons ??= []).includes(k.id) || st.cons.push(k.id); break; }
@@ -445,8 +480,11 @@ export class SkyRenderer {
       const z = dir.clone().negate(), x = xHint.clone().addScaledVector(dir, -xHint.dot(dir)).normalize(), y = new THREE.Vector3().crossVectors(z, x);
       mesh.matrix.makeBasis(x, y, z).setPosition(dir.clone().multiplyScalar(R * 0.98)); mesh.matrixWorldNeedsUpdate = true;
     };
-    place(this.sun, sv, new THREE.Vector3(0, 0, 1)); place(this.moon, mv, sv);   // the Moon's lit edge faces the Sun
-    this.paintMoon(mo.phase);
+    place(this.sun, sv, new THREE.Vector3(0, 0, 1));
+    // The Moon's picture keeps its north toward the pole of the ecliptic (the Moon's own axis is within 1.5° of it), and is lit from where the Sun really is.
+    const ecl = new THREE.Vector3(0, -Math.sin(23.44 * DEG), Math.cos(23.44 * DEG)), my = ecl.clone().addScaledVector(mv, -ecl.dot(mv)).normalize(), mz = mv.clone().negate(), mx = new THREE.Vector3().crossVectors(my, mz);
+    this.moon.matrix.makeBasis(mx, my, mz).setPosition(mv.clone().multiplyScalar(R * 0.98)); this.moon.matrixWorldNeedsUpdate = true;
+    this.paintMoon(new THREE.Vector3(sv.dot(mx), sv.dot(my), sv.dot(mz)).normalize());
     for (const d of this.discs) {
       const b = this.bodies.find(x => x.id === d.id); if (!b) continue;
       place(d.mesh, v3(equToVec(b.ra, b.dec)), sv);   // lit side toward the Sun, bands along the plane of the planets
@@ -465,12 +503,27 @@ export class SkyRenderer {
   }
 
   /** Orientation from the phone's sensors, already expressed in the world frame. */
-  setSensorQuaternion(q: THREE.Quaternion) { this.sensorQ.copy(q); this.hasSensorQ = true; }
+  setSensorQuaternion(q: THREE.Quaternion) { this.sensorQ.copy(q); this.hasSensorQ = true; this.onSensor?.(q); }
+  /** Also told of each reading from the phone's sensors (the flight to the stars steers with them). */
+  onSensor: ((q: THREE.Quaternion) => void) | null = null;
 
   // ---------------------------------------------------------------- view control
   degPerPx() { return this.vfov() / this.h; }
   /** `fov` spans the longer screen side; three.js wants the vertical one. */
   private vfov(f = this.fov) { return this.w <= this.h ? f : 2 * Math.atan(Math.tan(f * DEG / 2) / (this.w / this.h)) / DEG; }
+
+  focusTap(id: ObjId | null) {
+    if (this.fly?.tapTarget) this.fly = null;
+    if (!id || this.ar || this.mode !== 'touch' || this.reducedMotion.matches) return;
+    // Leave room for the details card. Repeated taps never compound the zoom.
+    const wide = id.startsWith('con:') || id.startsWith('pat:');
+    this.flyTo(id, wide ? this.fov : Math.min(this.fov, 42), 0.12);
+    if (this.fly) {
+      this.fly.tapTarget = id;
+      this.fly.dur = 950;
+      this.fly.bump = 0;
+    }
+  }
 
   drag(dx: number, dy: number) {
     this.fly = null;
@@ -485,6 +538,7 @@ export class SkyRenderer {
 
   /** Zooms like `zoomBy`, but with an object in view it stays under the same point of the screen: zooming in on what is selected closes in on it. */
   zoomToward(factor: number, id: ObjId | null) {
+    if (this.fly?.tapTarget) this.fly = null;
     const before = this.fov, p = id && this.mode === 'touch' && !this.fly ? this.screenOf(id) : null; this.zoomBy(factor);
     if (!p || this.fov === before) return;
     const k = Math.tan(before * DEG / 2) / Math.tan(this.fov * DEG / 2);
@@ -540,6 +594,7 @@ export class SkyRenderer {
   isAnimating() { return !!this.fly || !!this.pulse || Math.abs(this.vAz) + Math.abs(this.vAlt) > 0.002; }
 
   private updateCamera(dt: number) {
+    if (this.fly?.tapTarget && (this.fly.tapTarget !== this.selected || this.ar || this.mode !== 'touch' || this.reducedMotion.matches)) this.fly = null;
     if (this.mode === 'sensor' && this.hasSensorQ) {
       const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -this.yawOffset * DEG).multiply(this.sensorQ);
       // Adaptive smoothing: a hand held still shakes by a fraction of a degree, so small differences are followed slowly
@@ -551,7 +606,7 @@ export class SkyRenderer {
     } else {
       if (this.fly) {
         const f = this.fly; f.t = Math.min(1, f.t + dt / f.dur);
-        const e = f.bump ? (f.t < 0.5 ? 4 * f.t ** 3 : 1 - (-2 * f.t + 2) ** 3 / 2) : 1 - Math.pow(1 - f.t, 3);
+        const e = f.tapTarget ? f.t * f.t * (3 - 2 * f.t) : f.bump ? (f.t < 0.5 ? 4 * f.t ** 3 : 1 - (-2 * f.t + 2) ** 3 / 2) : 1 - Math.pow(1 - f.t, 3);
         if (!this.ar) this.fov = clamp(f.fromFov + (f.toFov - f.fromFov) * e + f.bump * Math.sin(Math.PI * f.t), MIN_FOV, 110);
         const dAz = ((f.toAz - f.fromAz + 540) % 360) - 180;
         this.az = (f.fromAz + dAz * e + 360) % 360; this.alt = f.fromAlt + (f.toAlt - f.fromAlt) * e;
@@ -581,7 +636,7 @@ export class SkyRenderer {
     if (this.pulse && (this.pulse.t += dt / PULSE_MS) >= 1) this.pulse = null;
     const zoom = 65 / this.fov, L = this.layers, u = this.starMat.uniforms;
     u.uPx.value = this.dpr; u.uZoom.value = clamp(zoom, 0.7, 3); u.uTime.value = performance.now() / 1000;
-    const lim = clamp(5.6 + Math.log2(zoom) * 1.3, 4.6, this.deep ? DEEP_LIMIT : 6.6); u.uLimMag.value = lim;
+    const lim = clamp((this.layers.advanced ? 6.5 : 5.6) + Math.log2(zoom) * 1.3, 4.6, this.deep ? DEEP_LIMIT : 6.6); u.uLimMag.value = lim;
     if (this.deep) {
       // Sorted by brightness, so only the stars the zoom has reached are sent to the graphics chip.
       const m = this.deep.mag; let lo = 0, hi = m.length;
@@ -626,7 +681,11 @@ export class SkyRenderer {
       const inView = a.center.dot(fwdSky) > near, want = L.art && this.shown.has(a.id);
       if ((inView || want) && L.art && a.state === 'none') this.loadArt(a);
       if (inView || want) a.used = this.frameNo;
-      a.reveal = want && a.state === 'ready' ? Math.min(1, a.reveal + dt / 1500) : Math.max(0, a.reveal - dt / 420);
+      const ready = want && a.state === 'ready';
+      const drawing = L.lines && (this.hl.get(a.id)?.t ?? 1) < 0.75;
+      if (this.reducedMotion.matches) a.reveal = ready ? 1 : 0;
+      else if (!ready) a.reveal = Math.max(0, a.reveal - dt / 420);
+      else if (!drawing) a.reveal = Math.min(1, a.reveal + dt / 1500);
       a.mat.uniforms.uReveal.value = a.reveal; a.mat.uniforms.uOpacity.value = this.ar ? 0.7 + 0.5 * this.arMix : 1;
       a.mesh.visible = a.state === 'ready' && a.reveal > 0.002;
     }
@@ -766,7 +825,8 @@ export class SkyRenderer {
         if (b.id === 'planet:pluto' && this.fov > 30 && this.selected !== b.id) continue;
         if (!vis(v3(equToVec(b.ra, b.dec)))) continue;
         const disc = PLANET_DISC[b.id] && this.discMix > 0 ? PLANET_DISC[b.id] / 2 * (H / this.vfov()) * (b.id === 'planet:saturn' ? 2.3 : 1) * this.discMix + 6 : 0;
-        const name = nameOf(getObj(this.cat, b.id, this.bodies), this.lang), off = b.id === 'sun' ? 22 : b.id === 'moon' ? 20 : Math.max(11, disc);
+        const name = nameOf(getObj(this.cat, b.id, this.bodies), this.lang), moonR = b.id === 'moon' ? 3.2 * 0.42 * (H / this.vfov()) : 0, off = b.id === 'sun' ? 22 : b.id === 'moon' ? Math.max(20, moonR + 8) : Math.max(11, disc);
+        if (moonR > 12) free(p.x - moonR, p.y - moonR, 2 * moonR, 2 * moonR);
         if (disc > 12) free(p.x - disc + 6, p.y - disc + 6, 2 * disc - 12, 2 * disc - 12);   // nothing is written over the planet's picture
         g.font = `600 13px ${this.fontBody}`; const tw = g.measureText(name).width; free(p.x + off, p.y - 9, tw, 18);
         text(name, p.x + off, p.y, `600 13px ${this.fontBody}`, b.id === 'moon' || b.id === 'sun' ? TEXT : GOLD_SOFT);
@@ -794,35 +854,43 @@ export class SkyRenderer {
         ls('0px');
       }
       // star names, brightest first, more as you zoom in
-      const magLim = clamp(1.6 + Math.log2(Math.max(zoom, 0.5)) * 1.5 + (W > 700 ? 0.6 : 0), 0.8, 6.5);
+      const magLim = clamp((this.layers.advanced ? 2.8 : 1.6) + Math.log2(Math.max(zoom, 0.5)) * 1.5 + (W > 700 ? 0.6 : 0), 0.8, 6.5);
       // The North Star is the one star everybody looks for, and it is not bright enough to earn a name at the widest
       // view by the rule below. It is always named, ahead of the others.
       const north = this.starLabels.find(s => s.id === NORTH_STAR);
-      if (north && vis(north.v)) { const font = `600 12.5px ${this.fontBody}`, s = this.lang === 'en' ? `${north.text} (North Star)` : north.text; g.font = font; free(p.x + 8, p.y - 8, g.measureText(s).width + 4, 16); text(s, p.x + 9, p.y, font, TEXT); }
       // More names near the middle of the view, only the brightest at the edges: the eye reads the centre.
-      // The stars of the constellation in focus are always named.
       const half = Math.min(89, this.fov * 0.5 * Math.hypot(1, W / H)) * DEG, fwdSky = fwd.clone().applyMatrix4(this.skyM.clone().invert());
       // A label goes to the right of its star, or, when that is taken, to the left, above or below it.
+      const fits = (x: number, y: number, w: number, h: number) =>
+        x >= 3 && x + w <= W - 3 && y >= 3 && y + h <= H - 3 && free(x, y, w, h);
       const place = (x: number, y: number, tw: number, h: number, gap: number): [number, number, CanvasTextAlign] | null => {
-        if (free(x + gap - 1, y - h / 2, tw + 4, h)) return [x + gap, y, 'left'];
-        if (free(x - gap - tw - 3, y - h / 2, tw + 4, h)) return [x - gap, y, 'right'];
-        if (free(x - tw / 2 - 2, y - gap - h, tw + 4, h)) return [x, y - gap - h / 2 + 1, 'center'];
-        if (free(x - tw / 2 - 2, y + gap, tw + 4, h)) return [x, y + gap + h / 2, 'center'];
+        if (x < 0 || x > W || y < 0 || y > H) return null;
+        if (fits(x + gap - 1, y - h / 2, tw + 4, h)) return [x + gap, y, 'left'];
+        if (fits(x - gap - tw - 3, y - h / 2, tw + 4, h)) return [x - gap, y, 'right'];
+        if (fits(x - tw / 2 - 2, y - gap - h, tw + 4, h)) return [x, y - gap - h / 2 + 1, 'center'];
+        if (fits(x - tw / 2 - 2, y + gap, tw + 4, h)) return [x, y + gap + h / 2, 'center'];
         return null;
       };
-      // The figure in focus first: every star of it that has a name gets it, ahead of the stars around it.
+      if (north && vis(north.v)) {
+        const font = `600 12.5px ${this.fontBody}`, name = this.lang === 'en' ? `${north.text} (North Star)` : north.text;
+        g.font = font;
+        const at = place(p.x, p.y, g.measureText(name).width, 16, 9);
+        if (at) text(name, at[0], at[1], font, TEXT, at[2]);
+      }
+      // Prioritize the focused figure, revealing its fainter names as the field narrows.
+      const focusLimit = magLim + 1.1;
       for (const s of this.starLabels) {
-        if (s === north || !s.cons?.some(k => this.shown.has(k)) || !vis(s.v)) continue;
+        if (s === north || (s.mag > focusLimit && s.id !== this.selected) || !s.cons?.some(k => this.shown.has(k)) || !vis(s.v)) continue;
         const bright = s.mag < 1.2, font = `${bright ? 600 : 500} ${bright ? 12.5 : 11.5}px ${this.fontBody}`; g.font = font;
         const at = place(p.x, p.y, g.measureText(s.text).width, 16, 9); if (at) text(s.text, at[0], at[1], font, bright ? TEXT : 'rgba(205,214,240,0.86)', at[2]);
       }
       for (const s of this.starLabels) {
-        if (s === north || s.cons?.some(k => this.shown.has(k)) || (s.mag > magLim + 1.3 && s.id !== this.selected)) continue;
+        if (s === north || s.cons?.some(k => this.shown.has(k)) || (s.mag > magLim + 0.7 && s.id !== this.selected)) continue;
         const off = Math.acos(clamp(s.v.dot(fwdSky), -1, 1)) / half;
-        if (s.id !== this.selected && s.mag > magLim + 1.3 - 2 * clamp(off, 0, 1)) continue;
+        if (s.id !== this.selected && s.mag > magLim + 0.7 - 2 * clamp(off, 0, 1)) continue;
         if (!vis(s.v)) continue;
         const bright = s.mag < 1.2, font = `${bright ? 600 : 500} ${bright ? 12.5 : 11.5}px ${this.fontBody}`; g.font = font; const tw = g.measureText(s.text).width;
-        if (free(p.x + 8, p.y - 8, tw + 4, 16)) text(s.text, p.x + 9, p.y, font, bright ? TEXT : 'rgba(205,214,240,0.86)');
+        const at = place(p.x, p.y, tw, 16, 9); if (at) text(s.text, at[0], at[1], font, bright ? TEXT : 'rgba(205,214,240,0.86)', at[2]);
       }
       // deep-sky objects: the atlas symbol for the type (or the photo, where one is showing) and, when zoomed or bright, the name
       if (this.layers.dsos) for (const o of this.dsoLabels) {
@@ -830,7 +898,8 @@ export class SkyRenderer {
         if (o.mag > 4.6 + Math.log2(Math.max(zoom, 0.6)) * 2.2 && o.id !== this.selected && !rPx) continue; if (!vis(o.v)) continue;
         if (!rPx) this.dsoGlyph(g, o.kind ?? '', p.x, p.y);
         const off = rPx ? Math.min(rPx * 0.75, 60) + 4 : 11; g.font = `500 11px ${this.fontBody}`; const tw = g.measureText(o.text).width;
-        if (free(p.x + off - 1, p.y - 8, tw + 4, 16)) text(o.text, p.x + off, p.y, `500 11px ${this.fontBody}`, 'rgba(156,203,255,0.9)');
+        const at = place(p.x, p.y, tw, 16, off);
+        if (at) text(o.text, at[0], at[1], g.font, 'rgba(156,203,255,0.9)', at[2]);
       }
       // meteor shower radiants: a small burst where the meteors seem to come from
       for (const sh of this.showers) { if (!vis(sh.v)) continue; g.save(); g.strokeStyle = 'rgba(186,244,214,0.9)'; g.lineWidth = 1.3; g.lineCap = 'round'; g.beginPath();

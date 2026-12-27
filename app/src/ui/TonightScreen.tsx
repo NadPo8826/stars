@@ -1,8 +1,9 @@
+import { Weekly } from './Practice';
 // Tonight: the Moon, when it gets dark, and a short list of things worth stepping outside for.
 import { useMemo, useState } from 'react';
 import { altAzOf, bodyStates, DEG, equToVec, moonPhaseAngle, mul, nightInfo, riseTransitSet, skyMatrix, type NightInfo } from '../core/astro';
-import { conCentre, designationOf, getObj, nameOf, type Catalog } from '../core/catalog';
-import { simNow, useApp } from '../core/store';
+import { assetUrl, conCentre, designationOf, getObj, nameOf, type Catalog } from '../core/catalog';
+import { push, simNow, useApp } from '../core/store';
 import { compassName, currentLang, fmtDate, fmtTime, loc as locale, t, useT } from '../core/i18n';
 import { ISS_ID, satCount, visiblePasses } from '../core/satellites';
 import type { ObjId } from '../core/types';
@@ -14,6 +15,7 @@ import { StargazingCard } from './Forecast';
 import { startTour, THEMES } from './Tour';
 import { moonPhaseName } from './ObjectViews';
 import { ComingUp, jumpTo } from './ComingUp';
+import { ConFigure, ObjPicture } from './Pictures';
 import { NightChart } from './NightChart';
 
 const HOUR = 3600e3, MIN = 60e3;
@@ -27,10 +29,8 @@ export function MoonDisc({ size, lit, waxing, south = false }: { size: number; l
   const d = `M36 10A26 26 0 0 ${right ? 1 : 0} 36 62A${(26 * Math.abs(1 - 2 * dark)).toFixed(2)} 26 0 0 ${(dark < 0.5) === right ? 0 : 1} 36 10z`;
   return (
     <svg className="glyph" aria-hidden="true" width={size} height={size} viewBox="0 0 72 72" style={{ flex: 'none' }}>
-      <circle cx="36" cy="36" r="34" fill="#D9DDE8" fillOpacity="0.1" />
-      <circle cx="36" cy="36" r="26" fill="#E3E6EF" />
-      <circle cx="27" cy="28" r="5" fill="#C3C8D8" /><circle cx="24" cy="44" r="3.5" fill="#C3C8D8" /><circle cx="45" cy="41" r="4" fill="#C3C8D8" /><circle cx="42" cy="24" r="2.5" fill="#C3C8D8" />
-      {dark > 0.005 && <path d={d} fill="#141A36" />}
+      <image href={assetUrl('content/img/moon.jpg')} x="7" y="7" width="58" height="58" transform={south ? 'rotate(180 36 36)' : undefined} />
+      {dark > 0.005 && <path d={d} fill="#060e23" fillOpacity=".89" />}
     </svg>
   );
 }
@@ -116,6 +116,8 @@ export function TonightScreen() {
   // The hours the stargazing verdict covers: from full darkness (or an hour after sunset) to dawn, never before now.
   const darkFrom = night.dusk?.getTime() ?? (night.sunset ? night.sunset.getTime() + HOUR : 0), darkTo = night.dawn?.getTime() ?? (night.sunrise ? night.sunrise.getTime() - HOUR : 0);
   const wxFrom = off ? darkFrom : Math.max(darkFrom, now.getTime()), wxTo = darkFrom ? darkTo : 0;
+  const pick = events.find(e => e.key === 'tonight.highest' && e.alt >= 25 && e.at >= now
+    && e.at.getTime() >= darkFrom && e.at.getTime() <= darkTo);
   const advice = lit < 0.25 ? tt('tonight.moonDark') : lit > 0.7 ? tt('tonight.moonBright') : tt('tonight.moonSome');
   const place = loc.source === 'default' ? tt('loc.default') : loc.source === 'gps' ? tt('loc.current') : loc.name;
   const nameFor = (id: ObjId) => id === ISS_ID ? tt('sat.iss') : nameOf(getObj(cat, id, bodies), lang);
@@ -123,6 +125,7 @@ export function TonightScreen() {
     <div className="screen">
       <div className="screen-in">
         <div className="tonight-head">
+          <button className="calendar-link" onClick={() => push({ name: 'calendar', at: day.getTime() })}><Icon name="cal" size={17} />{tt('calendar.title')}</button>
           <div className="eyebrow">{fmtDate(off ? day : now)}{place && <> · <bdi>{place}</bdi></>}</div>
           <h1>{heading}</h1>
         </div>
@@ -135,7 +138,7 @@ export function TonightScreen() {
         </div>
 
         <div className="card padded moon-card">
-          <MoonDisc size={72} lit={lit} waxing={angle < 180} south={loc.lat < 0} />
+          <MoonDisc size={100} lit={lit} waxing={angle < 180} south={loc.lat < 0} />
           <div className="in">
             <h3>{moonPhaseName(moonAt)}</h3>
             <div className="muted num">{tt('obj.lit', { pct: Math.round(lit * 100) })}</div>
@@ -143,20 +146,27 @@ export function TonightScreen() {
           </div>
         </div>
 
-        <div className="tiles three">
-          <div className="tile"><b className="num">{fmtTime(night.sunset)}</b><span>{tt('tonight.sunset')}</span></div>
-          <div className="tile"><b className="num">{fmtTime(night.dusk)}</b><span>{tt('tonight.dark')}</span></div>
-          <div className="tile"><b className="num">{fmtTime(night.sunrise)}</b><span>{tt('tonight.sunrise')}</span></div>
+        <div className="night-steps">
+          <div><Icon name="sunset" /><b className="num">{fmtTime(night.sunset)}</b><span>{tt('tonight.sunset')}</span></div>
+          <div><Icon name="moon" /><b className="num">{fmtTime(night.dusk)}</b><span>{tt('tonight.dark')}</span></div>
+          <div><Icon name="sunrise" /><b className="num">{fmtTime(night.sunrise)}</b><span>{tt('tonight.sunrise')}</span></div>
         </div>
         {!night.dusk && <div className="note">{tt('tonight.noDark')}</div>}
         {wxTo > wxFrom && <StargazingCard from={wxFrom} to={wxTo} moonLit={lit} lat={loc.lat} lon={loc.lon} title={off ? tt('wx.titleOn') : undefined} />}
-        <button className="promise tour-entry" onClick={() => void startTour(off ? day : undefined)}>
-          <b><Icon name="play" size={16} />{tt(off ? 'tour.titleOn' : 'tour.title')}</b>
+        {pick && <button className="card night-pick" onClick={() => push({ name: 'object', id: pick.id })}>
+          <span><strong>{tt(off ? 'tonight.pickOn' : 'tonight.pickNow')}</strong> · {nameFor(pick.id)}</span>
+          <span className="num">{fmtTime(pick.at)} · {compassName(pick.az)} · <bdi>{Math.round(pick.alt)}°</bdi></span>
+        </button>}
+        {!off && <Weekly/>}
+        <button style={{ backgroundImage: `url("${assetUrl('data/milkyway.jpg')}")` }} className="promise tour-entry" onClick={() => void startTour(off ? day : undefined)}>
+          <b>{tt(off ? 'tour.titleOn' : 'tour.title')}</b>
           <span>{tt(off ? 'tour.subOn' : 'tour.sub')}</span>
+          <span className="tour-cta"><Icon name="play" size={14} />{tt('tour.start')}</span>
         </button>
         <div className="label" role="heading" aria-level={2}>{tt('themes.title')}</div>
         <div className="theme-row scroll">
           {THEMES.map(th => <button key={th.id} className="card theme-card" onClick={() => void startTour(off ? day : undefined, th.id)}>
+            {th.id === 'planets' ? <ObjPicture id="planet:saturn" /> : <ConFigure id={th.stops[0]} w={168} h={84} />}
             <b>{tt(`themes.${th.id}` as StringKey)}</b><span>{tt(`themes.${th.id}.sub` as StringKey)}</span></button>)}
         </div>
         <div className="label" role="heading" aria-level={2}>{tt('chart.title')}</div>

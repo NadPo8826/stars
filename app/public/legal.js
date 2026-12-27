@@ -3,10 +3,10 @@
 (function () {
   var q = new URLSearchParams(location.search).get('lang');
   var lang = q === 'he' || q === 'en' ? q : (/^(he|iw)/i.test(navigator.language || '') ? 'he' : 'en');
-  var page = /terms\.html/.test(location.pathname) ? 'terms' : /support\.html/.test(location.pathname) ? 'support' : 'privacy';
+  var page = /terms\.html/.test(location.pathname) ? 'terms' : /support\.html/.test(location.pathname) ? 'support' : /delete-data\.html/.test(location.pathname) ? 'deleteData' : 'privacy';
   var words = {
-    en: { other: 'עברית', terms: 'Terms of use', privacy: 'Privacy policy', title: { terms: 'Starloom – Terms of use', privacy: 'Starloom – Privacy policy', support: 'Starloom – Support' } },
-    he: { other: 'English', terms: 'תנאי שימוש', privacy: 'מדיניות פרטיות', title: { terms: 'Starloom – תנאי שימוש', privacy: 'Starloom – מדיניות פרטיות', support: 'Starloom – תמיכה' } }
+    en: { other: 'עברית', terms: 'Terms of use', privacy: 'Privacy policy', title: { terms: 'Starloom – Terms of use', privacy: 'Starloom – Privacy policy', support: 'Starloom – Support', deleteData: 'Starloom – Delete your data' } },
+    he: { other: 'English', terms: 'תנאי שימוש', privacy: 'מדיניות פרטיות', title: { terms: 'Starloom – תנאי שימוש', privacy: 'Starloom – מדיניות פרטיות', support: 'Starloom – תמיכה', deleteData: 'Starloom – מחיקת המידע שלכם' } }
   };
   function show(l) {
     lang = l;

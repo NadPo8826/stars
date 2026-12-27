@@ -10,7 +10,7 @@ import { useGallery } from './Gallery';
 import { allPhotoCredits, loadPhotos, type PhotoCredit } from './Pictures';
 
 const SECTIONS: { title: StringKey; lines: StringKey[] }[] = [
-  { title: 'about.data', lines: ['about.stars', 'about.calc', 'about.sats', 'about.small', 'about.weather'] },
+  { title: 'about.data', lines: ['about.stars', 'about.space', 'about.calc', 'about.sats', 'about.small', 'about.weather'] },
   { title: 'about.art', lines: ['about.maps', 'about.milky', 'about.figures', 'about.models'] },
   { title: 'about.text', lines: ['about.own', 'about.wiki'] },
 ];

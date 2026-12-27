@@ -1,12 +1,12 @@
 // Pictures of sky objects for cards and lists: a photo where the app has one, a figure drawn from the real
 // star positions for a constellation, and a telescope-style portrait (sharp core, diffraction spikes) for a star.
 import { useEffect, useId, useMemo, useState } from 'react';
-import { assetUrl, getObj, type Catalog } from '../core/catalog';
+import { assetUrl, getObj, nameOf, type Catalog } from '../core/catalog';
 import { bvToRgb } from '../core/astro';
 import { useApp } from '../core/store';
 import { asterismLines, asterismOf } from '../core/asterisms';
 import { dsoForm, globularClass } from '../core/dsoForms';
-import type { ObjId, SkyObj } from '../core/types';
+import type { Layers, ObjId, SkyObj } from '../core/types';
 
 // ---------------------------------------------------------------------------------------------------------------
 // photos
@@ -189,7 +189,7 @@ export function DsoPortrait({ kind, seed = 'x', dim, scale = 1 }: { kind: DsoKin
 // ---------------------------------------------------------------------------------------------------------------
 // constellation figure
 
-interface Geo { segs: [number, number, number, number][]; stars: { x: number; y: number; mag: number; bv: number; own: boolean }[]; box: [number, number, number, number]; }
+interface Geo { project: (ra: number, dec: number) => [number, number] | null; segs: [number, number, number, number][]; stars: { x: number; y: number; mag: number; bv: number; own: boolean }[]; box: [number, number, number, number]; }
 const geoCache = new Map<string, Geo | null>();
 const DEG = Math.PI / 180;
 /** The constellation's lines and the real stars around them, projected flat (north up, east left) in degrees. */
@@ -206,23 +206,39 @@ function geometry(cat: Catalog, id: string): Geo | null {
     const span = Math.max(x1 - x0, y1 - y0), m = span * (pat ? 0.35 : 0.9), stars: Geo['stars'] = [];
     for (let i = 0; i < cat.count; i++) { if (cat.mag[i] > 5.6) continue; const p = P(cat.ra[i], cat.dec[i]); if (!p || p[0] < x0 - m || p[0] > x1 + m || p[1] < y0 - m || p[1] > y1 + m) continue;
       stars.push({ x: p[0], y: p[1], mag: cat.mag[i], bv: cat.bv[i], own: verts.some(v => Math.abs(v[0] - p[0]) < 0.35 && Math.abs(v[1] - p[1]) < 0.35) }); }
-    geo = { segs, stars, box: [x0, y0, x1, y1] };
+    geo = { project: P, segs, stars, box: [x0, y0, x1, y1] };
   }
   geoCache.set(id, geo); return geo;
 }
 /** A constellation drawn from the catalogue: its lines in gold over the real stars, fitted into a w×h picture. */
-export function ConFigure({ id, w = 200, h = 200, pad = 0.16 }: { id: ObjId; w?: number; h?: number; pad?: number }) {
+export function ConFigure({ id, w = 200, h = 200, pad = 0.16, contain = false, preview }: { contain?: boolean; preview?: Layers; id: ObjId; w?: number; h?: number; pad?: number }) {
   const cat = useApp(s => s.catalog), uid = useId().replace(/[^a-zA-Z0-9]/g, ''), geo = cat ? geometry(cat, id) : null;
   if (!geo) return <svg className="conpic" viewBox={`0 0 ${w} ${h}`} aria-hidden="true"><rect width={w} height={h} fill="#070b1e" /></svg>;
   const [x0, y0, x1, y1] = geo.box, k = Math.min(w * (1 - 2 * pad) / Math.max(x1 - x0, 1), h * (1 - 2 * pad) / Math.max(y1 - y0, 1)), ox = w / 2 - (x0 + x1) / 2 * k, oy = h / 2 - (y0 + y1) / 2 * k, u = Math.min(w, h) / 200;
   const X = (v: number) => Math.round((ox + v * k) * 10) / 10, Y = (v: number) => Math.round((oy + v * k) * 10) / 10;
+  // Map the same three image anchors as the sky renderer into this small, flat preview.
+  const art = preview?.art && cat?.conById.get(id.slice(4))?.art;
+  let transform: string | undefined;
+  if (art) {
+    const basis = ([a, b, c]: number[][]) => new DOMMatrix([b[0]-a[0], b[1]-a[1], c[0]-a[0], c[1]-a[1], a[0], a[1]]);
+    const projected = art.a.map(([, , ra, dec]) => geo.project(ra, dec));
+    if (projected.every(p => p !== null)) {
+      const m = basis(projected.map(([x, y]) => [X(x), Y(y)])).multiply(basis(art.a).inverse());
+      if (Number.isFinite(m.a)) transform = `matrix(${m.a} ${m.b} ${m.c} ${m.d} ${m.e} ${m.f})`;
+    }
+  }
   const shown = geo.stars.filter(s => { const px = ox + s.x * k, py = oy + s.y * k; return px > -4 && px < w + 4 && py > -4 && py < h + 4; });
   return (
-    <svg className="conpic" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <svg className="conpic" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio={contain ? 'xMidYMid meet' : 'xMidYMid slice'} aria-hidden="true">
       <defs><radialGradient id={`cb${uid}`} cx="70%" cy="10%" r="110%"><stop offset="0" stopColor="#1b2a5c" /><stop offset="0.6" stopColor="#0b1330" /><stop offset="1" stopColor="#060a1c" /></radialGradient></defs>
       <rect width={w} height={h} fill={`url(#cb${uid})`} />
+      {(preview?.gridEq || preview?.gridAlt) && <g stroke="#9ccaff" opacity=".28" fill="none">
+        {Array.from({ length: 9 }, (_, i) => <path key={i} d={`M${i*45} 0v${h} M0 ${i*45}h${w}`} />)}
+      </g>}
+      {art && transform && <image href={assetUrl(art.p ?? art.f)} width={art.w} height={art.h} transform={transform} opacity=".66" style={{ mixBlendMode: 'screen' }} />}
+      {preview?.labels && <text x={w/2} y={17} textAnchor="middle" fontSize="13" fill="#ffdc93">{nameOf(getObj(cat!, id), useApp.getState().lang)}</text>}
       {shown.filter(s => !s.own).map((s, i) => <circle key={i} cx={X(s.x)} cy={Y(s.y)} r={Math.max(0.5, (5.9 - s.mag) * 0.34) * u} fill="#cfdcff" opacity={0.3 + Math.max(0, 5.6 - s.mag) * 0.09} />)}
-      <g stroke={id.startsWith('pat:') ? '#BFEBFF' : '#f2c879'} strokeWidth={1.3 * u} strokeLinecap="round" opacity="0.8">{geo.segs.map((s, i) => <line key={i} x1={X(s[0])} y1={Y(s[1])} x2={X(s[2])} y2={Y(s[3])} />)}</g>
+      <g visibility={preview && !preview.lines ? 'hidden' : undefined} stroke={id.startsWith('pat:') ? '#BFEBFF' : '#f2c879'} strokeWidth={1.3 * u} strokeLinecap="round" opacity="0.8">{geo.segs.map((s, i) => <line key={i} x1={X(s[0])} y1={Y(s[1])} x2={X(s[2])} y2={Y(s[3])} />)}</g>
       {shown.filter(s => s.own).map((s, i) => { const r = Math.max(1.3, (6 - s.mag) * 0.78) * u; return <g key={i}>{s.mag < 2.6 && <circle cx={X(s.x)} cy={Y(s.y)} r={r * 2.6} fill={rgb(s.bv)} opacity="0.22" />}<circle cx={X(s.x)} cy={Y(s.y)} r={r} fill={s.mag < 3 ? rgb(s.bv) : '#fff'} /></g>; })}
     </svg>
   );
