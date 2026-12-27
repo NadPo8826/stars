@@ -4,7 +4,7 @@
 import { asterismCentre, asterismOf } from '../core/asterisms';
 import { useMemo, useState } from 'react';
 import { altAzOf, bodyStates, equToVec, mul, skyMatrix, sunAltitude, type NightInfo } from '../core/astro';
-import { getObj, nameOf, type Catalog } from '../core/catalog';
+import { conCentre, getObj, nameOf, type Catalog } from '../core/catalog';
 import { fmtTime, isRtl, useT } from '../core/i18n';
 import type { StringKey } from '../core/i18n/en';
 import { useApp } from '../core/store';
@@ -33,7 +33,7 @@ function compute(cat: Catalog, night: NightInfo, lat: number, lon: number, favs:
   const fixed = (ra: number, dec: number) => { const v = equToVec(ra, dec); return mats.map(m => altAzOf(mul(m, v)).alt); };
   const altOf = (id: ObjId): number[] | null => {
     if (id === 'moon' || id === 'sun' || id.startsWith('planet:')) return bodies.map((bs, k) => { const b = bs.find(x => x.id === id); return b ? altAzOf(mul(mats[k], equToVec(b.ra, b.dec))).alt : -90; });
-    if (id.startsWith('con:')) { const c = cat.conById.get(id.slice(4)); return c ? fixed(c.c[0], c.c[1]) : null; }
+    if (id.startsWith('con:')) { const c = cat.conById.get(id.slice(4)); return c ? fixed(...conCentre(c)) : null; }
     if (id.startsWith('star:')) { const i = cat.hipIndex.get(+id.slice(5)); return i === undefined ? null : fixed(cat.ra[i], cat.dec[i]); }
     if (id.startsWith('pat:')) { const a = asterismOf(id); if (!a) return null; const [ra, dec] = asterismCentre(cat, a); return fixed(ra, dec); }
     if (id.startsWith('dso:')) { const o = cat.dsoById.get(id.slice(4)); return o ? fixed(o.ra, o.dec) : null; }

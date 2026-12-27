@@ -6,11 +6,24 @@
 //    trustworthy while the phone is held roughly like a book. So we learn the offset between the two in that
 //    pose and keep using the gyro heading elsewhere (pointing at the zenith included).
 // Magnetic north is converted to true north with the World Magnetic Model.
-// A native attitude plugin (CoreMotion "true north" frame / Android rotation vector) would be a drop-in upgrade
-// later: it only has to call the same `onQuat` callback.
+// Inside the iPhone app, CoreMotion (MotionPlugin.swift) is used instead: it gives the same angles, already from
+// magnetic north, and it starts without the tap iOS requires before a page may read motion. An Android rotation-vector
+// plugin could be added the same way.
 import * as THREE from 'three';
 import geomagnetism from 'geomagnetism';
+import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 import type { GeoLocation } from './types';
+
+/** The app's own CoreMotion reader (ios/App/App/MotionPlugin.swift). It starts without a tap, unlike the web events. */
+interface MotionPlugin {
+  start(): Promise<{ ok: boolean; absolute?: boolean }>;
+  stop(): Promise<void>;
+  addListener(event: 'orientation', fn: (e: { alpha: number; beta: number; gamma: number; absolute: boolean }) => void): Promise<PluginListenerHandle>;
+}
+const Motion = registerPlugin<MotionPlugin>('Motion');
+/** True inside the iPhone app, where the phone's direction comes from CoreMotion and needs no tap to start. */
+export const nativeMotion = () => Capacitor.getPlatform() === 'ios' && Capacitor.isPluginAvailable('Motion');
+let nativeSub: PluginListenerHandle | null = null;
 
 export type SensorStatus = 'granted' | 'denied' | 'unavailable';
 type IOSEvent = DeviceOrientationEvent & { webkitCompassHeading?: number; webkitCompassAccuracy?: number };
@@ -35,6 +48,7 @@ const wrap = (a: number) => ((a % 360) + 540) % 360 - 180;
 
 /** Asks for motion access if the platform requires it (must be called from a tap) and starts streaming orientation. */
 export async function startSensors(onQuat: (q: THREE.Quaternion) => void): Promise<SensorStatus> {
+  if (nativeMotion()) { const st = await startNative(onQuat); if (st === 'granted') return st; }   // else fall back to the web events
   if (typeof window === 'undefined' || typeof DeviceOrientationEvent === 'undefined') return 'unavailable';
   const ctor = DeviceOrientationEvent as unknown as PermissionCtor;
   if (typeof ctor.requestPermission === 'function') {
@@ -65,10 +79,7 @@ export async function startSensors(onQuat: (q: THREE.Quaternion) => void): Promi
       alpha += iosOffset; headingIsAbsolute = true;
     } else headingIsAbsolute = eventName === 'deviceorientationabsolute' || e.absolute === true;
     if (headingIsAbsolute) alpha -= declination;
-    const orient = (screen.orientation?.angle ?? (window as unknown as { orientation?: number }).orientation ?? 0) * D;
-    euler.set(e.beta * D, alpha * D, -e.gamma * D, 'YXZ');
-    q.setFromEuler(euler).multiply(q1).multiply(q0.setFromAxisAngle(zee, -orient));
-    onQuat(q);
+    onQuat(toQuat(q, alpha, e.beta, e.gamma));
   };
   window.addEventListener(eventName, handler as EventListener, true);
   await firstReading(1200);
@@ -81,7 +92,31 @@ export async function startSensors(onQuat: (q: THREE.Quaternion) => void): Promi
   return 'granted';
 }
 
+/** Phone angles (DeviceOrientationEvent's alpha, beta, gamma, in degrees) to the camera quaternion. */
+function toQuat(q: THREE.Quaternion, alpha: number, beta: number, gamma: number) {
+  const orient = (screen.orientation?.angle ?? (window as unknown as { orientation?: number }).orientation ?? 0) * D;
+  euler.set(beta * D, alpha * D, -gamma * D, 'YXZ');
+  return q.setFromEuler(euler).multiply(q1).multiply(q0.setFromAxisAngle(zee, -orient));
+}
+
+/** CoreMotion through the app's own plugin: the same angles as the web events, already measured from magnetic north. */
+async function startNative(onQuat: (q: THREE.Quaternion) => void): Promise<SensorStatus> {
+  stopSensors();
+  try {
+    const q = new THREE.Quaternion(); let got = false;
+    nativeSub = await Motion.addListener('orientation', e => {
+      got = true; headingIsAbsolute = e.absolute;
+      onQuat(toQuat(q, e.absolute ? e.alpha - declination : e.alpha, e.beta, e.gamma));
+    });
+    const r = await Motion.start(); if (!r.ok) { stopSensors(); return 'unavailable'; }
+    for (let k = 0; k < 20 && !got; k++) await new Promise(res => setTimeout(res, 50));
+    if (!got) { stopSensors(); return 'unavailable'; }
+    return 'granted';
+  } catch { stopSensors(); return 'unavailable'; }
+}
+
 export function stopSensors() {
+  if (nativeSub) { void nativeSub.remove(); nativeSub = null; void Motion.stop().catch(() => { /* already stopped */ }); }
   if (handler) window.removeEventListener(eventName, handler as EventListener, true);
   handler = null; iosOffset = null; steady = false; last = null;
 }
