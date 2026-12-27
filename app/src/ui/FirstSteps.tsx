@@ -1,8 +1,9 @@
+import { recordStep } from '../core/pilot';
 // The two screens a new user sees once, after the opening screen: where they are, and pointing the phone.
 // Each one asks for a permission only after saying what it is for, and each can be skipped.
 // The compass-calibration picture is shared with the screen of the same name in Settings.
 import { useEffect, useRef, useState } from 'react';
-import { pop, push, setLocation, setTrim, startIntro, useApp } from '../core/store';
+import { openTab, pop, push, setLocation, setTrim, startIntro, useApp } from '../core/store';
 import { fmtNum, useT } from '../core/i18n';
 import { locate, setDeclinationFor } from '../core/sensors';
 import { startAlign, toggleSensors } from './SkyView';
@@ -49,13 +50,13 @@ function PlaceArt() {
 const Dots = ({ at }: { at: number }) => <div className="first-dots" aria-hidden="true">{[0, 1, 2].map(i => <i key={i} className={i === at ? 'on' : ''} />)}</div>;
 
 /** Shown on the opening screen's backdrop. `onDone` closes the opening screen for good. */
-export function FirstSteps({ onDone }: { onDone: () => void }) {
+export function FirstSteps({ goal, onDone }: { goal: 'sky' | 'tonight' | 'learn'; onDone: () => void }) {
   const tt = useT(), [step, setStep] = useState<1 | 2>(1), [busy, setBusy] = useState(false), [noGps, setNoGps] = useState(false), [picking, setPicking] = useState(false);
   const stackLen = useApp(s => s.stack.length), alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   // The city list is the ordinary location screen, opened over the sky. Back from it with a city chosen moves on; back without one returns here.
   useEffect(() => { if (picking && stackLen === 0) { setPicking(false); if (useApp.getState().location.source !== 'default') setStep(2); } }, [picking, stackLen]);
-  const finish = () => { markWelcomed(); onDone(); startIntro(); };
+  const finish = () => { markWelcomed(); recordStep('onboarding_completed'); onDone(); if (goal === 'sky') startIntro(); else openTab(goal); };
   const fromGps = async () => {
     if (busy) return; setBusy(true); setNoGps(false);
     try { const here = await locate(); setLocation(here); setDeclinationFor(here.lat, here.lon); if (alive.current) setStep(2); }
@@ -83,6 +84,7 @@ export function FirstSteps({ onDone }: { onDone: () => void }) {
         <p className="fine">{tt('cal.tip')}</p>
         <div className="start">
           <button className="primary" disabled={busy} onClick={() => void point()}><Icon name="compass" size={20} />{tt('first.allow')}</button>
+          <button className="link" disabled={busy} onClick={finish}>{tt('first.later')}</button>
         </div>
       </>}
       <Dots at={step} />

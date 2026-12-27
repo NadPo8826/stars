@@ -1,3 +1,4 @@
+import {initWidgets} from "./core/widgets";
 // One-time start-up: language, catalogues, satellites, purchases, and a quiet location fix when already permitted.
 import { loadCatalog } from './core/catalog';
 import { refreshTier } from './core/entitlements';
@@ -94,6 +95,7 @@ export async function boot() {
   const loc = useApp.getState().location; setDeclinationFor(loc.lat, loc.lon);
   void syncPublicNames();   // does nothing while public names are switched off
   void initAlerts(openFromAlert);
+  void initWidgets().catch(()=>{});
   // Alerts are worked out again once the orbits and the purchase state are known.
   void loadSatellites().then(ok => { if (ok) useApp.setState(s => ({ satVersion: s.satVersion + 1 })); void refreshAlerts(); });
   void loadSmallBodies().then(ok => { if (ok) useApp.setState(s => ({ satVersion: s.satVersion + 1 })); });

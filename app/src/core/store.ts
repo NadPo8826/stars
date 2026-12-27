@@ -6,8 +6,8 @@ import type { GeoLocation, Layers, ObjId, PublicName, StarGift } from './types';
 import { nameRegistry, publicNamesOn } from './registry';
 
 export type Screen =
-  | { name: 'find' } | { name: 'tonight' } | { name: 'learn' } | { name: 'lesson'; id: string }
-  | { name: 'object'; id: ObjId } | { name: 'settings' } | { name: 'about' } | { name: 'location' } | { name: 'calibrate' } | { name: 'gallery'; kind?: 'stars' | 'constellations' | 'deepsky' | 'myths' } | { name: 'myth'; id: string } | { name: 'saved' }
+  | { name:'lab'; compare:boolean } | { name: 'find' } | { name: 'tonight' } | { name: 'learn' } | { name: 'lesson'; id: string }
+  | { name: 'object'; id: ObjId } | { name: 'settings' } | { name: 'profile' } | { name: 'calendar'; at: number } | { name: 'about' } | { name: 'location' } | { name: 'calibrate' } | { name: 'gallery'; kind?: 'stars' | 'constellations' | 'deepsky' | 'myths' } | { name: 'myth'; id: string } | { name: 'saved' }
   | { name: 'buy'; id: ObjId } | { name: 'gift'; gid: string } | { name: 'when'; id: ObjId };
 
 interface Clock { real: number; sim: number; rate: number; }
@@ -37,7 +37,7 @@ export interface AppState {
   /** True once the user has picked a language in Settings. Until then the app follows the phone's language each time it opens. */
   langChosen: boolean;
   /** Which sky alerts the person switched on (store apps only). */
-  alerts: AlertPrefs;
+  alerts: AlertPrefs; cloudLimit: number;
   location: GeoLocation;
   clock: Clock;
   mode: 'touch' | 'sensor';
@@ -85,10 +85,10 @@ const DEFAULT_LOCATION: GeoLocation = { lat: 31.78, lon: 35.22, name: '', source
 const DEFAULT_LAYERS: Layers = { lines: true, art: true, labels: true, ground: true, milkyway: true, planets: true, dsos: true, satellites: true, paths: true, gridAlt: false, gridEq: false };
 
 const PKEY = 'starloom.prefs';
-export interface AlertPrefs { iss: boolean; showers: boolean; events: boolean; }
-type Prefs = Pick<AppState, 'lang' | 'langChosen' | 'alerts' | 'location' | 'night' | 'land' | 'layers' | 'favs' | 'recent' | 'marks' | 'compassTrim'>;
+export interface AlertPrefs { clear:boolean; iss: boolean; showers: boolean; events: boolean; }
+type Prefs = Pick<AppState, 'lang' | 'langChosen' | 'alerts' | 'cloudLimit' | 'location' | 'night' | 'land' | 'layers' | 'favs' | 'recent' | 'marks' | 'compassTrim'>;
 function loadPrefs(): Partial<Prefs> { try { return JSON.parse(localStorage.getItem(PKEY) || '{}'); } catch { return {}; } }
-function savePrefs(s: AppState) { try { localStorage.setItem(PKEY, JSON.stringify({ lang: s.lang, langChosen: s.langChosen, alerts: s.alerts, location: s.location, night: s.night, land: s.land, layers: s.layers, favs: s.favs, recent: s.recent, marks: s.marks, compassTrim: s.compassTrim } satisfies Prefs)); } catch { /* storage may be blocked */ } }
+function savePrefs(s: AppState) { try { localStorage.setItem(PKEY, JSON.stringify({ lang: s.lang, langChosen: s.langChosen, alerts: s.alerts, cloudLimit:s.cloudLimit, location: s.location, night: s.night, land: s.land, layers: s.layers, favs: s.favs, recent: s.recent, marks: s.marks, compassTrim: s.compassTrim } satisfies Prefs)); } catch { /* storage may be blocked */ } }
 
 const GKEY = 'starloom.gifts';
 function loadGifts(): StarGift[] { try { return JSON.parse(localStorage.getItem(GKEY) || '[]'); } catch { return []; } }
@@ -98,7 +98,7 @@ const browserLang = () => (typeof navigator !== 'undefined' ? navigator.language
 export const useApp = create<AppState>(() => ({
   catalog: null,
   lang: prefs.langChosen && prefs.lang ? prefs.lang : browserLang(), langChosen: !!prefs.langChosen,
-  alerts: { iss: false, showers: false, events: false, ...(prefs.alerts || {}) },
+  cloudLimit:prefs.cloudLimit??20, alerts: { clear:false, iss: false, showers: false, events: false, ...(prefs.alerts || {}) },
   location: prefs.location || DEFAULT_LOCATION,
   clock: { real: Date.now(), sim: Date.now(), rate: 1 },
   mode: 'touch', sensor: 'unknown', ar: false, arMix: 0.6,

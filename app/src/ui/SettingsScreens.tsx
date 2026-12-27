@@ -1,11 +1,14 @@
+import {modes,widgetMode,setWidget} from "../core/widgets";
+import {PilotReport} from './Sighting';
 // Sky settings (layers, night vision, language, location, credits) and the location picker.
 import { useEffect, useRef, useState } from 'react';
+import { ConFigure } from './Pictures';
 import type { City } from '../core/catalog';
-import { pop, push, setLayer, setLocation, startIntro, toast, useApp } from '../core/store';
+import { pop, push, setLocation, startIntro, toast, useApp } from '../core/store';
 import { LANGS, fmtNum, langDef, setLanguage, t, useT } from '../core/i18n';
 import type { StringKey } from '../core/i18n/en';
 import { locate, setDeclinationFor } from '../core/sensors';
-import { DAILY_FREE, forgetLocalTier, openPaywall, purchases, quotaLeft, useEntitlements, useQuota, withFeature } from '../core/entitlements';
+import { forgetLocalTier, openPaywall, purchases, useEntitlements, withFeature } from '../core/entitlements';
 import type { GeoLocation, Layers } from '../core/types';
 import { BackButton, Chevron, legalUrl } from './common';
 import { isNative, storePage, supportLink } from '../core/native';
@@ -31,10 +34,14 @@ function Toggle({ on, label, hint, onChange }: { on: boolean; label: string; hin
 }
 
 /** One coordinate grid at a time, or none: the sky stays readable. */
-function GridPicker() {
-  const tt = useT(), layers = useApp(s => s.layers), cur = layers.gridAlt ? 'alt' : layers.gridEq ? 'eq' : 'off';
-  const pick = (v: 'off' | 'alt' | 'eq') => { setLayer('gridAlt', v === 'alt'); setLayer('gridEq', v === 'eq'); };
+function LayerControls({ layers, change }: { layers: Layers; change: (layers: Layers) => void }) {
+  const tt = useT(), cur = layers.gridAlt ? 'alt' : layers.gridEq ? 'eq' : 'off';
+  const pick = (v: 'off' | 'alt' | 'eq') => change({ ...layers, gridAlt: v === 'alt', gridEq: v === 'eq' });
   return <>
+    <div className="label">{tt('settings.layers')}</div>
+    <div className="card" style={{ padding: '2px 16px' }}>
+      {LAYER_KEYS.map(k => <Toggle key={k} on={!!layers[k]} label={tt(`layer.${k}` as StringKey)} onChange={v => change({ ...layers, [k]: v })} />)}
+    </div>
     <div className="label">{tt('grid.title')}</div>
     <div className="seg grid-seg" role="group" aria-label={tt('grid.title')}>
       {(['off', 'alt', 'eq'] as const).map(v => <button key={v} className={cur === v ? 'on' : ''} aria-pressed={cur === v} onClick={() => pick(v)}>{tt(`grid.${v}` as StringKey)}</button>)}
@@ -75,30 +82,28 @@ function LandThumb({ kind }: { kind: 'auto' | LandKind }) {
 export function SettingsScreen() {
   const tt = useT(), layers = useApp(s => s.layers), night = useApp(s => s.night), lang = useApp(s => s.lang), loc = useApp(s => s.location);
   // Switching night vision on goes through the same entitlement check as the button on the sky; off is always allowed.
-  const tier = useEntitlements(s => s.tier), used = useQuota();
+  const tier = useEntitlements(s => s.tier);
   // The language follows the phone. The picker is offered only where there is a choice to make: on a phone that has
   // Hebrew among its languages, or when the app is already in Hebrew or a language was picked here before.
   const chosen = useApp(st => st.langChosen), showLang = lang === 'he' || chosen || (typeof navigator !== 'undefined' && (navigator.languages ?? [navigator.language]).some(l => /^(he|iw)\b/i.test(l)));
-  const alerts = useApp(st => st.alerts), rate = storePage(), mail = supportLink(lang);
+  const [widget,changeWidget]=useState(widgetMode);
+  const cloud=useApp(s=>s.cloudLimit), alerts = useApp(st => st.alerts), rate = storePage(), mail = supportLink(lang);
   const flipAlert = (k: AlertKind, v: boolean) => { const go = () => void setAlert(k, v).then(ok => { if (!ok) toastNotificationsOff(tt('alert.denied')); }); if (v) withFeature('alerts', go); else go(); };
   const setNight = (v: boolean) => { const go = () => useApp.setState({ night: v }); if (v) withFeature('nightVision', go); else go(); };
   return (
     <div className="screen solid">
       <div className="screen-in tight">
         <div className="head"><BackButton onClick={pop} /><h1>{tt('settings.title')}</h1></div>
+        <PilotReport/>
+        <button className="card profile-link" onClick={() => push({ name: 'profile' })}><Icon name="layers" />{tt('profile.title')}<Chevron /></button>
         {tier === 'plus' ? <div className="card padded plus-on">
           <b><Icon name="check" size={18} />{tt('plus.active')}</b>
           {!purchases().real && !purchases().appOnly && <button className="secondary" onClick={() => void forgetLocalTier()}>{tt('plus.testReset')}</button>}
         </div> : <button className="promise" onClick={() => openPaywall('plus')}>
           <b><Icon name="sky" size={18} />{tt('pay.title')}</b>
           <span>{tt('plus.pitch')}</span>
-          <small>{tt('plus.today', { s: quotaLeft('search', used, tier) ?? DAILY_FREE, g: quotaLeft('guide', used, tier) ?? DAILY_FREE, max: DAILY_FREE })}</small>
         </button>}
-        <div className="label">{tt('settings.layers')}</div>
-        <div className="card" style={{ padding: '2px 16px' }}>
-          {LAYER_KEYS.map(k => <Toggle key={k} on={layers[k]} label={tt(`layer.${k}` as StringKey)} onChange={v => setLayer(k, v)} />)}
-        </div>
-        <GridPicker />
+        <LayerControls layers={layers} change={next => useApp.setState({ layers: next })} />
         {layers.ground && <LandPicker />}
         <div className="card" style={{ padding: '2px 16px' }}>
           <Toggle on={night} label={tt('settings.night')} hint={tt('settings.nightHint')} onChange={setNight} />
@@ -125,9 +130,14 @@ export function SettingsScreen() {
           </button>
         </div>
         {isNative && <>
+          <div className="label">{tt("widget.title")}</div>
+          <div className="card list">{modes.map(m=><button key={m} className="item" onClick={()=>{if(m!=="pick"&&tier!=="plus")return openPaywall("plus");setWidget(m);changeWidget(m)}}>{tt(`widget.${m}`)} {(tier==="plus"?widget:"pick")===m?"✓":m!=="pick"&&tier!=="plus"?"· Plus":""}</button>)}</div>
           <div className="label">{tt('settings.alerts')}</div>
           <div className="card" style={{ padding: '2px 16px' }}>
-            {(['iss', 'showers', 'events'] as AlertKind[]).map(k => <Toggle key={k} on={alerts[k] && tier === 'plus'} label={tt(`alert.${k}` as StringKey)} hint={tt(`alert.${k}Hint` as StringKey)} onChange={v => flipAlert(k, v)} />)}
+            {(['iss', 'showers', 'events', 'clear'] as AlertKind[]).map(k => <Toggle key={k} on={alerts[k] && tier === 'plus'} label={tt(`alert.${k}` as StringKey)} hint={tt(`alert.${k}Hint` as StringKey)} onChange={v => flipAlert(k, v)} />)}
+            {alerts.clear && tier==='plus' && <label>{tt('alert.cloud')} · {cloud}%
+              <input style={{width:'100%'}} type="range" value={cloud} onChange={e=>useApp.setState({cloudLimit:+e.currentTarget.value})}/>
+            </label>}
           </div>
         </>}
         {(mail || rate) && <>
@@ -195,4 +205,24 @@ export function LocationScreen() {
       </div>
     </div>
   );
+}
+
+export function ProfileScreen() {
+  const tt = useT(), layers = useApp(s => s.layers);
+  const [draft, setDraft] = useState(layers);
+  const preset = (advanced: boolean) => setDraft({ ...draft, advanced, labels: true, lines: true, art: !advanced, gridEq: advanced, gridAlt: false });
+  return <div className="screen solid"><div className="screen-in tight">
+    <div className="head"><BackButton onClick={pop} /><h1>{tt('profile.title')}</h1></div>
+    <div className="presets">{[false, true].map(advanced =>
+      <button key={String(advanced)} className="card" aria-pressed={!!draft.advanced === advanced && draft.labels && draft.lines && draft.art !== advanced && draft.gridEq === advanced && !draft.gridAlt} onClick={() => preset(advanced)}>
+        <Icon name={advanced ? 'compass' : 'sky'} size={34} />{tt(advanced ? 'profile.pro' : 'profile.easy')}
+      </button>)}</div>
+    <div className="profile-preview card">
+      <p className="muted">{tt(draft.advanced?'profile.detail':'profile.simple')}</p>
+      <ConFigure id="con:Ori" w={350} h={190} preview={draft} />
+      <span>{tt('profile.preview')}</span>
+    </div>
+    <LayerControls layers={draft} change={setDraft} />
+    <button className="primary" onClick={() => { useApp.setState({ layers: draft }); pop(); }}>{tt('profile.save')}</button>
+  </div></div>;
 }

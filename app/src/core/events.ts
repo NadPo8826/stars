@@ -73,3 +73,14 @@ export function upcomingEvents(from: Date, lat: number, lon: number, months = 12
   if (neu) out.push({ key: 'new', at: neu.date, kind: 'moon', target: null, title: t('ev.newMoon'), detail: t('ev.newMoonDetail') });
   return out.sort((a, b) => a.at.getTime() - b.at.getTime());
 }
+
+/** Unlike the upcoming list, include both occurrences of a repeated moon phase. */
+export function monthEvents(month: Date, lat: number, lon: number) {
+  const end = new Date(month.getFullYear(), month.getMonth() + 1, 1);
+  const events = upcomingEvents(month, lat, lon, 2).filter(e => e.at >= month && e.at < end);
+  for (const phase of events.filter(e => e.kind === 'moon' && e.at.getDate() <= 3)) {
+    const next = safe(() => A.SearchMoonPhase(phase.key === 'full' ? 180 : 0, new Date(phase.at.getTime() + 25 * DAY), 8));
+    if (next && next.date < end) events.push({ ...phase, key: phase.key + '2', at: next.date });
+  }
+  return events.sort((a, b) => a.at.getTime() - b.at.getTime());
+}

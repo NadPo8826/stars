@@ -50,8 +50,10 @@ export async function nativeShareLink(text: string, url: string): Promise<boolea
   return true;
 }
 
-/** The system share sheet with a picture, from where it can be saved to Photos or sent on. */
-export async function nativeShareImage(blob: Blob, name: string): Promise<boolean> {
+export { nativeShareFile as nativeShareImage };
+
+/** Share a cached file through the system sheet. */
+export async function nativeShareFile(blob: Blob, name: string): Promise<boolean> {
   if (!isNative) return false;
   const [{ Share }, { Filesystem, Directory }] = await Promise.all([import('@capacitor/share'), import('@capacitor/filesystem')]);
   const { uri } = await Filesystem.writeFile({ path: name, data: await base64(blob), directory: Directory.Cache });

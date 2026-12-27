@@ -48,6 +48,7 @@ export interface PublicName { obj: ObjId; name: string; at: number; }
 export interface GeoLocation { lat: number; lon: number; name: string; source: 'gps' | 'manual' | 'default'; }
 
 export interface Layers {
+  advanced?: boolean;
   lines: boolean; art: boolean; labels: boolean; ground: boolean; milkyway: boolean;
   planets: boolean; dsos: boolean; satellites: boolean;
   /** Coordinate grids: altitude and azimuth around the viewer, and right ascension and declination on the sky. */

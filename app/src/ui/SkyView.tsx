@@ -100,7 +100,8 @@ export function SkyView() {
     if (g.moved < 6 && performance.now() - g.t0 < 450) {
       const box = wrap.current!.getBoundingClientRect(), id = r.pick(e.clientX - box.left, e.clientY - box.top);
       if (useTour.getState().on || useApp.getState().align) return;   // the tour decides what is selected, and while aligning a tap picks nothing
-      select(id); if (useApp.getState().guide && id !== useApp.getState().guide) stopGuide();
+      select(id); r.focusTap(id);
+      if (useApp.getState().guide && id !== useApp.getState().guide) stopGuide();
     } else if (performance.now() - g.lt < 60) r.fling(g.vx, g.vy);
   };
   const onWheel = (e: React.WheelEvent) => {

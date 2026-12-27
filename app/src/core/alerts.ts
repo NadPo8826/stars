@@ -1,3 +1,5 @@
+import { getForecast, type Forecast } from './weather';
+import { sunAltitude, moonPhaseAngle, bodyDir, altAzOf, mul, skyMatrix, DEG } from './astro';
 // Sky alerts (store apps only): notifications the phone shows by itself, with no server involved.
 // Each time the app opens, the next week of Space Station passes and the next months of events are worked out for the
 // person's place and handed to the phone, replacing whatever was waiting from last time.
@@ -95,14 +97,35 @@ export function plannedAlerts(now = new Date()): PlannedAlert[] {
 // The plugin object must not be the value an async function resolves to: a promise would call its `then`, which the native side rejects.
 const plugin = async () => ({ LN: (await import('@capacitor/local-notifications')).LocalNotifications });
 
+export function clearNights(f:Forecast,lat:number,lon:number,limit:number,now=Date.now()):PlannedAlert[]{
+  const nights=new Set<string>(),out:PlannedAlert[]=[];
+  for(const h of f.hours){
+    const d=new Date(h.t),at=new Date(h.t-1800000),night=d.toDateString();
+    if(+at<now+60000 || h.t>now+72*3600000 || at.getHours()<7 || at.getHours()>=23 || nights.has(night) || h.cloud>limit || sunAltitude(d,lat,lon)>-12)continue;
+    const moon=bodyDir('moon',d,lat,lon);
+    if(moon && altAzOf(mul(skyMatrix(d,lat,lon),moon)).alt>0 && (1-Math.cos(moonPhaseAngle(d)*DEG))/2>0.35)continue;
+    nights.add(night);
+    out.push({at,when:h.t,obj:null,title:t('alert.clear'),body:t('alert.clearBody',{time:fmtTime(d),cloud:Math.round(h.cloud)})});
+  }
+  return out;
+}
+
 let running: Promise<void> | null = null, again = false;
 async function reschedule() {
+  if(document.hidden && can('alerts'))return;
   const { LN } = await plugin(), waiting = (await LN.getPending()).notifications;
   if (waiting.length) await LN.cancel({ notifications: waiting.map(n => ({ id: n.id })) });
   const a = useApp.getState().alerts, status = useAlertStatus.setState;
-  if (!(a.iss || a.showers || a.events || useApp.getState().marks.length) || !can('alerts')) return status({ state: 'none' });
+  if (!(a.clear || a.iss || a.showers || a.events || useApp.getState().marks.length) || !can('alerts')) return status({ state: 'none' });
   if ((await LN.checkPermissions()).display !== 'granted') return status({ state: 'off' });
-  const list = plannedAlerts(); if (!list.length) return status({ state: 'none' });
+  let list = plannedAlerts();
+  if(a.clear && document.visibilityState==='visible'){
+    const {location:{lat,lon},cloudLimit}=useApp.getState();
+    const forecast=await Promise.race([getForecast(lat,lon),new Promise<null>(r=>setTimeout(()=>r(null),4500))]);
+    if(forecast && forecast.expires>Date.now())list=[...list,...clearNights(forecast,lat,lon,cloudLimit)].sort((a,b)=>+a.at-+b.at).slice(0,60);
+  }
+  if(!can('alerts'))return;
+  if (!list.length) return status({ state: 'none' });
   if (platform === 'android') await LN.createChannel({ id: CHANNEL, name: t('alert.channel'), importance: 3, visibility: 1, lightColor: '#F2C879' });
   await LN.schedule({ notifications: list.map((p, i) => ({ id: 100 + i, title: p.title, body: p.body, largeBody: p.body, channelId: CHANNEL, smallIcon: 'ic_stat_star', iconColor: '#F2C879',
     schedule: { at: p.at, allowWhileIdle: true }, extra: { obj: p.obj, when: p.when } })) });
@@ -156,7 +179,7 @@ export async function setAlert(kind: AlertKind, on: boolean): Promise<boolean> {
 /** Keeps the alerts current, and opens the right object when a notification is tapped. */
 export async function initAlerts(open: (obj: ObjId, when: number) => void) {
   if (!isNative) return;
-  useApp.subscribe((s, prev) => { if (s.location !== prev.location || s.lang !== prev.lang || s.marks !== prev.marks) refreshAlertsSoon(); });
+  useApp.subscribe((s, prev) => { if (s.cloudLimit !== prev.cloudLimit || s.location !== prev.location || s.lang !== prev.lang || s.marks !== prev.marks) refreshAlertsSoon(); });
   useEntitlements.subscribe((s, prev) => { if (s.tier !== prev.tier) refreshAlertsSoon(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshAlertsSoon(); });
   try {

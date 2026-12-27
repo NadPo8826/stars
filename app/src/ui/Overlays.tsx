@@ -1,9 +1,11 @@
+import { Sighting } from './Sighting';
+import { recordStep } from '../core/pilot';
 // Everything that floats over the live sky: the toast, time travel, the guiding arrow, the camera layer and the paywall.
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { isLive, push, resetTime, setRate, setSimTime, setTrim, simNow, stopAlign, stopGuide, toast, useApp } from '../core/store';
 import { isSmallBody } from '../core/smallbodies';
 import { nightInfo, sunAltitude } from '../core/astro';
-import { priceLabel, DAILY_FREE, PRODUCTS, closePaywall, purchases, refreshTier, tierFor, useEntitlements, type PaywallReason } from '../core/entitlements';
+import { priceLabel, PRODUCTS, closePaywall, purchases, refreshTier, tierFor, useEntitlements, type PaywallReason } from '../core/entitlements';
 import type { StringKey } from '../core/i18n/en';
 import { vibrate } from '../core/sensors';
 import { fmtDateShort, fmtDuration, fmtNum, fmtTime, isRtl, t, useT } from '../core/i18n';
@@ -264,6 +266,7 @@ export function GuideSteps({ g, found }: { g: Reading | null; found: boolean }) 
 }
 
 function Guide({ id }: { id: ObjId }) {
+  useEffect(()=>recordStep('guidance_started'),[id]);
   const tt = useT(), g = useGuideReading(), name = useObjInfo(id)?.name ?? '', near = useRef(false);
   useEffect(() => {
     if (!g) return;
@@ -283,6 +286,7 @@ function Guide({ id }: { id: ObjId }) {
           </span>
         </div>
         <GuideSteps g={g} found={found} />
+        {found && g.alt > 0 && id !== 'sun' && <Sighting key={id} aligned/>}
         <p className="ov-note muted" role="status">
           {found && <Icon name="check" size={14} />}
           {found ? tt('guide.found') : g && g.alt < 0 ? tt('guide.below', { name }) : tt('guide.follow')}
@@ -363,11 +367,11 @@ function PaywallCard({ feature }: { feature: PaywallReason }) {
   }, []);
 
   const tier = tierFor(feature), products = PRODUCTS.filter(p => p.tier === tier);
-  const body = feature === 'plus' ? tt('pay.bodyPlus') : feature === 'unlimitedSearch' ? tt('pay.limitSearch', { n: DAILY_FREE }) : feature === 'unlimitedGuide' ? tt('pay.limitGuide', { n: DAILY_FREE }) : tt('pay.body', { feature: tt(`feature.${feature}`) });
+  const body = feature === 'plus' ? tt('pay.bodyPlus') : tt('pay.body', { feature: tt(`feature.${feature}`) });
   // A purchase can finish after this card was dismissed; `open` keeps a late answer from closing a newer paywall.
   const buy = async (id: string) => {
     setBusy(true); setNote('');
-    try { await purchases().purchase(id); await refreshTier(); if (open.current) closePaywall(); }
+    try { await purchases().purchase(id); await refreshTier(); if (useEntitlements.getState().tier === 'plus') recordStep('subscription_started'); if (open.current) closePaywall(); }
     catch { if (open.current) setBusy(false); }   // cancelled or declined: the store has already said why, so stay here
   };
   const restore = async () => {
@@ -382,6 +386,7 @@ function PaywallCard({ feature }: { feature: PaywallReason }) {
       <div className="ov-pay" ref={card} role="dialog" aria-modal="true" aria-labelledby={uid} aria-busy={busy} tabIndex={-1}>
         <h2 id={uid} className="display">{tt('pay.title')}</h2>
         <p className="soft">{body}</p>
+        {feature!=='plus' && <small className="muted">{tt('pay.naming')}</small>}
         <ul className="pay-list">{PAY_POINTS.map(k => <li key={k}><Icon name="check" size={15} />{tt(k)}</li>)}</ul>
         {purchases().appOnly ? <AppOnly /> : <>
         {products.map(p => (

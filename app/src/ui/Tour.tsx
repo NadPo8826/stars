@@ -23,7 +23,7 @@ const PLANETS: ObjId[] = ['planet:venus', 'planet:jupiter', 'planet:saturn', 'pl
 const FAMOUS_CONS = ['Ori', 'UMa', 'Sco', 'Cyg', 'Leo', 'Cas', 'Sgr', 'Tau', 'Gem', 'Lyr', 'Peg', 'And', 'CMa', 'Boo', 'Vir', 'Cru', 'Cen', 'Car'];
 
 interface TourState {
-  on: boolean; stops: ObjId[]; i: number; about: Record<string, About>; shifted: boolean; back: 'touch' | 'sensor'; voice: boolean;
+  themed?: boolean; on: boolean; stops: ObjId[]; i: number; about: Record<string, About>; shifted: boolean; back: 'touch' | 'sensor'; voice: boolean;
   /** The user finds each stop with the phone (true) or the view turns to it by itself (false). */
   follow: boolean;
   /** The motion sensors work here, so following is on offer. */
@@ -136,7 +136,7 @@ function followAgain() { const tour = useTour.getState(); hush(); useTour.setSta
 export function tourGo(i: number) {
   const tour = useTour.getState(); if (!tour.on || i < 0) return;
   if (i >= tour.stops.length) { endTour(); goodMoment(); return; }
-  if (i >= FREE_STOPS && !can('tour')) { hush(); useTour.setState({ voice: false }); openPaywall('tour'); return; }
+  if (tour.themed && i >= FREE_STOPS && !can('tour')) { hush(); useTour.setState({ voice: false }); openPaywall('tour'); return; }
   hush(); useTour.setState({ i }); show(tour.stops[i]);
   if (tour.voice && !tour.follow) window.setTimeout(speak, 900);   // when following, the reading starts on arrival
 }
@@ -186,7 +186,7 @@ async function begin(s: ReturnType<typeof useApp.getState>, cat: Catalog, night?
   const status = await sensing, follow = status === 'granted';
   if (shifted) setSimTime(when.getTime());
   useApp.setState({ sensor: status });
-  useTour.setState({ on: true, stops, i: 0, about, shifted, back: s.mode, voice: false, follow, canFollow: follow });
+  useTour.setState({ on: true, themed: !!theme, stops, i: 0, about, shifted, back: s.mode, voice: false, follow, canFollow: follow });
   show(stops[0]);
   const notes = [shifted ? (night ? t('tour.shiftedOn', { date: new Intl.DateTimeFormat(loc(), { day: 'numeric', month: 'long' }).format(when), time: fmtTime(when) }) : t('tour.shifted', { time: fmtTime(when) })) : '', !follow ? t('tour.noSensor') : !headingIsAbsolute ? t('sky.calibrate') : ''].filter(Boolean);
   notes.forEach((n, k) => window.setTimeout(() => { if (useTour.getState().on) toast(n, 4200); }, k * 4500));
@@ -209,7 +209,7 @@ function TourCard({ id, d }: { id: ObjId; d: ReturnType<typeof useDrawer> }) {
   const seeking = tour.follow && !tour.arrived, reach = reachOf(id), inRing = !!g && g.sep < reach;
   useEffect(() => { if (seeking && inRing) arrive(); }, [seeking, inRing]);
   useEffect(() => { if (text.current) text.current.scrollTop = 0; }, [tour.arrived]);
-  const last = tour.i === tour.stops.length - 1, locked = !plus && tour.i + 1 >= FREE_STOPS && !last;
+  const last = tour.i === tour.stops.length - 1, locked = !!tour.themed && !plus && tour.i + 1 >= FREE_STOPS && !last;
   return (
     <>
       {seeking && <GuideArrow g={g} reach={reach} />}
