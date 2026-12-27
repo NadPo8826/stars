@@ -5,6 +5,11 @@
 name: iOS build to TestFlight
 on:
   workflow_dispatch:
+    inputs:
+      upload:
+        description: 'Upload to TestFlight (off = only check that the app and its widget build)'
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -62,7 +67,19 @@ jobs:
             CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
             archive | tail -n 60
           test -d "$RUNNER_TEMP/Starloom.xcarchive"
+      # The export takes each part's entitlements (here, the App Group the app shares with its widget) from its
+      # signature, and an unsigned archive has none. So sign it with a throwaway identity first, the widget before the app.
+      - name: Add the entitlements to the archive
+        working-directory: app/ios/App
+        run: |
+          APP="$RUNNER_TEMP/Starloom.xcarchive/Products/Applications/App.app"
+          for part in "$APP/PlugIns/Night.appex" "$APP"; do
+            codesign --force --sign - --entitlements App/Sky.entitlements --generate-entitlement-der "$part"
+            codesign -d --entitlements - --xml "$part" 2>/dev/null | grep -q group.app.starloom.skymap
+            plutil -p "$part/Info.plist" | grep -E 'CFBundleIdentifier|CFBundleShortVersionString|CFBundleVersion'
+          done
       - name: Upload to TestFlight
+        if: inputs.upload
         working-directory: app/ios/App
         run: |
           cat > "$RUNNER_TEMP/export.plist" <<EOF
