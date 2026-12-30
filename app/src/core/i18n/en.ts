@@ -216,6 +216,7 @@ export const en = {
   'find.empty': 'Nothing found. Try another name.',
   'find.below': 'below horizon',
 
+  'tour.short': 'The highlights and their stories', 'tonight.see': 'What to see', 'tonight.all': 'The whole night, hour by hour', 'tonight.more': 'More in the sky', 'tonight.week': 'Challenge of the week', 'themes.menu': 'Themed tours',
   'tonight.title': 'Tonight’s sky',
   'tonight.sunset': 'Sunset', 'tonight.dark': 'Fully dark', 'tonight.sunrise': 'Sunrise',
   'tonight.noDark': 'It does not get fully dark tonight at this latitude.',

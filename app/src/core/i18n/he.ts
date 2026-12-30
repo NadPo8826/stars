@@ -217,6 +217,7 @@ export const he: Strings = {
   'find.empty': 'לא מצאנו כלום. נסו שם אחר.',
   'find.below': 'מתחת לאופק',
 
+  'tour.short': 'הכוכבים הבולטים והסיפורים שלהם', 'tonight.see': 'מה רואים', 'tonight.all': 'כל הלילה, שעה אחר שעה', 'tonight.more': 'עוד בשמיים', 'tonight.week': 'אתגר השבוע', 'themes.menu': 'סיורים לפי נושא',
   'tonight.title': 'השמיים הלילה',
   'tonight.sunset': 'שקיעה', 'tonight.dark': 'חושך מלא', 'tonight.sunrise': 'זריחה',
   'tonight.noDark': 'בקו הרוחב הזה לא יורד הלילה חושך מלא.',

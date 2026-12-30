@@ -9,7 +9,7 @@ import { nameRegistry, publicNamesOn } from './registry';
 export type Topic = 'basics' | 'stars' | 'constellations';
 
 export type Screen =
-  | { name:'lab'; compare:boolean } | { name: 'find' } | { name: 'tonight' } | { name: 'learn' } | { name: 'lesson'; id: string } | { name: 'lessons'; topic: Topic } | { name: 'practice' }
+  | { name:'lab'; compare:boolean } | { name: 'find' } | { name: 'tonight' } | { name: 'night'; part: 'hours' | 'week' | 'tours'; off: number } | { name: 'learn' } | { name: 'lesson'; id: string } | { name: 'lessons'; topic: Topic } | { name: 'practice' }
   | { name: 'object'; id: ObjId } | { name: 'settings' } | { name: 'profile' } | { name: 'calendar'; at: number } | { name: 'about' } | { name: 'location' } | { name: 'calibrate' } | { name: 'gallery'; kind?: 'stars' | 'constellations' | 'deepsky' | 'myths' } | { name: 'myth'; id: string } | { name: 'saved' }
   | { name: 'buy'; id: ObjId } | { name: 'gift'; gid: string } | { name: 'when'; id: ObjId };
 

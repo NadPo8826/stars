@@ -7,7 +7,7 @@ import { useT } from './core/i18n';
 import { Chrome, SkyView } from './ui/SkyView';
 import { ObjectPage, ObjectSheet } from './ui/ObjectViews';
 import { FindScreen } from './ui/FindScreen';
-import { TonightScreen } from './ui/TonightScreen';
+import { NightPage, TonightScreen } from './ui/TonightScreen';
 import { GalleryScreen, MythPage, LearnScreen, TopicScreen, LessonPage } from './ui/LearnScreens';
 import { PracticeScreen } from './ui/Practice';
 import { EventCalendar } from './ui/EventCalendar';
@@ -29,6 +29,7 @@ function screenFor(s: Screen) {
     case 'lab': return <PlanetLab compare={s.compare} />;
     case 'find': return <FindScreen />;
     case 'tonight': return <TonightScreen />;
+    case 'night': return <NightPage part={s.part} off={s.off} key={s.part} />;
     case 'learn': return <LearnScreen />;
     case 'lesson': return <LessonPage id={s.id} />;
     case 'lessons': return <TopicScreen topic={s.topic} />;

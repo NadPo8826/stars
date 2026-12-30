@@ -90,8 +90,8 @@ const TOPICS: Record<Topic, { title: StringKey; icon: string; cats: Lesson['cat'
   stars: { title: 'learn.topic.stars', icon: 'sky', cats: ['stars', 'planets'] },
   constellations: { title: 'learn.topic.constellations', icon: 'figure', cats: ['constellations'] },
 };
-const PlusTag = () => { const tt = useT(); return <span className="plus-tag"><Icon name="lock" size={11} /><span className="vh">{tt('pay.title')}</span><span aria-hidden="true">Plus</span></span>; };
-const MenuRow = ({ icon, title, note, plus, onClick }: { icon: string; title: string; note?: string; plus?: boolean; onClick: () => void }) => (
+export const PlusTag = () => { const tt = useT(); return <span className="plus-tag"><Icon name="lock" size={11} /><span className="vh">{tt('pay.title')}</span><span aria-hidden="true">Plus</span></span>; };
+export const MenuRow = ({ icon, title, note, plus, onClick }: { icon: string; title: string; note?: string; plus?: boolean; onClick: () => void }) => (
   <button className="item menu-row" onClick={onClick}>
     <Icon name={icon} size={22} /><span className="grow"><span className="t">{title}</span></span>
     {note && <bdi className="end">{note}</bdi>}{plus && <PlusTag />}<Chevron />

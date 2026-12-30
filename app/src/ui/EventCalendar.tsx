@@ -7,6 +7,7 @@ import { assetUrl } from '../core/catalog';
 import { BackButton } from './common';
 import { jumpTo } from './ComingUp';
 import { Icon } from './icons';
+import { Bell } from './marks';
 import { ObjPicture } from './Pictures';
 
 export function EventCalendar({ at }: { at: number }) {
@@ -82,9 +83,10 @@ export function EventCalendar({ at }: { at: number }) {
         <span><b>{e.title}</b><small>{e.at.toLocaleDateString(loc(), { day: 'numeric', month: 'long' })} · {fmtTime(e.at)}</small></span>
       </button>
       <p>{e.detail}</p>
-      <button className="secondary" onClick={() => void exportEvent(e).catch(() => toast(tt('calendar.error')))}>
+      <div className="event-acts"><button className="secondary" onClick={() => void exportEvent(e).catch(() => toast(tt('calendar.error')))}>
         <Icon name="cal" size={16} />{tt('calendar.add')}
       </button>
+      <Bell m={{ kind: 'event', obj: e.target, at: e.at.getTime(), key: e.key, evKind: e.kind, title: e.title, detail: e.detail }} /></div>
     </section>)}
   </div></div>;
 }

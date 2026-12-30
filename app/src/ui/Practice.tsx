@@ -92,11 +92,10 @@ export function rankSky(cat: Catalog, lat: number, lon: number, start: Date, adv
   return [...best.values()].sort((a, b) => b.score - a.score);
 }
 
-export function Weekly() {
-  const tt = useT(),
-    { lat, lon } = useApp((s) => s.location),
+/** This week's challenge: an object that is well placed, and not one of the last few weeks'. */
+export function useWeekly() {
+  const { lat, lon } = useApp((s) => s.location),
     cat = useApp((s) => s.catalog),
-    lang = useApp((s) => s.lang),
     advanced = useApp((s) => !!s.layers.advanced);
   const { history, checks } = practice();
   useTick(30000);
@@ -111,6 +110,10 @@ export function Weekly() {
   useEffect(() => {
     if (pick && pick.id !== history[key]) practice.setState({ history: { ...history, [key]: pick.id } });
   }, [key, pick, history]);
+  return { cat, pick, start, code, checks };
+}
+export function Weekly() {
+  const tt = useT(), lang = useApp((s) => s.lang), { cat, pick, start, code, checks } = useWeekly();
   if (!cat || !pick) return null;
   const end = new Date(start);
   end.setDate(end.getDate() + 6);
