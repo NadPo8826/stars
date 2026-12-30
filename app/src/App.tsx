@@ -8,7 +8,8 @@ import { Chrome, SkyView } from './ui/SkyView';
 import { ObjectPage, ObjectSheet } from './ui/ObjectViews';
 import { FindScreen } from './ui/FindScreen';
 import { TonightScreen } from './ui/TonightScreen';
-import { GalleryScreen, MythPage, LearnScreen, LessonPage } from './ui/LearnScreens';
+import { GalleryScreen, MythPage, LearnScreen, TopicScreen, LessonPage } from './ui/LearnScreens';
+import { PracticeScreen } from './ui/Practice';
 import { EventCalendar } from './ui/EventCalendar';
 import { LocationScreen, SettingsScreen, ProfileScreen } from './ui/SettingsScreens';
 import { TourOverlay, useTour } from './ui/Tour';
@@ -30,6 +31,8 @@ function screenFor(s: Screen) {
     case 'tonight': return <TonightScreen />;
     case 'learn': return <LearnScreen />;
     case 'lesson': return <LessonPage id={s.id} />;
+    case 'lessons': return <TopicScreen topic={s.topic} />;
+    case 'practice': return <PracticeScreen />;
     case 'gallery': return <GalleryScreen kind={s.kind ?? 'stars'} key={s.kind ?? 'stars'} />;
     case 'myth': return <MythPage id={s.id} key={s.id} />;
     case 'object': return <ObjectPage id={s.id} key={s.id} />;

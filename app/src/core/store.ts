@@ -5,8 +5,11 @@ import type { BodyState } from './astro';
 import type { GeoLocation, Layers, ObjId, PublicName, StarGift } from './types';
 import { nameRegistry, publicNamesOn } from './registry';
 
+/** The lesson topics of the Learn tab. */
+export type Topic = 'basics' | 'stars' | 'constellations';
+
 export type Screen =
-  | { name:'lab'; compare:boolean } | { name: 'find' } | { name: 'tonight' } | { name: 'learn' } | { name: 'lesson'; id: string }
+  | { name:'lab'; compare:boolean } | { name: 'find' } | { name: 'tonight' } | { name: 'learn' } | { name: 'lesson'; id: string } | { name: 'lessons'; topic: Topic } | { name: 'practice' }
   | { name: 'object'; id: ObjId } | { name: 'settings' } | { name: 'profile' } | { name: 'calendar'; at: number } | { name: 'about' } | { name: 'location' } | { name: 'calibrate' } | { name: 'gallery'; kind?: 'stars' | 'constellations' | 'deepsky' | 'myths' } | { name: 'myth'; id: string } | { name: 'saved' }
   | { name: 'buy'; id: ObjId } | { name: 'gift'; gid: string } | { name: 'when'; id: ObjId };
 

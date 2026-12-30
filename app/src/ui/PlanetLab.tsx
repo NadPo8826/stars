@@ -87,6 +87,8 @@ export function PlanetLab({ compare }: { compare: boolean }) {
 
 function Solar({ name }: { name: (i: number) => string }) {
   const tt = useT(),
+    cat = useApp((s) => s.catalog)!,
+    lang = useApp((s) => s.lang),
     plus = useEntitlements((s) => s.tier === 'plus'),
     canvas = useRef<HTMLCanvasElement>(null),
     view = useRef<ReturnType<typeof orbits>>();
@@ -199,6 +201,13 @@ function Solar({ name }: { name: (i: number) => string }) {
           )}
         </div>
       )}
+      <div className="lab-pair">
+        {['sun', 'moon'].map((o) => (
+          <button key={o} className="card" onClick={() => push({ name: 'object', id: o })}>
+            {nameOf(getObj(cat, o), lang)}
+          </button>
+        ))}
+      </div>
       <p className="muted">{tt('orbit.scale')}</p>
     </>
   );

@@ -3,11 +3,13 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { altAzOf, equToVec, skyMatrix, mul, sunAltitude } from '../core/astro';
 import { getObj, nameOf, type Catalog } from '../core/catalog';
-import { compassName, fmtTime, fmtDate, useT } from '../core/i18n';
-import { push, useApp } from '../core/store';
+import { compassName, fmtNum, fmtTime, fmtDate, useT } from '../core/i18n';
+import { pop, useApp } from '../core/store';
 import type { Lesson } from '../core/content';
-import { openPaywall, useEntitlements } from '../core/entitlements';
-import { showInSky, useTick } from './common';
+import { can, openPaywall, useEntitlements } from '../core/entitlements';
+import { BackButton, showInSky, useTick } from './common';
+import { Icon } from './icons';
+import { ObjPicture } from './Pictures';
 
 const constellations = 'Ori UMa Sco Cas Leo Cyg UMi Tau Gem CMa Lyr Cru Sgr Peg And Aql Boo Vir Per Cen Aur Her CrB Dra'
   .split(' ')
@@ -15,14 +17,15 @@ const constellations = 'Ori UMa Sco Cas Leo Cyg UMi Tau Gem CMa Lyr Cru Sgr Peg 
 const bright = [
   32349, 91262, 27989, 24436, 21421, 80763, 69673, 24608, 37279, 97649, 102098, 65474, 49669, 37826, 30438, 71683, 11767,
 ].map((n) => 'star:' + n);
-type Path = 7 | 14 | 30;
+const DAYS = 14;
 interface Practice {
-  path: Path;
+  /** The constellation of each practice day that has been started. */
+  plan: Record<number, string>;
   checks: Record<string, number>;
   history: Record<string, string>;
 }
 const practice = create<Practice>()(
-  persist<Practice>(() => ({ path: 7, checks: {}, history: {} }), { name: 'starloom.practice' }),
+  persist<Practice>(() => ({ plan: {}, checks: {}, history: {} }), { name: 'starloom.practice' }),
 );
 function check(key: string, n: number) {
   practice.setState((s) => ({ checks: { ...s.checks, [key]: n } }));
@@ -32,14 +35,17 @@ function stepsFor(l: Lesson, tt: ReturnType<typeof useT>) {
   return l.steps.length ? l.steps.map((s) => s.title) : [l.tip || l.subtitle, tt('study.recall')];
 }
 
-function Checklist({ code, steps }: { code: string; steps: string[] }) {
+function Checklist({ code, steps, onCheck }: { code: string; steps: string[]; onCheck?: () => void }) {
   const n = practice((s) => s.checks[code] ?? 0),
     tt = useT();
   return (
     <div className="field">
       <progress max={steps.length} value={n} aria-label={tt('study.task')} />
       {steps.map((text, i) => (
-        <button key={i} aria-pressed={i < n} disabled={i > n} onClick={() => check(code, i < n ? i : i + 1)}>
+        <button key={i} aria-pressed={i < n} disabled={i > n} onClick={() => {
+            onCheck?.();
+            check(code, i < n ? i : i + 1);
+          }}>
           <b>{i < n ? '✓' : i + 1}</b>
           {text}
         </button>
@@ -129,102 +135,102 @@ export function Weekly() {
   );
 }
 
-export function Study({ lessons, done }: { lessons: Lesson[]; done: string[] }) {
+/** Fourteen days of finding constellations, one a day, best placed first. A day keeps its constellation from its first
+ *  ticked step on; the days still ahead follow the sky of the current season. */
+export function PracticeScreen() {
   const tt = useT(),
-    { path, checks } = practice(),
-    plus = useEntitlements((s) => s.tier === 'plus');
-  const lang = useApp((s) => s.lang),
+    { checks, plan } = practice(),
+    locked = !can('lessons', useEntitlements((s) => s.tier)),
+    lang = useApp((s) => s.lang),
     cat = useApp((s) => s.catalog),
     { lat, lon } = useApp((s) => s.location);
-  const [review, setReview] = useState<number | null>(null);
+  const [picked, setPicked] = useState<number | null>(null);
   const [today] = useState(() => new Date().toDateString());
-  const cons = useMemo(
+  const ranked = useMemo(
     () => (cat ? rankSky(cat, lat, lon, new Date(), true, true).map((p) => p.id) : []),
     [cat, lat, lon, today],
   );
-  if (!lessons.length) return null;
-  const pool = path === 14 ? lessons.filter((l) => l.cat === 'constellations' || l.id === 'big-dipper-when') : lessons;
-  if (!pool.length) return null;
-  const days = Array.from({ length: path }, (_, i) => {
-    const l = pool[i % pool.length],
-      exercise = path === 14 || i >= pool.length;
-    const code = exercise ? path + '/' + i : 'lesson/' + l.id;
-    const steps = exercise
-      ? [tt('study.shape'), tt(i % 2 ? 'study.direction' : 'study.trace'), tt(i % 2 ? 'study.compare' : 'study.draw')]
-      : stepsFor(l, tt);
-    return { l, code, exercise, steps, finished: done.includes(l.id) && checks[code] === steps.length };
-  });
-  const count = days.filter((d) => d.finished).length;
+  const kept = Object.values(plan),
+    fresh = [...new Set([...ranked, ...constellations])].filter((id) => !kept.includes(id));
+  const days = Array.from({ length: DAYS }, (_, i) => plan[i] ?? fresh.shift()!);
+  const stepsOf = (i: number) => [
+    tt('study.shape'),
+    tt(i % 2 ? 'study.direction' : 'study.trace'),
+    tt(i % 2 ? 'study.compare' : 'study.draw'),
+  ];
+  const finished = (i: number) => checks['14/' + i] === stepsOf(i).length;
+  const count = days.filter((_, i) => finished(i)).length;
   const i =
-      review ??
+      picked ??
       Math.max(
         0,
-        days.findIndex((d) => !d.finished),
+        days.findIndex((_, d) => !finished(d)),
       ),
-    { l, code, steps } = days[i];
-  const targets = [...new Set([...cons, ...constellations])];
-  const id = path === 14 ? targets[i] : i >= pool.length ? targets[i - pool.length] : l.target;
-  const name = id && cat ? nameOf(getObj(cat, id), lang) : '';
-  const locked = path !== 7 && !plus;
+    id = days[i];
+  const name = (o: string) => (cat ? nameOf(getObj(cat, o), lang) : '');
   return (
-    <div className="card padded practice">
-      <div className="chips">
-        {([7, 14, 30] as const).map((d) => (
-          <button
-            key={d}
-            aria-pressed={path === d}
-            className={'chip ' + (path === d ? 'on' : 'plain')}
-            onClick={() => {
-              practice.setState({ path: d });
-              setReview(null);
-            }}
-          >
-            {tt('u.days', { n: d })}
-          </button>
-        ))}
-      </div>
-      <h2>{tt(`study.path${path}`)}</h2>
-      <div className="muted">
-        {path === 7 ? tt('study.free') : 'Plus'} ·{' '}
-        <bdi>
-          {count} / {path}
-        </bdi>{' '}
-        · {tt('learn.minutes', { n: l.minutes })}
-      </div>
-      {locked ? (
-        <button className="primary" onClick={() => openPaywall('lessons')}>
-          {tt('pay.see')}
-        </button>
-      ) : (
-        <>
-          <select className="lang" value={i} aria-label={tt('course.tracks')} onChange={(e) => setReview(+e.target.value)}>
-            {days.map((d, j) => (
-              <option key={j} value={j}>
-                {d.finished ? '✓ ' : ''}
-                {j + 1} · {d.exercise && cat ? nameOf(getObj(cat, targets[path === 14 ? j : j - pool.length]), lang) : d.l.title}
-              </option>
-            ))}
-          </select>
-          <button className="secondary" onClick={() => push({ name: 'lesson', id: l.id })}>
-            {done.includes(l.id) ? '✓ ' + tt('course.review') : tt('course.start')}
-          </button>
-          <strong>
-            {tt('study.task')}
-            {name ? ' · ' + name : ''}
-          </strong>
-          <Checklist code={code} steps={steps} />
-          {id && (
-            <button className="chip plain" onClick={() => showInSky(id)}>
-              {tt('learn.try')}
+    <div className="screen solid">
+      <div className="screen-in tight">
+        <div className="head">
+          <BackButton onClick={pop} />
+          <div className="titles">
+            <h1>{tt('study.title')}</h1>
+            <div className="sub">{tt('study.sub')}</div>
+          </div>
+        </div>
+        {locked ? (
+          <div className="promise">
+            <b>
+              <Icon name="lock" size={18} />
+              {tt('study.locked')}
+            </b>
+            <small>{tt('study.lockedSub')}</small>
+            <button className="primary" onClick={() => openPaywall('lessons')}>
+              {tt('pay.see')}
             </button>
-          )}
-          {review !== null && (
-            <button className="chip plain" onClick={() => setReview(null)}>
-              {tt('study.next')}
-            </button>
-          )}
-        </>
-      )}
+          </div>
+        ) : (
+          cat && (
+            <div className="card padded practice">
+              <div className="muted">{tt('study.count', { n: fmtNum(count), max: fmtNum(DAYS) })}</div>
+              <select
+                className="lang"
+                value={i}
+                aria-label={tt('study.title')}
+                onChange={(e) => setPicked(+e.target.value)}
+              >
+                {days.map((o, d) => (
+                  <option key={d} value={d}>
+                    {finished(d) ? '✓ ' : ''}
+                    {d + 1} · {name(o)}
+                  </option>
+                ))}
+              </select>
+              <span className="pic practice-art">
+                <ObjPicture id={id} w={326} h={150} />
+              </span>
+              <h2>{name(id)}</h2>
+              <Checklist
+                code={'14/' + i}
+                steps={stepsOf(i)}
+                onCheck={() => {
+                  setPicked(i);
+                  if (!plan[i]) practice.setState((s) => ({ plan: { ...s.plan, [i]: id } }));
+                }}
+              />
+              <button className="primary" onClick={() => showInSky(id)}>
+                <Icon name="go" size={18} />
+                {tt('learn.try')}
+              </button>
+              {count < DAYS && finished(i) && (
+                <button className="secondary" onClick={() => setPicked(days.findIndex((_, d) => !finished(d)))}>
+                  {tt('study.next')}
+                </button>
+              )}
+            </div>
+          )
+        )}
+      </div>
     </div>
   );
 }

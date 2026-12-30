@@ -821,18 +821,6 @@ img.sunphoto { filter: sepia(1) saturate(3.4) hue-rotate(-14deg) brightness(1.04
 .np-top { filter: drop-shadow(0 0 5px #ffcd76); }
 .object-hero + .pad .bar { background: #080e20e8; }
 /* Learning paths */
-.course-card { display: flex; align-items: center; text-align: start; overflow: hidden; background: radial-gradient(ellipse at 20% 70%,#1a2b4a,#090e22 80%); }
-.course-art { width: 40%; order: 1; mix-blend-mode: screen; }
-.course-art .pic { width: 100%; height: auto; aspect-ratio: 1; }
-.course-art .pic > * { object-fit: contain; }
-.course-text { display: flex; flex: 1; flex-direction: column; gap: 8px; padding: 16px; padding-inline-end: 0; color: var(--muted); font-size: 14px; }
-.course-text strong { font: 500 25px/1.12 var(--font-display); color: var(--text); }
-.course-text progress { width: 100%; height: 8px; accent-color: var(--gold); }
-.course-action { display: flex; align-items: center; gap: 5px; align-self: flex-start; padding: 10px 16px; background: var(--gold); color: var(--gold-ink); border-radius: 22px; font-weight: 600; }
-.paths { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
-.paths button { position: relative; overflow: hidden; min-height: 126px; display: flex; flex-direction: column; align-items: start; justify-content: flex-end; padding: 12px; text-align: start; isolation: isolate; }
-.paths .pic { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; mask-image: linear-gradient(#0009, #0002); }
-.paths bdi { font-size: 12px; color: var(--gold); }
 /* Personalization */
 .profile-link svg:last-child { margin-inline-start: auto; }
 .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -864,9 +852,6 @@ img.sunphoto { filter: sepia(1) saturate(3.4) hue-rotate(-14deg) brightness(1.04
 .calendar-event .secondary { color: var(--gold); }
 .new-moon { background: radial-gradient(circle at 57% 55%,#050815 65%,#7390bd); border: 1px solid var(--line); }
 .meteor { background-size: cover; background-position: center; display: grid; place-items: center; font-size: 34px; }
-.course-text progress { border: none; border-radius: 5px; overflow: hidden; background: #273552; }
-.course-text progress::-webkit-progress-bar { background: #273552; }
-.course-text progress::-webkit-progress-value { background: var(--gold); }
 .calendar-event.shower { overflow: hidden; }
 .calendar-event.shower > button:first-child { flex-direction: column; align-items: stretch; }
 .calendar-event.shower .secondary { background: var(--gold); color: var(--gold-ink); }
@@ -904,3 +889,15 @@ img.sunphoto { filter: sepia(1) saturate(3.4) hue-rotate(-14deg) brightness(1.04
 .lab .lab-info{flex-direction:row}
 .lab-info .ringed{position:relative;margin-inline:6%}
 .lab-info .ringed:after{content:'';position:absolute;inset:32% -38%;border:solid #d6c6a9bb;border-width:3px 8px;border-radius:100%;transform:rotate(-23deg);clip-path:polygon(0 0,22% 0,22% 50%,78% 50%,78% 0,100% 0,100% 100%,0 100%)}
+
+/* The Learn menu */
+.next-lesson { display: flex; align-items: center; gap: 12px; padding: 12px 14px; text-align: start; }
+.next-lesson .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.next-lesson .s { font-size: 12px; color: var(--muted); }
+.next-lesson .t { font-size: 17px; font-weight: 600; line-height: 1.25; }
+.next-lesson .go { flex: none; padding: 9px 16px; border-radius: 20px; background: var(--gold); color: var(--gold-ink); font-size: 14px; font-weight: 600; }
+.menu-row { min-height: 56px; }
+.menu-row > svg { flex: none; color: var(--gold); }
+.menu-row .t { font-size: 16px; }
+.plus-tag { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 10px; font-size: 11px; font-weight: 600; line-height: 1.5; background: rgba(242, 200, 121, 0.16); color: var(--gold); }
+.practice-art { width: 100%; height: 150px; border-radius: 16px; }
