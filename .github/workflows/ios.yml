@@ -10,6 +10,11 @@ on:
         description: 'Upload to TestFlight (off = only check that the app and its widget build)'
         type: boolean
         default: true
+      machine:
+        description: 'Kind of Mac. When no Mac is free for a long time, try the other one'
+        type: choice
+        options: [macos-26, macos-26-intel]
+        default: macos-26
 
 permissions:
   contents: read
@@ -24,7 +29,7 @@ env:
 jobs:
   testflight:
     # Apple accepts only apps built with Xcode 26 or later.
-    runs-on: macos-26
+    runs-on: ${{ inputs.machine }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
