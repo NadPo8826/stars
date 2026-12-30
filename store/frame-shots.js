@@ -1,9 +1,9 @@
 // Turns the raw screenshots from make-shots.js into store pictures: a caption over the screen in a thin phone frame,
 // at the App Store size (1290 x 2796) and the Google Play size (1080 x 2160), plus Google Play's 1024 x 500 feature
-// graphic. Usage:  node store/frame-shots.js <raw dir>   (writes into store/screenshots)
+// graphic. Usage:  node store/frame-shots.js <raw dir> [shot names]   (writes into store/screenshots)
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
-const raw = path.resolve(process.argv[2]), out = path.join(__dirname, 'screenshots'), fonts = path.join(__dirname, '../app/node_modules/@fontsource');
+const only = process.argv.slice(3), raw = path.resolve(process.argv[2]), out = path.join(__dirname, 'screenshots'), fonts = path.join(__dirname, '../app/node_modules/@fontsource');
 const b64 = f => fs.readFileSync(f).toString('base64');
 const face = (family, pkg, file, weight) => `@font-face{font-family:'${family}';font-weight:${weight};src:url(data:font/woff2;base64,${b64(path.join(fonts, pkg, 'files', file))}) format('woff2')}`;
 const FONTS = [
@@ -90,9 +90,9 @@ p{font-size:${he ? 36 : 33}px;line-height:1.3;color:#E8ECFF;direction:${he ? 'rt
   const render = async (html, W, H, file) => { await page.setViewportSize({ width: W, height: H }); await page.setContent(html); await page.evaluate(() => document.fonts.ready); await page.screenshot({ path: file, type: 'jpeg', quality: 92 }); };
   for (const [store, [W, H]] of Object.entries(SIZES)) for (const lang of ['en', 'he']) {
     fs.mkdirSync(path.join(out, store, lang), { recursive: true });
-    for (const name of Object.keys(CAPTIONS[lang])) if (name !== 'feature') await render(shotPage(lang, name, W, H), W, H, path.join(out, store, lang, name + '.jpg'));
+    for (const name of Object.keys(CAPTIONS[lang])) if (name !== 'feature' && (!only.length || only.includes(name))) await render(shotPage(lang, name, W, H), W, H, path.join(out, store, lang, name + '.jpg'));
     console.log(store, lang);
   }
-  for (const lang of ['en', 'he']) await render(featurePage(lang), 1024, 500, path.join(out, 'play', `feature-${lang}.jpg`));
+  if (!only.length || only.includes('feature')) for (const lang of ['en', 'he']) await render(featurePage(lang), 1024, 500, path.join(out, 'play', `feature-${lang}.jpg`));
   await b.close();
 })();

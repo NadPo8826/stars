@@ -1,6 +1,7 @@
 // Raw store screenshots: the real app at an iPhone 6.7" size (430 x 932 points at 3x = 1290 x 2796), in English and Hebrew.
 // Needs the dev server (cd app && npx vite --port 5199) and Playwright. Usage:
 //   node store/make-shots.js <out dir> [shot names, e.g. 2-object 5-time]
+// SHOT_LANG=en (or he) takes one language only, so several can run side by side.
 // The clock, the place and the weather are fixed, so the pictures come out the same every time. frame-shots.js then
 // adds the captions.
 const { chromium } = require('playwright');
@@ -11,7 +12,7 @@ const CFG = {
 };
 (async () => {
   const out = process.argv[2], only = process.argv.slice(3), b = await chromium.launch(), errs = [];
-  for (const lang of ['en', 'he']) {
+  for (const lang of (process.env.SHOT_LANG || 'en,he').split(',')) {
     if (only.length && !Object.keys(SHOTS).some(n => only.includes(n))) break;
     const c = CFG[lang], ctx = await b.newContext({ viewport: { width: 430, height: 932 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: c.locale, timezoneId: c.tz, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1' });
     await ctx.clock.install({ time: new Date(c.when) });
