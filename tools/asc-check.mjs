@@ -47,7 +47,8 @@ const builds = await all(`/v1/builds?filter[app]=${app.id}&sort=-uploadedDate&li
 for (const b of builds) console.log('  build', b.attributes.version, b.attributes.processingState, b.attributes.expired ? 'expired' : '');
 // Uploads that Apple refused or is still working on never show up as builds: print the newest ones with Apple's reasons.
 try {
-  for (const u of (await api('GET', `/v1/apps/${app.id}/buildUploads?sort=-uploadedDate&limit=3`)).data) {
+  const ups = (await all(`/v1/apps/${app.id}/buildUploads?limit=200`)).sort((a, b) => b.attributes.cfBundleVersion - a.attributes.cfBundleVersion);
+  for (const u of ups.slice(0, 3)) {
     const a = u.attributes, st = a.state ?? {};
     console.log('  upload', a.cfBundleShortVersionString, a.cfBundleVersion, st.state ?? JSON.stringify(st), a.uploadedDate ?? '');
     for (const m of [...(st.errors ?? []), ...(st.warnings ?? [])]) console.log('    ', m.code ?? '', m.description ?? m.message ?? JSON.stringify(m));
