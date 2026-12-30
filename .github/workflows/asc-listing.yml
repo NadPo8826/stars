@@ -2,6 +2,11 @@
 name: App Store page
 on:
   workflow_dispatch:
+    inputs:
+      replace_shots:
+        description: 'Replace the screenshots that are already there'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -20,4 +25,5 @@ jobs:
           ASC_KEY: ${{ secrets.ASC_KEY }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          REPLACE_SHOTS: ${{ inputs.replace_shots && '1' || '' }}
         run: node tools/asc-listing.mjs

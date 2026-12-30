@@ -18,7 +18,8 @@ export function jumpTo(at: Date, target: ObjId | null) {
   toast(t('ev.jumped', { date: fmtDay(at, true) }), 5000);
 }
 
-export function ComingUp() {
+/** The next few dated events, each with its bell. The event calendar has the rest. */
+export function ComingUp({ max }: { max: number }) {
   const tt = useT(), loc = useApp(s => s.location), lang = useApp(s => s.lang), day = Math.floor(simNow() / 86400e3);
   const events = useMemo(() => upcomingEvents(new Date(simNow()), loc.lat, loc.lon), [loc.lat, loc.lon, day, lang]);
   const thisYear = new Date(simNow()).getFullYear();
@@ -27,7 +28,7 @@ export function ComingUp() {
   return (
     <>
       <div className="label" role="heading" aria-level={2}>{tt('events.title')}</div>
-      <div className="card list">{events.map(e => (
+      <div className="card list">{events.slice(0, max).map(e => (
         <div className="item split" key={e.key}>
           <button className="rowhit" onClick={() => jump(e)}>
             <span className="time num" style={{ width: 62, fontSize: 15 }}>{fmtDay(e.at, e.at.getFullYear() !== thisYear)}</span>

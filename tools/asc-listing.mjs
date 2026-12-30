@@ -7,7 +7,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const BUNDLE = 'app.starloom.skymap', VERSION = '1.0', SHOT_TYPE = 'APP_IPHONE_67';
+const BUNDLE = 'app.starloom.skymap', VERSION = '1.2', SHOT_TYPE = 'APP_IPHONE_67';
 const src = fs.readFileSync('store/listing.md', 'utf8');
 const basics = Object.fromEntries([...src.matchAll(/^\| ([^|]+?) \| ([^|]+?) \|$/gm)].map(m => [m[1].trim(), m[2].trim()]));
 /** The text block under a label inside one section of listing.md. */
@@ -57,7 +57,7 @@ for (const l of LANGS) {
     : api('POST', '/v1/appInfoLocalizations', { data: { type: 'appInfoLocalizations', attributes: { locale: l.locale, ...attributes }, relationships: { appInfo: rel('appInfos', info.id) } } }));
 }
 
-// ---- version 1.0
+// ---- the version being prepared
 let version = (await all(`/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS`)).find(v => ['PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED'].includes(v.attributes.appStoreState));
 if (!version) version = (await api('POST', '/v1/appStoreVersions', { data: { type: 'appStoreVersions', attributes: { platform: 'IOS', versionString: VERSION }, relationships: { app: rel('apps', app.id) } } })).data;
 console.log('Version', version.attributes.versionString, version.attributes.appStoreState);

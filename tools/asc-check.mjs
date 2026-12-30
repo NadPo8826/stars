@@ -45,4 +45,42 @@ for (const s of await all(`/v1/apps/${app.id}/subscriptionGroups`)) for (const x
 for (const x of await all(`/v1/apps/${app.id}/inAppPurchasesV2?limit=50`)) console.log('  purchase', x.attributes.productId, x.attributes.state);
 const builds = await all(`/v1/builds?filter[app]=${app.id}&sort=-uploadedDate&limit=3`);
 for (const b of builds) console.log('  build', b.attributes.version, b.attributes.processingState, b.attributes.expired ? 'expired' : '');
+// Uploads that Apple refused or is still working on never show up as builds: print the newest ones with Apple's reasons.
+try {
+  const ups = (await all(`/v1/apps/${app.id}/buildUploads?limit=200`)).sort((a, b) => b.attributes.cfBundleVersion - a.attributes.cfBundleVersion);
+  for (const u of ups.slice(0, 3)) {
+    const a = u.attributes, st = a.state ?? {};
+    console.log('  upload', a.cfBundleShortVersionString, a.cfBundleVersion, st.state ?? JSON.stringify(st), a.uploadedDate ?? '');
+    for (const m of [...(st.errors ?? []), ...(st.warnings ?? [])]) console.log('    ', m.code ?? '', m.description ?? m.message ?? JSON.stringify(m));
+  }
+} catch (e) { console.log('  uploads:', e.message); }
+// Signing: the app and its home screen widget each need an App ID with App Groups switched on. Apple's API does not show
+// which group is assigned, only that the capability is on.
+for (const id of [BUNDLE, BUNDLE + '.Night']) {
+  try {
+    const b = (await all(`/v1/bundleIds?filter[identifier]=${id}&limit=200`)).find(x => x.attributes.identifier === id);
+    if (!b) { miss(`App ID ${id} does not exist`); continue; }
+    const caps = (await all(`/v1/bundleIds/${b.id}/bundleIdCapabilities`)).map(c => c.attributes.capabilityType);
+    console.log(`  App ID ${id} (${b.attributes.platform}) capabilities: ${caps.join(', ') || 'none'}`);
+    caps.includes('APP_GROUPS') ? ok(`${id}: App Groups on`) : miss(`${id}: App Groups off`);
+  } catch (e) { miss(`App ID ${id}: ${e.message}`); }
+}
 console.log(missing.length ? `\nStill missing (${missing.length}): ${missing.join(' ; ')}` : '\nNothing missing.');
+
+// Prices in one country (default Israel), read only. PRICE_TERRITORY=USA node tools/asc-check.mjs for another.
+const TER = process.env.PRICE_TERRITORY || 'ISR';
+console.log(`\nPrices in ${TER}:`);
+for (const s of await all(`/v1/apps/${app.id}/subscriptionGroups`)) for (const x of await all(`/v1/subscriptionGroups/${s.id}/subscriptions`)) {
+  try { const r = await api('GET', `/v1/subscriptions/${x.id}/prices?filter[territory]=${TER}&include=subscriptionPricePoint&limit=10`);
+    const p = (r.included || []).filter(i => i.type === 'subscriptionPricePoints').map(i => i.attributes.customerPrice);
+    console.log('  ', x.attributes.productId, p.length ? p.join(' / ') : '(none)'); } catch (e) { console.log('  ', x.attributes.productId, '—', e.message); }
+}
+for (const x of await all(`/v1/apps/${app.id}/inAppPurchasesV2?limit=50`)) {
+  let price = null;
+  for (const kind of ['automaticPrices', 'manualPrices']) {
+    if (price) break;
+    try { const r = await api('GET', `/v1/inAppPurchasePriceSchedules/${x.id}/${kind}?filter[territory]=${TER}&include=inAppPurchasePricePoint&limit=10`);
+      const p = (r.included || []).filter(i => i.type === 'inAppPurchasePricePoints').map(i => i.attributes.customerPrice); if (p.length) price = p.join(' / '); } catch (e) { price = price || null; }
+  }
+  console.log('  ', x.attributes.productId, price ?? '(not found)');
+}

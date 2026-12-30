@@ -89,14 +89,15 @@ WHAT TO SEE TONIGHT
 • The Tonight page: which planets are up, what the Moon is doing, and what is most worth a look
 • A stargazing forecast: cloud and moonlight, summed up in one clear line
 • A guided tour of tonight's best sights, read aloud if you like
-• Visible passes of the International Space Station (Plus)
-• Coming up: meteor showers, eclipses and planets at their brightest
+• Visible passes of the International Space Station
+• Coming up: meteor showers, eclipses and planets at their brightest, in an events calendar. Add any of them to your own calendar
+• A Home Screen widget with tonight's pick
 
 TRAVEL IN TIME (Plus)
 See the sky on any night, past or future. Watch the planets wander, the Moon change and the seasons turn.
 
 LEARN THE SKY
-• 18 short lessons, from finding the North Star to reading the colours of the stars
+• 17 short lessons, from finding the North Star to reading the colours of the stars
 • More than 50 myths and legends behind the constellations
 • A page for every object, with facts, photographs and a full article
 
@@ -108,7 +109,7 @@ MADE WITH CARE
 • No account, no advertising, no tracking
 
 STARLOOM PLUS
-Starloom includes unlimited search and guidance, the nightly tour, weekly challenges and a seven-day learning path for free. Plus adds camera view, time travel, themed tours, hourly forecasts, alerts, full articles and 14- and 30-day learning paths. Star naming and a personal certificate are sold separately.
+Starloom includes unlimited search and guidance, the nightly tour, weekly challenges and seven lessons for free. Plus adds camera view, time travel, themed tours, hourly forecasts, alerts, full articles, every lesson and a 14-day constellation practice. Star naming and a personal certificate are sold separately.
 Plus is available for a month, for a year, or for life with one payment. Monthly and yearly plans renew automatically unless they are cancelled at least 24 hours before the end of the current period. You can manage or cancel them at any time in your store account settings.
 
 Terms of use: https://starloomapp.com/terms.html
@@ -175,14 +176,15 @@ Starloom הופכת את הטלפון לחלון אל שמי הלילה. מרי�
 • עמוד ״הלילה״: אילו כוכבי לכת נראים, מה מצב הירח, ומה הכי שווה לראות
 • תחזית תנאי צפייה: עננים ואור ירח, בשורה אחת ברורה
 • סיור מודרך בין הדברים הכי יפים שרואים הלילה, גם בהקראה
-• המעברים הנראים של תחנת החלל הבינלאומית (Plus)
-• מה צפוי בקרוב: מטרי מטאורים, ליקויים וכוכבי לכת בשיא הבהירות
+• המעברים הנראים של תחנת החלל הבינלאומית
+• מה צפוי בקרוב: מטרי מטאורים, ליקויים וכוכבי לכת בשיא הבהירות, בלוח אירועים. אפשר להוסיף כל אירוע ליומן שלכם
+• וידג׳ט למסך הבית עם ההמלצה להלילה
 
 מסע בזמן (Plus)
 השמיים בכל לילה, בעבר או בעתיד. ראו איך כוכבי הלכת נודדים, הירח משתנה והעונות מתחלפות.
 
 להכיר את השמיים
-• 18 שיעורים קצרים, מאיך מוצאים את כוכב הצפון ועד מה מספר הצבע של כוכב
+• 17 שיעורים קצרים, מאיך מוצאים את כוכב הצפון ועד מה מספר הצבע של כוכב
 • יותר מ־50 מיתוסים ואגדות שמאחורי קבוצות הכוכבים
 • עמוד לכל עצם, עם נתונים, תמונות וערך מלא
 
@@ -195,7 +197,7 @@ Starloom הופכת את הטלפון לחלון אל שמי הלילה. מרי�
 • בעברית ובאנגלית
 
 Starloom Plus
-החיפוש וההכוונה ללא הגבלה, הסיור הלילי, אתגר השבוע ומסלול לימוד בן שבעה ימים זמינים בחינם. Plus מוסיף תצוגת מצלמה, מסע בזמן, סיורים לפי נושא, תחזית לפי שעות, התראות, ערכים מלאים ומסלולי לימוד של 14 ו־30 יום. הענקת שם לכוכב ותעודה אישית נמכרות בנפרד.
+החיפוש וההכוונה ללא הגבלה, הסיור הלילי, אתגר השבוע ושבעה שיעורים זמינים בחינם. Plus מוסיף תצוגת מצלמה, מסע בזמן, סיורים לפי נושא, תחזית לפי שעות, התראות, ערכים מלאים, כל השיעורים ותרגול של 14 ימים למציאת קבוצות כוכבים. הענקת שם לכוכב ותעודה אישית נמכרות בנפרד.
 אפשר לקנות Plus לחודש, לשנה, או לכל החיים. מינוי חודשי ומינוי שנתי מתחדשים אוטומטית, אלא אם מבטלים אותם לפחות 24 שעות לפני סוף התקופה. אפשר לנהל או לבטל אותם בכל רגע בהגדרות החשבון בחנות.
 
 תנאי שימוש: https://starloomapp.com/terms.html
