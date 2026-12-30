@@ -45,6 +45,14 @@ for (const s of await all(`/v1/apps/${app.id}/subscriptionGroups`)) for (const x
 for (const x of await all(`/v1/apps/${app.id}/inAppPurchasesV2?limit=50`)) console.log('  purchase', x.attributes.productId, x.attributes.state);
 const builds = await all(`/v1/builds?filter[app]=${app.id}&sort=-uploadedDate&limit=3`);
 for (const b of builds) console.log('  build', b.attributes.version, b.attributes.processingState, b.attributes.expired ? 'expired' : '');
+// Uploads that Apple refused or is still working on never show up as builds: print the newest ones with Apple's reasons.
+try {
+  for (const u of (await api('GET', `/v1/apps/${app.id}/buildUploads?sort=-uploadedDate&limit=3`)).data) {
+    const a = u.attributes, st = a.state ?? {};
+    console.log('  upload', a.cfBundleShortVersionString, a.cfBundleVersion, st.state ?? JSON.stringify(st), a.uploadedDate ?? '');
+    for (const m of [...(st.errors ?? []), ...(st.warnings ?? [])]) console.log('    ', m.code ?? '', m.description ?? m.message ?? JSON.stringify(m));
+  }
+} catch (e) { console.log('  uploads:', e.message); }
 // Signing: the app and its home screen widget each need an App ID with App Groups switched on. Apple's API does not show
 // which group is assigned, only that the capability is on.
 for (const id of [BUNDLE, BUNDLE + '.Night']) {
