@@ -54,6 +54,7 @@ final class SkyBridgeController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(SkyWidgetPlugin())
         bridge?.registerPluginInstance(MotionPlugin())
+        bridge?.registerPluginInstance(CalendarPlugin())
     }
 }
 

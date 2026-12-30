@@ -51,6 +51,8 @@
 	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Starloom uses your location to show the stars exactly as they are above you.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>Starloom opens a new calendar event for a sky event you choose to add.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>The camera view shows the star map over the real sky.</string>
 	<key>NSMotionUsageDescription</key>
