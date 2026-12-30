@@ -108,7 +108,7 @@ MADE WITH CARE
 • No account, no advertising, no tracking
 
 STARLOOM PLUS
-Starloom includes unlimited search and guidance, the nightly tour, weekly challenges and a seven-day learning path for free. Plus adds camera view, time travel, themed tours, hourly forecasts, alerts, full articles and 14- and 30-day learning paths. Star naming and a personal certificate are sold separately.
+Starloom includes unlimited search and guidance, the nightly tour, weekly challenges and seven lessons for free. Plus adds camera view, time travel, themed tours, hourly forecasts, alerts, full articles, every lesson and a 14-day constellation practice. Star naming and a personal certificate are sold separately.
 Plus is available for a month, for a year, or for life with one payment. Monthly and yearly plans renew automatically unless they are cancelled at least 24 hours before the end of the current period. You can manage or cancel them at any time in your store account settings.
 
 Terms of use: https://starloomapp.com/terms.html
@@ -195,7 +195,7 @@ Starloom הופכת את הטלפון לחלון אל שמי הלילה. מרי�
 • בעברית ובאנגלית
 
 Starloom Plus
-החיפוש וההכוונה ללא הגבלה, הסיור הלילי, אתגר השבוע ומסלול לימוד בן שבעה ימים זמינים בחינם. Plus מוסיף תצוגת מצלמה, מסע בזמן, סיורים לפי נושא, תחזית לפי שעות, התראות, ערכים מלאים ומסלולי לימוד של 14 ו־30 יום. הענקת שם לכוכב ותעודה אישית נמכרות בנפרד.
+החיפוש וההכוונה ללא הגבלה, הסיור הלילי, אתגר השבוע ושבעה שיעורים זמינים בחינם. Plus מוסיף תצוגת מצלמה, מסע בזמן, סיורים לפי נושא, תחזית לפי שעות, התראות, ערכים מלאים, כל השיעורים ותרגול של 14 ימים למציאת קבוצות כוכבים. הענקת שם לכוכב ותעודה אישית נמכרות בנפרד.
 אפשר לקנות Plus לחודש, לשנה, או לכל החיים. מינוי חודשי ומינוי שנתי מתחדשים אוטומטית, אלא אם מבטלים אותם לפחות 24 שעות לפני סוף התקופה. אפשר לנהל או לבטל אותם בכל רגע בהגדרות החשבון בחנות.
 
 תנאי שימוש: https://starloomapp.com/terms.html
