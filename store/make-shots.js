@@ -35,7 +35,7 @@ const CFG = {
       '2-object': async () => { await set({ stack: [{ name: 'object', id: 'planet:saturn' }] }); await tick(2500); },
       '3-tonight': async () => { await set({ stack: [{ name: 'tonight' }] }); await tick(2500); },
       '4-tour': async () => {
-        await set({ stack: [{ name: 'tonight' }] }); await tick(800); await p.click('.tour-entry'); await tick(3500); await tick(2500);
+        await set({ stack: [{ name: 'tonight' }] }); await tick(800); await p.click('.next-lesson'); await tick(3500); await tick(2500);
         // The stop that makes the best picture is not always the first one.
         for (let i = 0; i < (c.tourStop || 0); i++) { await p.click('.ov-tour button.primary'); await tick(3500); await tick(2000); }
         return () => p.click('.ov-tour .round[aria-label]');
