@@ -205,7 +205,7 @@ ol.steps { margin-block: 0; padding: 0; list-style: none; }
 .find-search .round { margin-inline-end: -12px; color: var(--muted); }
 .item .glyph { width: 36px; height: 36px; border-radius: 18px; flex: none; display: block; }
 .item.below > * { opacity: 0.55; }
-.tonight-head { margin-inline: 6px; display: flex; flex-direction: column; gap: 4px; }
+.tonight-head { margin-inline: 6px; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; }
 .card.moon-card { flex-direction: row; align-items: center; gap: 16px; }
 .moon-card .in { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .moon-card .in div { font-size: 13px; }
@@ -842,7 +842,10 @@ img.sunphoto { filter: sepia(1) saturate(3.4) hue-rotate(-14deg) brightness(1.04
 .profile-preview span { position: absolute; bottom: 10px; inset-inline-start: 12px; font-size: 12px; color: var(--muted); }
 .profile-preview ~ .primary { flex: none; position: sticky; bottom: calc(8px + var(--sb)); z-index: 2; box-shadow: 0 4px 16px #060918; }
 /* Event calendar */
-.calendar-link { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--gold); min-height: 40px; align-self: flex-end; }
+.tonight-head .eyebrow { align-self: end; }
+.tonight-head h1 { align-self: start; }
+.calendar-link { grid-area: 1 / 2 / span 2; display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: var(--gold); }
+.calendar-link span { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; background: var(--gold); color: var(--gold-ink); }
 .month { padding: 7px; }
 .month-head { display: flex; align-items: center; justify-content: space-between; }
 .month-head button { width: 44px; height: 44px; color: var(--gold); }

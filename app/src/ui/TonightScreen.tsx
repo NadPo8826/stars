@@ -125,9 +125,9 @@ export function TonightScreen() {
     <div className="screen">
       <div className="screen-in">
         <div className="tonight-head">
-          <button className="calendar-link" onClick={() => push({ name: 'calendar', at: day.getTime() })}><Icon name="cal" size={17} />{tt('calendar.title')}</button>
           <div className="eyebrow">{fmtDate(off ? day : now)}{place && <> · <bdi>{place}</bdi></>}</div>
           <h1>{heading}</h1>
+          <button className="calendar-link" onClick={() => push({ name: 'calendar', at: day.getTime() })}><span><Icon name="cal" size={26} /></span>{tt('calendar.title')}</button>
         </div>
         <div className="chips scroll" role="group" aria-label={tt('tonight.pickDate')}>
           {[0, 1, 2, 3, 4].map(k => <button key={k} className={'chip ' + (k === off ? 'on' : 'plain')} aria-pressed={k === off} onClick={() => setOff(k)}>{chip(k)}</button>)}
